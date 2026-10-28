@@ -1,0 +1,345 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden py-10 sm:py-12 px-4">
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-[1360px] mx-auto space-y-8">
+    <!-- CABECERA DE PERFIL GAMER -->
+    <div class="rounded-2xl bg-[#11151d] border border-white/15 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+      <div class="flex items-start sm:items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl glow-neon-box flex items-center justify-center font-display font-black text-xl text-black shrink-0">
+          <%= (user.nick || 'G').slice(0, 2).toUpperCase() %>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-0.5 rounded-full text-xs font-display font-bold bg-amber-500/15 border border-amber-500/35 text-amber-300">
+              <%= user.vipTier ? user.vipTier.badge : '🥉 Rango Bronce' %>
+              <% if (user.vipTier && user.vipTier.bonusPct > 0) { %>
+                · +<%= user.vipTier.bonusPct %>% GP Extra
+              <% } %>
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/15 border border-cyan-500/30 text-neon">
+              Código Squad: <%= user.referralCode %>
+            </span>
+          </div>
+          <h1 class="font-display font-black text-2xl sm:text-3xl text-white mt-1.5">
+            Perfil Gamer de <span class="text-neon"><%= user.nick %></span>
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-400 mt-0.5">
+            <%= user.email %> · Gestiona tus IDs frecuentes por juego, tu código de referido Squad, misiones GP y tus recibos verificados.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="rounded-xl bg-[#0d0f12] border border-white/10 px-4 py-3">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Créditos de la Página</span>
+          <span class="font-display font-black text-lg text-emerald-400 tabular-nums">
+            <%= formatBs(user.credits || 0) %> Bs
+          </span>
+        </div>
+        <div class="rounded-xl bg-[#0d0f12] border border-white/10 px-4 py-3">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">GamerPoints (GP)</span>
+          <span class="font-display font-black text-lg text-neon tabular-nums">
+            <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP
+          </span>
+        </div>
+        <a
+          href="/creditos"
+          class="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs uppercase tracking-wider"
+        >
+          💳 Comprar Créditos
+        </a>
+      </div>
+    </div>
+
+    <% if (profileNotice) { %>
+      <div class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs sm:text-sm text-emerald-300 font-semibold">
+        ✅ <%= profileNotice %>
+      </div>
+    <% } %>
+
+    <% if (profileError) { %>
+      <div class="p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-xs sm:text-sm text-red-300 font-semibold">
+        ⚠️ <%= profileError %>
+      </div>
+    <% } %>
+
+    <!-- GRILLA PRINCIPAL: 1. AGENDA DE IDS FRECUENTES (#2) | 2. SISTEMA DE REFERIDOS SQUAD & MISIONES (#4) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- COLUMNA IZQUIERDA (6 COLS): GUARDADO Y AUTOCOMPLETADO DE IDS DE JUGADOR POR JUEGO -->
+      <div class="lg:col-span-6 rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-5">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-neon">Agenda Gamer UID</p>
+          <h2 class="font-display font-bold text-lg sm:text-xl text-white mt-0.5">
+            🎯 Mis IDs de Jugador Frecuentes por Juego
+          </h2>
+          <p class="text-xs text-gray-400 mt-1">
+            Guarda tus IDs de Free Fire, Mobile Legends, Roblox, CODM o PUBG para autocompletarlos con un solo clic al recargar.
+          </p>
+        </div>
+
+        <form action="/perfil/guardar-id" method="POST" class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 space-y-3">
+          <input type="hidden" name="redirectTo" value="/perfil" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="save-id-game" class="block text-[11px] uppercase text-gray-400 mb-1">Juego</label>
+              <select
+                id="save-id-game"
+                name="gameSlug"
+                required
+                class="w-full px-3 py-2 rounded-lg bg-[#141922] border border-white/15 text-xs text-white"
+              >
+                <% products.forEach(function(g) { %>
+                  <option value="<%= g.slug %>"><%= g.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div>
+              <label for="save-id-uid" class="block text-[11px] uppercase text-gray-400 mb-1">ID de Jugador / UID</label>
+              <input
+                type="text"
+                id="save-id-uid"
+                name="playerId"
+                required
+                placeholder="Ej: 1948291042"
+                class="w-full px-3 py-2 rounded-lg bg-[#141922] border border-white/15 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label for="save-id-label" class="block text-[11px] uppercase text-gray-400 mb-1">Alias / Etiqueta</label>
+              <input
+                type="text"
+                id="save-id-label"
+                name="label"
+                placeholder="Ej: Cuenta Principal"
+                class="w-full px-3 py-2 rounded-lg bg-[#141922] border border-white/15 text-xs text-white"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="btn-neon w-full py-2.5 px-4 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
+          >
+            💾 Guardar ID de Jugador
+          </button>
+        </form>
+
+        <!-- Lista de IDs guardados -->
+        <div class="space-y-2.5">
+          <%
+            const savedEntries = [];
+            const savedMap = user.savedPlayerIds || {};
+            Object.keys(savedMap).forEach(function(gSlug) {
+              const gObj = products.find(function(p) { return p.slug === gSlug; });
+              const gName = gObj ? gObj.name : gSlug;
+              (savedMap[gSlug] || []).forEach(function(entry) {
+                savedEntries.push({
+                  gameSlug: gSlug,
+                  gameName: gName,
+                  playerId: entry.playerId,
+                  label: entry.label || 'Cuenta Principal',
+                });
+              });
+            });
+          %>
+          <% if (savedEntries.length === 0) { %>
+            <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-5 text-center">
+              <p class="font-display font-bold text-xs text-white">Aún no tienes IDs guardados</p>
+              <p class="text-xs text-gray-400 mt-1">
+                Agrega tu primer ID arriba o realiza una compra para que se guarde automáticamente.
+              </p>
+            </div>
+          <% } else { %>
+            <% savedEntries.forEach(function(item) { %>
+              <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/10 text-xs">
+                <div>
+                  <span class="text-neon font-bold"><%= item.gameName %></span>
+                  <span class="text-gray-400 mx-1">·</span>
+                  <strong class="font-mono text-white"><%= item.playerId %></strong>
+                  <span class="ml-2 px-2 py-0.5 rounded bg-white/5 text-gray-300 text-[10px]"><%= item.label %></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a
+                    href="/juego/<%= item.gameSlug %>"
+                    class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-neon font-semibold text-[11px]"
+                  >
+                    Recargar →
+                  </a>
+                  <form action="/perfil/eliminar-id" method="POST">
+                    <input type="hidden" name="gameSlug" value="<%= item.gameSlug %>" />
+                    <input type="hidden" name="playerId" value="<%= item.playerId %>" />
+                    <button
+                      type="submit"
+                      aria-label="Eliminar ID <%= item.playerId %>"
+                      class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 text-[11px] cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </form>
+                </div>
+              </div>
+            <% }); %>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (6 COLS): SISTEMA DE REFERIDOS SQUAD (#4) + MISIONES GAMER GP -->
+      <div class="lg:col-span-6 space-y-6">
+        <!-- Invita a tu Squad -->
+        <div class="rounded-2xl bg-[#11151c] border border-amber-500/30 p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Programa Squad Bolivia</p>
+              <h2 class="font-display font-bold text-lg sm:text-xl text-white mt-0.5">
+                🤝 Invita a tu Squad y Gana +1,500 GP
+              </h2>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-display font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300">
+              <%= user.referralsCount || 0 %> Invitados
+            </span>
+          </div>
+
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Comparte tu código único <strong class="text-amber-300"><%= user.referralCode %></strong>. Tu amigo recibe <strong class="text-neon">+500 GP gratis</strong> al vincularlo y tú ganas <strong class="text-amber-400">+1,500 GP</strong> en su primera recarga completada.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="flex-1 px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-amber-500/40 font-display font-black text-base text-amber-300 tracking-wider flex items-center justify-between">
+              <span><%= user.referralCode %></span>
+              <span class="text-[11px] font-normal text-gray-400">+<%= Number(user.referralGpEarned || 0).toLocaleString('es-BO') %> GP ganados</span>
+            </div>
+            <button
+              type="button"
+              data-copy-text="<%= user.referralCode %>"
+              class="btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
+            >
+              📋 Copiar Código Squad
+            </button>
+          </div>
+
+          <% if (!user.referredBy) { %>
+            <form action="/perfil/aplicar-referido" method="POST" class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                name="referralCode"
+                required
+                placeholder="¿Te invitó un amigo? Ingresa su código SQUAD-XXXX..."
+                aria-label="Código de referido de un amigo"
+                class="flex-1 px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white uppercase font-display placeholder-gray-500"
+              />
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-bold text-xs cursor-pointer whitespace-nowrap"
+              >
+                Vincular (+500 GP)
+              </button>
+            </form>
+          <% } else { %>
+            <p class="text-xs text-emerald-400 pt-2 border-t border-white/10">
+              ✓ Cuenta vinculada al código de invitación: <strong><%= user.referredBy %></strong>
+            </p>
+          <% } %>
+        </div>
+
+        <!-- Misiones Gamer GP -->
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-neon">Logros & Recompensas</p>
+            <h3 class="font-display font-bold text-base sm:text-lg text-white">
+              🏆 Misiones Gamer GP
+            </h3>
+          </div>
+
+          <div class="space-y-2.5">
+            <% userMissions.forEach(function(m) { %>
+              <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-3.5 flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-display font-bold text-xs text-white"><%= m.title %></p>
+                  <p class="text-[11px] text-gray-400 mt-0.5"><%= m.description %></p>
+                </div>
+                <div class="shrink-0">
+                  <% if (m.isClaimed) { %>
+                    <span class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                      ✓ Reclamado (+<%= m.rewardGp %> GP)
+                    </span>
+                  <% } else if (m.canClaim) { %>
+                    <form action="/perfil/reclamar-mision" method="POST">
+                      <input type="hidden" name="missionId" value="<%= m.id %>" />
+                      <button
+                        type="submit"
+                        class="btn-neon px-3.5 py-1.5 rounded-lg font-display font-bold text-[11px] cursor-pointer"
+                      >
+                        🎁 Reclamar +<%= m.rewardGp %> GP
+                      </button>
+                    </form>
+                  <% } else { %>
+                    <span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-gray-400">
+                      +<%= m.rewardGp %> GP (Pendiente)
+                    </span>
+                  <% } %>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- HISTORIAL DE MIS COMPRAS REALES Y RECIBOS DIGITALES (#10) -->
+    <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-neon">Comprobantes Verificados</p>
+          <h2 class="font-display font-bold text-lg sm:text-xl text-white">
+            🧾 Mis Pedidos y Tickets Digitales (#GR-XXXX)
+          </h2>
+        </div>
+      </div>
+
+      <% if (!myOrders || myOrders.length === 0) { %>
+        <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-6 text-center">
+          <p class="font-display font-bold text-sm text-white">Aún no registras pedidos</p>
+          <p class="text-xs text-gray-400 mt-1">
+            Tus compras de paquetes y códigos de regalo aparecerán aquí con su Comprobante Digital Verificado.
+          </p>
+        </div>
+      <% } else { %>
+        <div class="space-y-3">
+          <% myOrders.forEach(function(o) { %>
+            <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-display font-black text-sm text-neon"><%= o.code %></span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= o.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' %>">
+                    <%= o.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡' %>
+                  </span>
+                  <span class="text-xs text-white font-semibold"><%= o.gameName %> · <%= o.packageName %></span>
+                </div>
+                <p class="text-xs text-gray-400">
+                  Destino: <strong class="text-gray-200"><%= o.playerId %></strong>
+                  <% if (o.giftCodeGenerated) { %>
+                    · Código 8 Letras (Créditos): <strong class="text-amber-400 font-display"><%= o.giftCodeGenerated %></strong>
+                  <% } %>
+                  · Monto: <strong class="text-emerald-400"><%= formatBs(o.amountBs) %> Bs</strong> (+<%= o.gpEarnedTotal || 0 %> GP)
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a
+                  href="/orden/recibo/<%= encodeURIComponent(o.code.replace(/^#/, '')) %>"
+                  class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-display font-bold text-neon"
+                >
+                  🧾 Ver Ticket Digital
+                </a>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

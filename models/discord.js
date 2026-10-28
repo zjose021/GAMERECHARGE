@@ -1,0 +1,383 @@
+/**
+ * Integración Discord Webhook & WhatsApp (/models/discord.js)
+ * Envía notificaciones automáticas en formato Embed POST por cada pedido #GR-XXXX
+ * utilizando la URL de Webhook y el número de WhatsApp configurados en database.json.
+ */
+
+const DEFAULT_DISCORD_WEBHOOK_URL =
+  'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo';
+const DEFAULT_WHATSAPP_NUMBER = '59174652185';
+
+function cleanPhoneNumber(rawPhone, fallback = DEFAULT_WHATSAPP_NUMBER) {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (!digits) return fallback;
+  // Si el usuario ingresó un número boliviano de 8 dígitos (ej. 74652185), anteponer 591
+  if (digits.length === 8 && (digits.startsWith('6') || digits.startsWith('7'))) {
+    return `591${digits}`;
+  }
+  return digits;
+}
+
+/**
+ * Codifica texto para URLs dentro de Markdown de Discord.
+ * IMPORTANTE: encodeURIComponent() no escapa '(' ni ')', lo cual rompe los enlaces [texto](url) en Discord
+ * cuando el nombre del paquete contiene paréntesis como "(+31 bono)".
+ */
+function encodeDiscordSafeUrlText(text) {
+  return encodeURIComponent(String(text || ''))
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29')
+    .replace(/'/g, '%27');
+}
+
+/**
+ * Construye los enlaces directos de WhatsApp hacia el soporte oficial y hacia el cliente
+ */
+function buildOrderWhatsAppLinks(order, supportWhatsappNumber) {
+  const supportClean = cleanPhoneNumber(supportWhatsappNumber, DEFAULT_WHATSAPP_NUMBER);
+  const clientClean = order.whatsapp ? cleanPhoneNumber(order.whatsapp, '') : '';
+
+  const customerToAdminText = encodeDiscordSafeUrlText(
+    `Hola GAMERECHARGES, acabo de realizar el pedido ${order.code} de ${order.gameName} - ${order.packageName} por ${Number(
+      order.amountBs || 0
+    ).toFixed(2)} Bs. ID/Destino: ${order.playerId || 'Código de Regalo'}.`
+  );
+  const supportWaLink = `https://wa.me/${supportClean}?text=${customerToAdminText}`;
+
+  let adminToClientWaLink = null;
+  if (clientClean) {
+    const adminToCustomerText = encodeDiscordSafeUrlText(
+      `Hola ${order.userNick || 'Gamer'}, te escribimos de GAMERECHARGES sobre tu pedido ${order.code} de ${order.gameName} - ${order.packageName} por ${Number(
+        order.amountBs || 0
+      ).toFixed(2)} Bs.`
+    );
+    adminToClientWaLink = `https://wa.me/${clientClean}?text=${adminToCustomerText}`;
+  }
+
+  return {
+    supportClean,
+    clientClean,
+    supportWaLink,
+    adminToClientWaLink,
+  };
+}
+
+const fs = require('fs');
+const path = require('path');
+
+/**
+ * Envía una notificación automática en formato Embed al Webhook de Discord configurado.
+ * Si el pedido incluye una imagen de comprobante subida (`order.receiptImage`), la adjunta directamente
+ * al mensaje del Webhook de Discord para que el Administrador vea la captura dentro del Embed.
+ * @param {Object} order - Objeto del pedido #GR-XXXX
+ * @param {Object|string} configOrUrl - Objeto settings ({ discordWebhookUrl, whatsappNumber }) o string con la URL
+ */
+async function sendDiscordOrderEmbed(order, configOrUrl) {
+  const isConfigObj = configOrUrl && typeof configOrUrl === 'object';
+  const targetUrl =
+    (isConfigObj ? configOrUrl.discordWebhookUrl : configOrUrl) ||
+    process.env.DISCORD_WEBHOOK_URL ||
+    DEFAULT_DISCORD_WEBHOOK_URL;
+  const supportWhatsapp =
+    (isConfigObj ? configOrUrl.whatsappNumber : null) ||
+    process.env.WHATSAPP_NUMBER ||
+    DEFAULT_WHATSAPP_NUMBER;
+
+  if (!targetUrl || !String(targetUrl).trim().startsWith('http')) {
+    return false;
+  }
+
+  try {
+    const isGift = order.modality === 'gift';
+    const isDelivered = order.status === 'entregado';
+    const isTest = Boolean(order.isTestNotification);
+    const embedColor = isDelivered
+      ? 0x10b981 // Verde Neón (Entregado)
+      : order.fraudReview
+      ? 0xef4444 // Rojo Alerta (> 1,000 Bs)
+      : 0x00e5ff; // Cían Neón (En Proceso / Verificado por IA listo para Admin)
+
+    const { supportClean, clientClean, supportWaLink, adminToClientWaLink } =
+      buildOrderWhatsAppLinks(order, supportWhatsapp);
+
+    const clientWaValue = clientClean
+      ? `[📲 +${clientClean} (Escribir al Cliente)](${adminToClientWaLink})`
+      : 'No especificado por el cliente';
+
+    const supportWaValue = `[🟢 +${supportClean} (Soporte Tienda)](${supportWaLink})`;
+
+    const paymentLabel =
+      order.paymentMethod === 'credits'
+        ? '💳 Créditos en Billetera (Bs)'
+        : '📱 Pago por QR / Yape (Hector Zelada Vera)';
+
+    const fields = [
+      { name: '📦 Paquete', value: String(order.packageName || '-'), inline: true },
+      {
+        name: '💰 Monto Final',
+        value: `**${Number(order.amountBs || 0).toFixed(2)} Bs**${
+          Number(order.discountBs || 0) > 0
+            ? ` (Desc: -${Number(order.discountBs).toFixed(2)} Bs)`
+            : ''
+        }`,
+        inline: true,
+      },
+      { name: '💳 Método de Pago', value: paymentLabel, inline: true },
+      {
+        name: '🎮 ID Jugador / Código',
+        value: order.giftCodeGenerated
+          ? `🎁 Código: \`${order.giftCodeGenerated}\``
+          : `\`${String(order.playerId || 'Código de Regalo')}\``,
+        inline: true,
+      },
+      {
+        name: '👤 Cliente',
+        value: `${order.userNick || 'Gamer'} (${order.userEmail || '-'})`,
+        inline: true,
+      },
+      {
+        name: '📱 WhatsApp Cliente',
+        value: clientWaValue,
+        inline: true,
+      },
+      {
+        name: '🟢 WhatsApp Oficial Tienda',
+        value: supportWaValue,
+        inline: true,
+      },
+      {
+        name: '💎 GamerPoints (GP)',
+        value: `+${Number(order.gpEarnedTotal || 0)} GP ganados | ${Number(
+          order.gpUsed || 0
+        )} GP canjeados`,
+        inline: true,
+      },
+    ];
+
+    if (order.aiVerification) {
+      const v = order.aiVerification;
+      fields.push({
+        name: '🤖 Verificación IA del Comprobante QR',
+        value: [
+          `• **Resultado IA:** ${v.isValid ? '✅ APROBADO (Fecha Hoy + Titular Correcto)' : '⚠️ Revisar'}`,
+          `• **Titular Detectado:** ${v.detectedRecipient || 'Hector Zelada Vera'}`,
+          `• **Fecha / Hora:** ${v.detectedDateRaw || v.normalizedDateIso || '-'} ${v.detectedTime || ''}`,
+          `• **Monto Leído:** ${Number(v.detectedAmountBs || order.amountBs || 0).toFixed(2)} Bs`,
+          `• **Nro. Comprobante / Banco:** \`${v.detectedReference || order.receiptReference || '-'}\` (${v.detectedBankOrApp || 'Yape'})`,
+        ].join('\n'),
+        inline: false,
+      });
+    }
+
+    fields.push({
+      name: '🛡️ Estado del Pedido',
+      value: order.fraudReview
+        ? '⚠️ REVISIÓN MANUAL OBLIGATORIA (> 1,000 Bs)'
+        : isDelivered
+        ? '🟢 Entregado'
+        : '🟡 Pendiente de Confirmación Final del Admin',
+      inline: false,
+    });
+
+    // Determinar si hay imagen de comprobante local en /public/uploads/receipts/... para adjuntarla al Webhook
+    let localFilePath = null;
+    if (order.receiptImage && String(order.receiptImage).startsWith('/uploads/receipts/')) {
+      const candidate = path.join(__dirname, '..', 'public', order.receiptImage);
+      if (fs.existsSync(candidate)) {
+        localFilePath = candidate;
+      }
+    }
+
+    const embedObj = {
+      title: `${isDelivered ? '🟢 Pedido Entregado' : '⚡ Nuevo Pedido'} ${order.code} · ${order.gameName}`,
+      description: isGift
+        ? `Modalidad **🎁 Generar Código de Créditos** (Destinatario: **${order.recipientName || 'Amigo Gamer'}**)`
+        : `Modalidad **👤 Recargar a mi cuenta** (ID Jugador: \`${order.playerId || '-'}\`)`,
+      color: embedColor,
+      fields,
+      timestamp: new Date().toISOString(),
+      footer: {
+        text: `GAMERECHARGES Bolivia · WhatsApp Oficial +${supportClean}`,
+      },
+    };
+
+    if (localFilePath) {
+      const fileName = path.basename(localFilePath);
+      embedObj.image = { url: `attachment://${fileName}` };
+    } else if (order.receiptImage && String(order.receiptImage).startsWith('http')) {
+      embedObj.image = { url: String(order.receiptImage) };
+    }
+
+    const payload = {
+      username: 'GAMERECHARGES · Bot de Pedidos',
+      content: order.fraudReview
+        ? `🚨 **ALERTA ANTI-FRAUDE (> 1,000 Bs):** El pedido **${order.code}** requiere revisión manual obligatoria.`
+        : isTest
+        ? `🔔 **Prueba de conexión exitosa** desde el Panel Admin de **GAMERECHARGES** (WhatsApp Oficial: +${supportClean}).`
+        : localFilePath
+        ? `📸 **Nuevo Pedido con Comprobante QR Verificado por IA:** **${order.code}** (${order.gameName}) — Revisa la imagen adjunta y aprueba la recarga en el Panel Admin.`
+        : `⚡ Nuevo movimiento en pedido **${order.code}** (${order.gameName})`,
+      embeds: [embedObj],
+    };
+
+    // Si hay archivo local del comprobante, enviarlo como multipart/form-data para que Discord muestre la foto en el Embed
+    if (localFilePath && typeof FormData !== 'undefined' && typeof Blob !== 'undefined') {
+      const fileBuffer = fs.readFileSync(localFilePath);
+      const fileName = path.basename(localFilePath);
+      const ext = path.extname(fileName).toLowerCase();
+      const mimeType =
+        ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.webp'
+          ? 'image/webp'
+          : 'image/png';
+
+      const form = new FormData();
+      form.append('payload_json', JSON.stringify(payload));
+      form.append('files[0]', new Blob([fileBuffer], { type: mimeType }), fileName);
+
+      const res = await fetch(String(targetUrl).trim(), {
+        method: 'POST',
+        body: form,
+      });
+      return res.ok;
+    }
+
+    const res = await fetch(String(targetUrl).trim(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('[DISCORD WEBHOOK ERROR]:', err.message);
+    return false;
+  }
+}
+
+const { buildRealPurchaseProof } = require('./economy');
+
+/**
+ * Envía un PROOF DE COMPRA REAL COMPLETADA al Webhook de Discord en el instante en que se completa la compra
+ * @param {Object} order - Pedido completado (`status === 'entregado'`)
+ * @param {Object|string} configOrUrl - Objeto settings ({ discordProofWebhookUrl, discordWebhookUrl, whatsappNumber })
+ */
+async function sendDiscordProofEmbed(order, configOrUrl) {
+  const proof = buildRealPurchaseProof(order);
+  if (!proof && !order?.isTestProof) {
+    return false;
+  }
+
+  const isConfigObj = configOrUrl && typeof configOrUrl === 'object';
+  const targetUrl =
+    (isConfigObj
+      ? configOrUrl.discordProofWebhookUrl || configOrUrl.discordWebhookUrl
+      : configOrUrl) ||
+    process.env.DISCORD_WEBHOOK_URL ||
+    DEFAULT_DISCORD_WEBHOOK_URL;
+  const supportWhatsapp =
+    (isConfigObj ? configOrUrl.whatsappNumber : null) ||
+    process.env.WHATSAPP_NUMBER ||
+    DEFAULT_WHATSAPP_NUMBER;
+
+  if (!targetUrl || !String(targetUrl).trim().startsWith('http')) {
+    return false;
+  }
+
+  try {
+    const supportClean = cleanPhoneNumber(supportWhatsapp, DEFAULT_WHATSAPP_NUMBER);
+    const activeProof = proof || {
+      orderCode: order.code || '#GR-PROOF',
+      maskedNick: 'Jos***el',
+      userNick: order.userNick || 'Gamer',
+      gameName: order.gameName || 'Free Fire',
+      packageName: order.packageName || '310 Diamantes (+31 bono)',
+      modalityLabel: '👤 Recarga Directa a Cuenta (con Créditos de la página)',
+      maskedTarget: 'UID: 194***42',
+      amountBs: Number(order.amountBs || 29.5),
+      gpEarnedTotal: Number(order.gpEarnedTotal || 1110),
+      verificationSignature: 'GR-VERIFIED-PROOF-TEST',
+      deliveredAt: new Date().toISOString(),
+    };
+
+    const payload = {
+      username: 'GAMERECHARGES · Proofs Verificados',
+      content: order?.isTestProof
+        ? `✅ **Prueba de Webhook de Proofs:** Así se publican automáticamente las compras reales completadas en Discord.`
+        : `🔥 **¡NUEVA COMPRA REAL COMPLETADA!** Pedido **${activeProof.orderCode}** entregado con éxito en **GAMERECHARGES**.`,
+      embeds: [
+        {
+          title: `✅ PROOF DE COMPRA COMPLETADA · ${activeProof.orderCode}`,
+          description: `Transacción verificada y entregada en **GAMERECHARGES Bolivia**.`,
+          color: 0x00ff88,
+          fields: [
+            {
+              name: '👤 Cliente Verificado',
+              value: `**${activeProof.maskedNick}**`,
+              inline: true,
+            },
+            {
+              name: '🎮 Juego / Servicio',
+              value: String(activeProof.gameName),
+              inline: true,
+            },
+            {
+              name: '📦 Paquete Entregado',
+              value: String(activeProof.packageName),
+              inline: true,
+            },
+            {
+              name: '💳 Modalidad de Compra',
+              value: activeProof.modalityLabel,
+              inline: true,
+            },
+            {
+              name: '🎯 Destino / Código',
+              value: `\`${activeProof.maskedTarget}\``,
+              inline: true,
+            },
+            {
+              name: '💰 Monto / Créditos (Bs)',
+              value: `**${Number(activeProof.amountBs || 0).toFixed(2)} Bs**`,
+              inline: true,
+            },
+            {
+              name: '💎 Recompensa Fidelidad',
+              value: `+${Number(activeProof.gpEarnedTotal || 0).toLocaleString('es-BO')} GP`,
+              inline: true,
+            },
+            {
+              name: '🔐 Firma Digital Proof',
+              value: `\`${activeProof.verificationSignature}\``,
+              inline: true,
+            },
+          ],
+          timestamp: activeProof.deliveredAt || new Date().toISOString(),
+          footer: {
+            text: `GAMERECHARGES Bolivia · Proof Oficial Verificado · WhatsApp +${supportClean}`,
+          },
+        },
+      ],
+    };
+
+    const res = await fetch(String(targetUrl).trim(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('[DISCORD PROOF WEBHOOK ERROR]:', err.message);
+    return false;
+  }
+}
+
+module.exports = {
+  sendDiscordOrderEmbed,
+  sendDiscordProofEmbed,
+  buildOrderWhatsAppLinks,
+  cleanPhoneNumber,
+  DEFAULT_DISCORD_WEBHOOK_URL,
+  DEFAULT_WHATSAPP_NUMBER,
+};
+

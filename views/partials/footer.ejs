@@ -1,0 +1,245 @@
+  <!-- MODAL PÚBLICO: RASTREADOR EXPRÉS DE PEDIDOS (#GR-XXXX) -->
+  <div
+    id="tracker-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tracker-modal-title"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-[#11151c] border border-white/15 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-neon font-semibold">Consulta Pública</p>
+          <h3 id="tracker-modal-title" class="font-display font-bold text-lg text-white">
+            🔎 Rastrear Pedido Exprés
+          </h3>
+        </div>
+        <button
+          type="button"
+          data-close-tracker
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer"
+          aria-label="Cerrar rastreador"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-400">
+        Ingresa el código de tu recarga (Ejemplo: <strong class="text-gray-200">#GR-1001</strong>) para verificar si está <span class="text-amber-300">En Proceso 🟡</span> o <span class="text-emerald-400">Entregado 🟢</span> sin necesidad de iniciar sesión.
+      </p>
+
+      <form id="express-tracker-form" class="flex gap-2">
+        <input
+          type="text"
+          id="express-tracker-input"
+          name="code"
+          placeholder="#GR-XXXX"
+          required
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+        />
+        <button
+          type="submit"
+          class="btn-neon px-4 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold cursor-pointer whitespace-nowrap"
+        >
+          Consultar
+        </button>
+      </form>
+
+      <div id="express-tracker-result"></div>
+    </div>
+  </div>
+
+  <!-- PANEL FLOTANTE DEL ASISTENTE IA DE SOPORTE (CON DERIVACIÓN AUTOMÁTICA A WHATSAPP) -->
+  <div
+    id="ai-support-panel"
+    class="hidden fixed bottom-20 right-5 z-50 w-[92vw] sm:w-[390px] rounded-2xl bg-[#11151d] border border-cyan-400/40 shadow-2xl flex-col overflow-hidden"
+    role="dialog"
+    aria-label="Asistente IA de Soporte GAMERECHARGES"
+  >
+    <!-- Cabecera del Asistente IA -->
+    <div class="px-4 py-3.5 bg-[#0d1118] border-b border-white/10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs text-black">
+          IA
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-xs sm:text-sm text-white leading-tight">
+            🤖 Asistente IA · GAMERECHARGES
+          </h3>
+          <p class="text-[11px] text-emerald-400 font-medium">
+            Respuestas al instante · Derivación a WhatsApp
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="close-ai-support"
+        class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer"
+        aria-label="Cerrar Asistente IA"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Preguntas frecuentes rápidas -->
+    <div class="px-3.5 py-2.5 bg-[#0f131a] border-b border-white/[0.06] flex flex-wrap gap-1.5">
+      <button
+        type="button"
+        data-ai-quick="¿Cómo compro Créditos en Bs para mi billetera?"
+        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+      >
+        💳 ¿Cómo compro Créditos?
+      </button>
+      <button
+        type="button"
+        data-ai-quick="¿Cómo funcionan los GamerPoints y el Rango VIP?"
+        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+      >
+        💎 GamerPoints y VIP
+      </button>
+      <button
+        type="button"
+        data-ai-quick="¿Cuáles son los precios de Diamantes de Free Fire?"
+        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+      >
+        🔥 Precios Free Fire
+      </button>
+      <button
+        type="button"
+        data-ai-quick="Tengo un problema con mi pago QR y necesito hablar con el Admin"
+        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-[11px] text-emerald-300 cursor-pointer transition-colors"
+      >
+        📲 Hablar con un humano
+      </button>
+    </div>
+
+    <!-- Historial de mensajes -->
+    <div
+      id="ai-support-messages"
+      class="p-4 space-y-3 max-h-[310px] overflow-y-auto text-xs bg-[#0b0e13]"
+    >
+      <div class="p-3 rounded-xl bg-[#141a24] border border-white/10 text-gray-200 leading-relaxed">
+        👋 ¡Hola! Soy la <strong class="text-neon">IA de Soporte de GAMERECHARGES</strong>. Puedo ayudarte con precios de paquetes, <strong class="text-emerald-400">Créditos (Bs)</strong>, <strong class="text-neon">GamerPoints (GP)</strong>, la <strong class="text-white">Ruleta Diaria</strong> o consultar tu pedido <strong class="text-white">#GR-XXXX</strong>. Si tu duda requiere atención personal, te enviaré directo al <strong class="text-emerald-400">WhatsApp Oficial</strong>.
+      </div>
+    </div>
+
+    <!-- Formulario de envío -->
+    <form id="ai-support-form" class="p-3 bg-[#0d1118] border-t border-white/10 space-y-2">
+      <div class="flex items-center gap-2">
+        <input
+          type="text"
+          id="ai-support-input"
+          placeholder="Escribe tu duda o código #GR-XXXX..."
+          required
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+        />
+        <button
+          type="submit"
+          id="ai-support-submit"
+          class="btn-neon px-4 py-2.5 rounded-xl font-display font-bold text-xs cursor-pointer whitespace-nowrap"
+        >
+          Enviar
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-gray-400 pt-0.5">
+        <span>¿Prefieres atención directa?</span>
+        <a
+          href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20ayuda%20personalizada%20con%20una%20recarga"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-emerald-400 hover:underline font-semibold"
+        >
+          Ir a WhatsApp (+<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>) →
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- NOTIFICACIÓN FLOTANTE EN VIVO DE COMPRAS REALES VERIFICADAS (SOLO PEDIDOS ENTREGADOS REALES) -->
+  <div
+    id="live-proof-toast"
+    class="hidden fixed bottom-5 left-5 z-40 max-w-[330px] rounded-2xl bg-[#10151e]/95 backdrop-blur-md border border-emerald-500/40 shadow-2xl p-3.5 transition-all duration-300"
+    aria-live="polite"
+  >
+    <div class="flex items-start justify-between gap-2.5">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-display font-black text-xs shrink-0 mt-0.5">
+          ✓
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Proof Real Verificado
+            </span>
+            <span id="live-proof-code" class="text-[10px] font-mono text-neon"></span>
+          </div>
+          <p id="live-proof-title" class="font-display font-bold text-xs text-white truncate mt-0.5"></p>
+          <p id="live-proof-subtitle" class="text-[11px] text-gray-300 truncate"></p>
+          <a
+            id="live-proof-link"
+            href="#proofs-reales"
+            class="inline-block text-[10px] font-semibold text-neon hover:underline mt-0.5"
+          >
+            Ver Comprobante Proof →
+          </a>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="close-live-proof-toast"
+        aria-label="Cerrar notificación de compra real"
+        class="text-gray-500 hover:text-white text-xs cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTONES FLOTANTES: ASISTENTE IA + SOPORTE WHATSAPP -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+    <button
+      type="button"
+      id="open-ai-support"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111621] hover:bg-[#192131] text-white border border-cyan-400/50 font-display font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-transform hover:-translate-y-0.5 cursor-pointer"
+      aria-label="Abrir Asistente IA de Soporte"
+    >
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      <span>🤖 Asistente IA</span>
+    </button>
+
+    <a
+      href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20ayuda%20con%20una%20recarga"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+      aria-label="Soporte por WhatsApp"
+    >
+      <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+      </svg>
+      <span>Soporte WhatsApp</span>
+    </a>
+  </div>
+
+  <!-- FOOTER PRINCIPAL -->
+  <footer class="mt-auto border-t border-white/[0.07] bg-[#0a0c0e] py-8">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="font-display font-extrabold text-sm tracking-wider text-white">
+        GAME<span class="text-neon">RECHARGES</span>
+      </div>
+      <div class="text-xs text-gray-500">
+        © 2026 GAMERECHARGES · Recargas de videojuegos en Bolivia
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    window.__GR_SID__ = "<%= typeof sessionToken !== 'undefined' && sessionToken ? sessionToken : '' %>";
+    window.__GR_USER_ID__ = "<%= typeof user !== 'undefined' && user && user.id ? user.id : '' %>";
+  </script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

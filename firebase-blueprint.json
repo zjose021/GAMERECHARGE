@@ -1,0 +1,616 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrator registry entry for role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the administrator.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin entry was created."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "CloudBackup": {
+      "title": "CloudBackup",
+      "description": "Master cloud backup metadata, SHA-256 integrity hash, hidden appDataFolder ID, and Google Sheets ID.",
+      "type": "object",
+      "properties": {
+        "backupId": {
+          "type": "string",
+          "description": "Unique identifier of the backup snapshot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the administrator who created the backup.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "usersCount": {
+          "type": "number",
+          "description": "Total number of registered users in the snapshot."
+        },
+        "productsCount": {
+          "type": "number",
+          "description": "Total number of games in the catalog."
+        },
+        "ordersCount": {
+          "type": "number",
+          "description": "Total number of orders recorded."
+        },
+        "giftCodesCount": {
+          "type": "number",
+          "description": "Total number of gift codes."
+        },
+        "driveFileId": {
+          "type": "string",
+          "description": "Google Drive file ID associated with this backup.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "driveFileName": {
+          "type": "string",
+          "description": "Google Drive file name of the backup.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "appDataFileId": {
+          "type": "string",
+          "description": "Protected hidden Google Drive appDataFolder vault file ID.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "spreadsheetId": {
+          "type": "string",
+          "description": "Google Sheets structured ledger spreadsheet ID.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "integrityHash": {
+          "type": "string",
+          "description": "SHA-256 cryptographic digest of the synchronized state.",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the backup.",
+          "enum": ["active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "backupId",
+        "ownerId",
+        "usersCount",
+        "productsCount",
+        "ordersCount",
+        "giftCodesCount",
+        "driveFileId",
+        "driveFileName",
+        "appDataFileId",
+        "spreadsheetId",
+        "integrityHash",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogGame": {
+      "title": "CatalogGame",
+      "description": "Game metadata document stored natively in Firestore.",
+      "type": "object",
+      "properties": {
+        "gameSlug": {
+          "type": "string",
+          "description": "Unique game slug identifier.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who synced the game.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the game.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Category label.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "currencyName": {
+          "type": "string",
+          "description": "Name of the in-game currency.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "image": {
+          "type": "string",
+          "description": "Cover image URL or path.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "description": "Short game description.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "description": "Operational status of the game server.",
+          "enum": ["operativo", "mantenimiento"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "gameSlug",
+        "ownerId",
+        "name",
+        "category",
+        "currencyName",
+        "image",
+        "description",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Game package item synchronized in Firestore.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Unique package identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who synced the catalog item.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameSlug": {
+          "type": "string",
+          "description": "Slug of the game.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameName": {
+          "type": "string",
+          "description": "Display name of the game.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "currencyName": {
+          "type": "string",
+          "description": "Name of the in-game currency.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Package quantity or name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bonus": {
+          "type": "string",
+          "description": "Bonus description or empty string.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "description": "Package category type.",
+          "enum": ["currency", "pass"]
+        },
+        "priceBs": {
+          "type": "number",
+          "description": "Price in Bolivianos (Bs)."
+        },
+        "gamerPointsEarned": {
+          "type": "number",
+          "description": "Calculated GamerPoints reward."
+        },
+        "status": {
+          "type": "string",
+          "description": "Server status of the game.",
+          "enum": ["operativo", "mantenimiento"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "itemId",
+        "ownerId",
+        "gameSlug",
+        "gameName",
+        "currencyName",
+        "packageName",
+        "bonus",
+        "type",
+        "priceBs",
+        "gamerPointsEarned",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudOrder": {
+      "title": "CloudOrder",
+      "description": "Order record synchronized in Firestore for permanent cloud auditing.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique order ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who synced the order record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "description": "Order display code (e.g. #GR-1001).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gameName": {
+          "type": "string",
+          "description": "Game name for the order.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Package purchased.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amountBs": {
+          "type": "number",
+          "description": "Final amount in Bolivianos (Bs)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment method used.",
+          "enum": ["qr", "credits"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Order status.",
+          "enum": ["pendiente", "revision_manual", "aprobado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerId",
+        "code",
+        "gameName",
+        "packageName",
+        "amountBs",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudUserPublic": {
+      "title": "CloudUserPublic",
+      "description": "Public/non-PII gamer profile and wallet state synchronized in Firestore (Split Collection Pillar 6).",
+      "type": "object",
+      "properties": {
+        "userDocId": {
+          "type": "string",
+          "description": "Unique sanitized user document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who synced the record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nick": {
+          "type": "string",
+          "description": "Gamer nickname.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Account role.",
+          "enum": ["admin", "user"]
+        },
+        "credits": {
+          "type": "number",
+          "description": "Wallet balance in Bolivianos (Bs)."
+        },
+        "gamerPoints": {
+          "type": "number",
+          "description": "Accumulated GamerPoints (GP)."
+        },
+        "isVip": {
+          "type": "boolean",
+          "description": "Whether the user has reached VIP status."
+        },
+        "blocked": {
+          "type": "boolean",
+          "description": "Whether the account is blocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userDocId",
+        "ownerId",
+        "nick",
+        "role",
+        "credits",
+        "gamerPoints",
+        "isVip",
+        "blocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudUserPrivate": {
+      "title": "CloudUserPrivate",
+      "description": "Isolated PII user vault (email, WhatsApp, passwordHash) strictly restricted to admin/owner (Pillar 6).",
+      "type": "object",
+      "properties": {
+        "userDocId": {
+          "type": "string",
+          "description": "Unique sanitized user document ID matching CloudUserPublic.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who owns the encrypted/isolated backup.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address (PII).",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "User WhatsApp phone number (PII).",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Bcrypt password hash for account recovery.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userDocId",
+        "ownerId",
+        "email",
+        "whatsapp",
+        "passwordHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudGiftCode": {
+      "title": "CloudGiftCode",
+      "description": "8-letter gift code record synchronized in Firestore.",
+      "type": "object",
+      "properties": {
+        "codeId": {
+          "type": "string",
+          "description": "Unique gift code document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Admin UID who synced the gift code.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "description": "8-letter gift code.",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "orderCode": {
+          "type": "string",
+          "description": "Associated order code.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gameName": {
+          "type": "string",
+          "description": "Associated game name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Associated package name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amountBs": {
+          "type": "number",
+          "description": "Value in Bolivianos (Bs)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Redemption status.",
+          "enum": ["activo", "canjeado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "codeId",
+        "ownerId",
+        "code",
+        "orderCode",
+        "gameName",
+        "packageName",
+        "amountBs",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator registry for RBAC verification."
+    },
+    "/cloud_backups/{backupId}": {
+      "schema": { "$ref": "#/entities/CloudBackup" },
+      "description": "Cloud backup metadata snapshots including appDataFolder ID and Google Sheets ID."
+    },
+    "/catalog_games/{gameSlug}": {
+      "schema": { "$ref": "#/entities/CatalogGame" },
+      "description": "Synchronized games metadata in Firestore."
+    },
+    "/catalog_items/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Synchronized catalog packages and prices."
+    },
+    "/cloud_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CloudOrder" },
+      "description": "Synchronized order ledger in Firestore."
+    },
+    "/cloud_users_public/{userDocId}": {
+      "schema": { "$ref": "#/entities/CloudUserPublic" },
+      "description": "Public/non-PII gamer profiles and balances."
+    },
+    "/cloud_users_private/{userDocId}": {
+      "schema": { "$ref": "#/entities/CloudUserPrivate" },
+      "description": "Isolated PII vault for user emails, WhatsApp numbers, and password hashes."
+    },
+    "/cloud_gift_codes/{codeId}": {
+      "schema": { "$ref": "#/entities/CloudGiftCode" },
+      "description": "Synchronized 8-letter gift codes."
+    }
+  }
+}

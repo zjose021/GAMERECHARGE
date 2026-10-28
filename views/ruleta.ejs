@@ -1,0 +1,531 @@
+<%- include('partials/header') %>
+
+<style>
+  /* ==========================================================================
+     ESTILOS NEÓN Y ANIMACIÓN CSS FLUIDA PARA GAMERWHEEL (views/ruleta.ejs)
+     ========================================================================== */
+  .wheel-stage {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (min-width: 640px) {
+    .wheel-stage {
+      width: 380px;
+      height: 380px;
+    }
+  }
+
+  /* Aro exterior con resplandor neón dinámico */
+  .wheel-outer-ring {
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--neon-rgb), 0.45);
+    box-shadow:
+      0 0 35px var(--neon-glow),
+      inset 0 0 25px rgba(var(--neon-rgb), 0.2);
+    pointer-events: none;
+  }
+
+  /* Puntero / Flecha superior indicadora del premio */
+  .wheel-pointer-arrow {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: 0;
+    height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 30px solid var(--neon);
+    filter: drop-shadow(0 0 12px var(--neon));
+  }
+
+  /* Disco giratorio con 8 segmentos de 45 grados y transición CSS fluida */
+  .gamer-wheel-disc {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 6px solid #1e293b;
+    position: relative;
+    overflow: hidden;
+    will-change: transform;
+    transition: transform 4s cubic-bezier(0.12, 0.85, 0.18, 1);
+    transform: rotate(0deg);
+    background: conic-gradient(
+      from -22.5deg,
+      #0c2d48 0deg 45deg,
+      #1e1b4b 45deg 90deg,
+      #064e3b 90deg 135deg,
+      #3b0764 135deg 180deg,
+      #0f3460 180deg 225deg,
+      #14532d 225deg 270deg,
+      #4c1d95 270deg 315deg,
+      #78350f 315deg 360deg
+    );
+    box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Líneas divisorias neón entre los 8 segmentos */
+  .wheel-divider {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(var(--neon-rgb), 0.85));
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  /* Etiquetas radiales de cada premio en GP */
+  .wheel-segment-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 0 0;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    padding-left: 58px;
+    height: 26px;
+    margin-top: -13px;
+    white-space: nowrap;
+    user-select: none;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  }
+
+  @media (min-width: 640px) {
+    .wheel-segment-label {
+      font-size: 13px;
+      padding-left: 72px;
+    }
+  }
+
+  /* Núcleo central GR */
+  .wheel-center-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #141b24 0%, #0b0e12 100%);
+    border: 3px solid var(--neon);
+    box-shadow: 0 0 22px var(--neon-glow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    font-family: 'Orbitron', sans-serif;
+  }
+</style>
+
+<main class="flex-1 relative overflow-hidden">
+  <!-- Cuadrícula ambiental neón de fondo -->
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-10 sm:py-12">
+
+    <!-- CABECERA DE LA VISTA RULETA -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-white/[0.08]">
+      <div>
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors mb-2">
+          <span>←</span>
+          <span>Volver al Catálogo</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-cyan-500/10 border border-cyan-500/30 text-neon">
+            Fidelidad Diaria · 100% GamerPoints
+          </span>
+        </div>
+        <h1 class="font-display font-black text-3xl sm:text-4xl text-white mt-2">
+          🎡 GamerWheel <span class="glow-neon-text">Ruleta Diaria</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-1">
+          Gira gratis 1 vez al día y gana entre <strong class="text-neon">+10 GP</strong> y <strong class="text-amber-400">+1,500 GP</strong> directos a tu cuenta.
+        </p>
+      </div>
+
+      <!-- Tarjeta de Estado de Sesión: Contador Diario + Balance GP -->
+      <div class="rounded-2xl bg-[#11151d] border border-white/15 px-5 py-4 flex items-center gap-5 shrink-0">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Uso Diario en Sesión</span>
+          <span
+            id="session-daily-counter"
+            class="font-display font-black text-base sm:text-lg <%= dailyWheelCount >= maxDailySpins ? 'text-amber-400' : 'text-emerald-400' %> tabular-nums"
+          >
+            <%= dailyWheelCount %> / <%= maxDailySpins %> Giro Hoy
+          </span>
+        </div>
+
+        <div class="h-9 w-px bg-white/10"></div>
+
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Tus GamerPoints</span>
+          <span id="ruleta-user-gp" class="font-display font-black text-base sm:text-lg text-neon tabular-nums">
+            <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> GP
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alertas por recarga de formulario tradicional (Fallback sin JS) -->
+    <% if (spinResultGp) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-sm text-emerald-300 font-bold flex items-center justify-between">
+        <span>🎉 ¡Felicidades! Ganaste +<%= Number(spinResultGp).toLocaleString('es-BO') %> GamerPoints (GP) y fueron guardados en database.json.</span>
+        <span class="font-display text-neon">+<%= Number(spinResultGp).toLocaleString('es-BO') %> GP</span>
+      </div>
+    <% } %>
+
+    <% if (spinError) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-sm text-amber-300 font-semibold">
+        ⚠️ <%= spinError %>
+      </div>
+    <% } %>
+
+    <!-- GRILLA PRINCIPAL: RULETA NEÓN + RESULTADO E HISTORIAL -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- COLUMNA IZQUIERDA (7 COLS): RULETA INTERACTIVA CON ANIMACIÓN CSS -->
+      <div class="lg:col-span-7 rounded-2xl bg-[#11151c] border border-white/10 p-6 sm:p-10 flex flex-col items-center text-center relative overflow-hidden">
+
+        <!-- Escenario de la Ruleta -->
+        <div class="wheel-stage my-4">
+          <div class="wheel-outer-ring"></div>
+          <div class="wheel-pointer-arrow" title="Indicador de premio"></div>
+
+          <!-- Disco Giratorio CSS -->
+          <div id="css-wheel-disc" class="gamer-wheel-disc">
+            <% const prizes = wheelPrizes || [10, 25, 50, 100, 200, 350, 500, 1500]; %>
+            <% prizes.forEach(function(gp, idx) { %>
+              <%
+                const labelAngle = idx * 45 - 90;
+                const dividerAngle = idx * 45 - 67.5;
+              %>
+              <div class="wheel-divider" style="transform: rotate(<%= dividerAngle %>deg);"></div>
+              <div
+                class="wheel-segment-label <%= gp >= 500 ? 'text-amber-300' : 'text-white' %>"
+                style="transform: rotate(<%= labelAngle %>deg);"
+              >
+                +<%= gp.toLocaleString('es-BO') %> GP
+              </div>
+            <% }); %>
+          </div>
+
+          <!-- Núcleo Central GR -->
+          <div class="wheel-center-core">
+            <span class="text-xs font-black text-white leading-none">GR</span>
+            <span class="text-[10px] font-bold text-neon mt-0.5">VIP</span>
+          </div>
+        </div>
+
+        <!-- TARJETA DE RESULTADO EN VIVO TRAS GIRAR LA RULETA -->
+        <div
+          id="ruleta-result-card"
+          class="hidden w-full max-w-md mt-6 p-4 rounded-2xl border transition-all"
+          role="status"
+          aria-live="polite"
+        >
+          <p id="ruleta-result-kicker" class="text-[11px] font-bold uppercase tracking-widest text-neon"></p>
+          <p id="ruleta-result-title" class="font-display font-black text-xl text-white mt-0.5"></p>
+          <p id="ruleta-result-desc" class="text-xs text-gray-300 mt-1"></p>
+        </div>
+
+        <!-- BOTÓN DE GIRO QUE LLAMA A gamerWheelController (POST /ruleta/girar) -->
+        <div class="w-full max-w-md mt-6">
+          <% if (user) { %>
+            <form id="ruleta-spin-form" action="/ruleta/girar" method="POST">
+              <input type="hidden" name="userId" id="ruleta-user-id-input" value="<%= user.id %>" />
+              <button
+                type="submit"
+                id="btn-ruleta-spin"
+                <%= !canSpin ? 'disabled' : '' %>
+                class="btn-neon w-full py-4 px-6 rounded-xl font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <%= canSpin ? '⚡ Girar GamerWheel Ahora (1 Tiro Gratis)' : '✓ Giro Diario Completado (1/1) · Vuelve Mañana' %>
+              </button>
+            </form>
+          <% } else { %>
+            <a
+              href="/login"
+              class="btn-neon w-full py-4 px-6 rounded-xl font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider block text-center"
+            >
+              🔑 Inicia Sesión para Girar la Ruleta Gratis
+            </a>
+          <% } %>
+        </div>
+
+        <!-- Grilla rápida de los 8 premios posibles -->
+        <div class="w-full mt-8 pt-6 border-t border-white/[0.07]">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-3">
+            Tabla Oficial de Premios GamerWheel (Cero Cupones · Solo GP)
+          </p>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <% prizes.forEach(function(gp, idx) { %>
+              <div
+                data-prize-badge="<%= idx %>"
+                class="rounded-lg bg-[#0d0f12] border border-white/10 py-2 px-1 text-center transition-all"
+              >
+                <span class="font-display font-bold text-[11px] <%= gp >= 500 ? 'text-amber-400' : 'text-neon' %> tabular-nums">
+                  +<%= gp %>
+                </span>
+                <span class="block text-[9px] text-gray-500 uppercase">GP</span>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (5 COLS): PROGRESO VIP E HISTORIAL EN DATABASE.JSON -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Tarjeta de Progreso hacia Rango VIP (Meta: 30,000 GP) -->
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+              🏆 Escalafón VIP (Meta 30,000 GP)
+            </span>
+            <span id="ruleta-vip-text" class="font-display font-bold text-xs text-white tabular-nums">
+              <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> / 30.000 GP
+            </span>
+          </div>
+
+          <div class="w-full h-3 vip-progress-track">
+            <div
+              id="ruleta-vip-bar"
+              class="h-full vip-progress-bar"
+              style="width: <%= user ? Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) : 0 %>%"
+            ></div>
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed pt-1">
+            Cada giro suma GamerPoints reales a tu cuenta. Recuerda la distinción de monedas:
+            <strong class="text-emerald-400">1 Crédito = 1 Bs</strong> en tu billetera, mientras que
+            <strong class="text-neon">1,000 GamerPoints = 1 Bs de descuento</strong> al recargar cualquier juego.
+          </p>
+        </div>
+
+        <!-- Historial de Giros Guardados en database.json -->
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-neon">Persistencia Segura</p>
+              <h2 class="font-display font-bold text-lg text-white mt-0.5">
+                Historial de Giros en database.json
+              </h2>
+            </div>
+          </div>
+
+          <div id="ruleta-history-list" class="space-y-2.5">
+            <% if (!user) { %>
+              <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-6 text-center text-xs text-gray-400">
+                Inicia sesión para ver tus giros registrados en la base de datos.
+              </div>
+            <% } else if (!userHistory || userHistory.length === 0) { %>
+              <div id="ruleta-empty-state" class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-6 text-center">
+                <p class="font-display font-bold text-sm text-white">Sin giros registrados aún</p>
+                <p class="text-xs text-gray-400 mt-1">
+                  Pulsa el botón de giro para obtener entre +10 GP y +1,500 GP.
+                </p>
+              </div>
+            <% } else { %>
+              <% userHistory.forEach(function(item) { %>
+                <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-[#0d0f12] border border-white/[0.06] text-xs">
+                  <div>
+                    <span class="font-semibold text-white">Giro Diario · <%= item.date %></span>
+                    <span class="text-gray-500 block text-[11px]">
+                      Balance posterior: <%= Number(item.totalGpAfter || 0).toLocaleString('es-BO') %> GP
+                    </span>
+                  </div>
+                  <span class="font-display font-extrabold text-sm text-neon tabular-nums">
+                    +<%= Number(item.gpWon).toLocaleString('es-BO') %> GP
+                  </span>
+                </div>
+              <% }); %>
+            <% } %>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<script>
+  (function () {
+    const form = document.getElementById('ruleta-spin-form');
+    const spinBtn = document.getElementById('btn-ruleta-spin');
+    const wheelDisc = document.getElementById('css-wheel-disc');
+    const userIdInput = document.getElementById('ruleta-user-id-input');
+    const resultCard = document.getElementById('ruleta-result-card');
+    const resultKicker = document.getElementById('ruleta-result-kicker');
+    const resultTitle = document.getElementById('ruleta-result-title');
+    const resultDesc = document.getElementById('ruleta-result-desc');
+    const counterEl = document.getElementById('session-daily-counter');
+    const gpEl = document.getElementById('ruleta-user-gp');
+    const vipTextEl = document.getElementById('ruleta-vip-text');
+    const vipBarEl = document.getElementById('ruleta-vip-bar');
+    const headerGpEl = document.getElementById('header-user-gp');
+    const headerVipBarEl = document.getElementById('header-vip-bar');
+    const headerVipPctEl = document.getElementById('header-vip-pct');
+    const historyList = document.getElementById('ruleta-history-list');
+    const emptyState = document.getElementById('ruleta-empty-state');
+    const prizeBadges = document.querySelectorAll('[data-prize-badge]');
+
+    let accumulatedTurns = 0;
+
+    if (form && spinBtn && wheelDisc) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (spinBtn.disabled) return;
+
+        spinBtn.disabled = true;
+        spinBtn.textContent = '🎡 Girando la Ruleta...';
+        if (resultCard) resultCard.classList.add('hidden');
+
+        // Obtener token de sesión y userId para iframes cross-origin
+        const urlParams = new URLSearchParams(window.location.search);
+        const sid =
+          window.__GR_SID__ ||
+          urlParams.get('__sid') ||
+          (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('gamerecharges_iframe_sid') : '') ||
+          '';
+        const userId =
+          (userIdInput && userIdInput.value) ||
+          window.__GR_USER_ID__ ||
+          '';
+
+        const endpoint = sid ? `/ruleta/girar?__sid=${encodeURIComponent(sid)}` : '/ruleta/girar';
+
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              'X-Session-Token': sid,
+            },
+            body: JSON.stringify({
+              __sid: sid,
+              userId: userId,
+            }),
+          });
+          const data = await response.json();
+
+          if (!response.ok || !data.ok) {
+            if (resultCard && resultKicker && resultTitle && resultDesc) {
+              resultCard.className =
+                'w-full max-w-md mt-6 p-4 rounded-2xl border bg-amber-500/15 border-amber-500/40 text-left';
+              if (data.alreadySpun) {
+                resultKicker.textContent = 'Límite Diario Alcanzado';
+                resultTitle.textContent = '1 / 1 Giro Utilizado Hoy';
+                spinBtn.textContent = '✓ Giro Diario Completado (1/1) · Vuelve Mañana';
+              } else {
+                resultKicker.textContent = 'Aviso de Sesión';
+                resultTitle.textContent = 'No se pudo procesar el giro';
+                spinBtn.disabled = false;
+                spinBtn.textContent = '⚡ Girar GamerWheel Ahora (1 Tiro Gratis)';
+              }
+              resultDesc.textContent = data.message || 'Intenta nuevamente.';
+              resultCard.classList.remove('hidden');
+            }
+            return;
+          }
+
+          // Forzar reflow CSS para garantizar que la transición de 4 segundos se ejecute fluidamente
+          wheelDisc.style.transition = 'transform 4s cubic-bezier(0.12, 0.85, 0.18, 1)';
+          void wheelDisc.offsetWidth;
+
+          // Calcular rotación CSS para alinear el segmento ganador con la flecha superior (0 deg)
+          const segmentIndex = Number(data.segmentIndex || 0);
+          const segmentAngle = segmentIndex * 45;
+          accumulatedTurns += 6 * 360;
+          const targetRotation = accumulatedTurns + (360 - segmentAngle);
+
+          wheelDisc.style.transform = `rotate(${targetRotation}deg)`;
+
+          // Mostrar el resultado al concluir la animación CSS de 4 segundos
+          setTimeout(function () {
+            prizeBadges.forEach(function (badge, idx) {
+              const isWinner = idx === segmentIndex;
+              badge.classList.toggle('border-amber-400', isWinner);
+              badge.classList.toggle('bg-amber-500/20', isWinner);
+              badge.classList.toggle('scale-105', isWinner);
+            });
+
+            if (resultCard && resultKicker && resultTitle && resultDesc) {
+              resultCard.className =
+                'w-full max-w-md mt-6 p-5 rounded-2xl border bg-emerald-500/15 border-emerald-500/40 text-center shadow-lg';
+              resultKicker.textContent = '🎉 ¡Premio Acreditado en tu Cuenta!';
+              resultTitle.textContent = `+${Number(data.gpWon).toLocaleString('es-BO')} GamerPoints (GP)`;
+              resultDesc.textContent = `Nuevo balance total: ${Number(data.totalGp).toLocaleString(
+                'es-BO'
+              )} GP · Progreso VIP: ${data.vipProgress}%`;
+              resultCard.classList.remove('hidden');
+            }
+
+            if (counterEl) {
+              counterEl.textContent = `${data.dailyWheelCount} / ${data.maxDailySpins} Giro Hoy`;
+              counterEl.classList.remove('text-emerald-400');
+              counterEl.classList.add('text-amber-400');
+            }
+
+            const formattedTotalGp = `${Number(data.totalGp).toLocaleString('es-BO')} GP`;
+            if (gpEl) gpEl.textContent = formattedTotalGp;
+            if (headerGpEl) headerGpEl.textContent = formattedTotalGp;
+
+            if (vipTextEl) {
+              vipTextEl.textContent = `${Number(data.totalGp).toLocaleString('es-BO')} / 30.000 GP`;
+            }
+            if (vipBarEl) vipBarEl.style.width = `${data.vipProgress}%`;
+            if (headerVipBarEl) headerVipBarEl.style.width = `${data.vipProgress}%`;
+            if (headerVipPctEl) headerVipPctEl.textContent = `VIP ${Math.floor(data.vipProgress)}%`;
+
+            if (emptyState) emptyState.remove();
+
+            if (historyList) {
+              const row = document.createElement('div');
+              row.className =
+                'flex items-center justify-between px-4 py-3 rounded-xl bg-[#0d0f12] border border-emerald-500/40 text-xs';
+              const today = new Date().toISOString().slice(0, 10);
+              row.innerHTML = `
+                <div>
+                  <span class="font-semibold text-white">Giro Diario · ${today}</span>
+                  <span class="text-gray-400 block text-[11px]">Balance posterior: ${Number(
+                    data.totalGp
+                  ).toLocaleString('es-BO')} GP</span>
+                </div>
+                <span class="font-display font-extrabold text-sm text-neon tabular-nums">
+                  +${Number(data.gpWon).toLocaleString('es-BO')} GP
+                </span>
+              `;
+              historyList.prepend(row);
+            }
+
+            spinBtn.textContent = `✓ Ganaste +${data.gpWon} GP Hoy (1/1 Usado)`;
+          }, 4050);
+        } catch (err) {
+          spinBtn.disabled = false;
+          spinBtn.textContent = '⚡ Girar GamerWheel Ahora (1 Tiro Gratis)';
+        }
+      });
+    }
+  })();
+</script>
+
+<%- include('partials/footer') %>

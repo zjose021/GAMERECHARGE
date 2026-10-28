@@ -1,0 +1,893 @@
+<%- include('partials/header') %>
+
+<main class="flex-1">
+
+  <!-- SECCIÓN HERO (IDÉNTICA AL DISEÑO DE REFERENCIA GAMERECHARGES) -->
+  <section class="relative overflow-hidden border-b border-white/[0.06]">
+    <div class="absolute inset-0 z-0">
+      <img
+        src="/images/games/hero-bg.jpg"
+        alt="GAMERECHARGES Hero Background"
+        class="w-full h-full object-cover object-center opacity-55"
+        referrerpolicy="no-referrer"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#0d0f12]/40 via-[#0d0f12]/75 to-[#0d0f12]"></div>
+      <div class="absolute inset-0 hero-grid-overlay"></div>
+    </div>
+
+    <div class="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
+      <div class="inline-flex items-center px-3.5 py-1 rounded-full border border-cyan-400/30 bg-cyan-400/10 mb-6">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-neon">
+          RECARGAS GAMER · BOLIVIA
+        </span>
+      </div>
+
+      <h1 class="font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.08] max-w-3xl">
+        <span class="block text-white">Recarga tu juego.</span>
+        <span class="block glow-neon-text mt-1">Sube de nivel.</span>
+      </h1>
+
+      <p class="mt-5 text-base sm:text-lg text-gray-300 max-w-xl leading-relaxed">
+        Diamantes, pases y monedas para tus juegos favoritos. Paga en Bs y acumula GamerPoints en cada compra.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3.5">
+        <a
+          href="#catalogo"
+          class="btn-neon inline-flex items-center justify-center px-6 py-3 rounded-xl text-sm font-display font-bold tracking-wide"
+        >
+          Ver catálogo
+        </a>
+
+        <a
+          href="#canjear"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#171c24]/90 hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors"
+        >
+          <span>🎟️ Canjear Código</span>
+        </a>
+
+        <a
+          href="/ruleta"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#171c24]/90 hover:bg-[#1f2631] text-neon border border-white/10 transition-colors"
+        >
+          <span>🎡 Ruleta Diaria GP</span>
+        </a>
+
+        <% if (!user) { %>
+          <a
+            href="/login"
+            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#171c24]/90 hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors"
+          >
+            <span>Crear cuenta / Ingresar</span>
+          </a>
+        <% } else if (user.role === 'admin') { %>
+          <a
+            href="/admin"
+            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-display font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors"
+          >
+            <span>🛡️ Ir al Panel Admin</span>
+          </a>
+        <% } %>
+      </div>
+
+      <!-- 3 Tarjetas de Economía Dual y Rastreo -->
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-[#10141a]/90 border border-white/[0.08] p-5 flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-neon shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-white text-sm sm:text-base">Créditos en Bs</h2>
+            <p class="text-xs sm:text-sm text-gray-400 mt-0.5">
+              Tu saldo: 1 Crédito = 1 Bs para comprar paquetes.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#10141a]/90 border border-white/[0.08] p-5 flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-neon shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 6-8 12L4 9l8-6z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-white text-sm sm:text-base">GamerPoints</h2>
+            <p class="text-xs sm:text-sm text-gray-400 mt-0.5">
+              Gana +15 GP por cada 4 Bs y sube al rango VIP.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[#10141a]/90 border border-white/[0.08] p-5 flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-neon shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-white text-sm sm:text-base">Pedidos rastreables</h2>
+            <p class="text-xs sm:text-sm text-gray-400 mt-0.5">
+              Cada recarga tiene su código #GR para seguirla.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Estado de Billetera Dual y Escalafón VIP (Meta 30,000 GP) -->
+      <div class="mt-6 rounded-xl bg-[#11151d]/95 border border-white/[0.08] p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-6">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Billetera de Créditos (1 Crédito = 1 Bs)</span>
+            <span class="font-display font-bold text-lg text-emerald-400 tabular-nums">
+              <%= user ? formatBs(user.credits || 0) : '0,00' %> Bs
+            </span>
+          </div>
+          <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Fidelidad GamerPoints (1,000 GP = 1 Bs dto.)</span>
+            <span id="hero-user-gp" class="font-display font-bold text-lg text-neon tabular-nums">
+              <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> GP
+            </span>
+          </div>
+          <% if (user) { %>
+            <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Rachas Activas</span>
+              <span class="font-display font-bold text-xs text-amber-400">
+                🔥 Día <%= user.dailyStreak || 1 %> · ⚡ <%= user.rechargeStreak || 0 %> Recargas
+              </span>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="w-full lg:w-96">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-gray-300 font-medium">
+              Barra de Progreso VIP (Meta: 30,000 GP · Mant.: 5,000 GP/mes)
+            </span>
+            <span id="hero-vip-label" class="font-display font-bold text-amber-400 tabular-nums">
+              <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> / 30.000 GP
+            </span>
+          </div>
+          <div class="w-full h-2.5 vip-progress-track">
+            <div
+              id="hero-vip-bar"
+              class="h-full vip-progress-bar"
+              style="width: <%= user ? Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) : 0 %>%"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATÁLOGO PRINCIPAL DE JUEGOS (10 JUEGOS OFICIALES) -->
+  <section id="catalogo" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-neon mb-1">
+          CATÁLOGO
+        </p>
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+          Elige tu juego
+        </h2>
+      </div>
+
+      <!-- Buscador Rápido de Pedido #GR-XXXX en Portada -->
+      <form action="/" method="GET" class="flex items-center gap-2 w-full sm:w-auto">
+        <input
+          type="text"
+          name="track"
+          value="<%= trackQuery || '' %>"
+          placeholder="🔎 Rastrear #GR-XXXX..."
+          aria-label="Código de pedido #GR-XXXX"
+          class="w-full sm:w-56 px-3.5 py-2 rounded-lg bg-[#131820] border border-white/10 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+        />
+        <button
+          type="submit"
+          class="px-3.5 py-2 rounded-lg bg-[#1b222d] hover:bg-[#252e3d] text-xs sm:text-sm font-semibold text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Buscar
+        </button>
+      </form>
+    </div>
+
+    <!-- Resultado de Rastreo si se buscó por URL (?track=#GR-XXXX) -->
+    <% if (trackQuery) { %>
+      <div class="mb-8 rounded-xl bg-[#131820] border border-white/15 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <% if (trackedOrder) { %>
+          <div>
+            <span class="text-xs uppercase tracking-wider text-neon font-semibold">Resultado de Rastreo Exprés</span>
+            <h3 class="font-display font-bold text-base text-white mt-0.5">
+              Pedido <%= trackedOrder.code %> · <%= trackedOrder.gameName %> (<%= trackedOrder.packageName %>)
+            </h3>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Destino: <%= trackedOrder.playerId %> · Monto: <%= formatBs(trackedOrder.amountBs) %> Bs
+              <% if (trackedOrder.giftCodeGenerated) { %>
+                · Código Generado: <strong class="text-amber-400 font-display"><%= trackedOrder.giftCodeGenerated %></strong>
+              <% } %>
+            </p>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-full text-xs font-bold border <%= trackedOrder.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' %>">
+            <%= trackedOrder.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡' %>
+          </div>
+        <% } else { %>
+          <div>
+            <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Sin Coincidencias</span>
+            <p class="text-sm text-gray-300 mt-0.5">
+              No se encontró ningún pedido registrado con el código <strong class="text-white"><%= trackQuery %></strong>.
+            </p>
+          </div>
+          <a href="/" class="text-xs text-gray-400 hover:text-white underline">Limpiar búsqueda</a>
+        <% } %>
+      </div>
+    <% } %>
+
+    <!-- GRILLA DE 10 JUEGOS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
+      <% products.forEach(function(game) { %>
+        <%
+          const categoryColorMap = {
+            amber: 'text-amber-400',
+            red: 'text-red-400',
+            emerald: 'text-emerald-400',
+            blue: 'text-sky-400',
+            cyan: 'text-cyan-400',
+            yellow: 'text-yellow-400',
+            purple: 'text-purple-400',
+            green: 'text-emerald-400'
+          };
+          const catTextColor = categoryColorMap[game.categoryColor] || 'text-amber-400';
+        %>
+        <article class="game-card group flex flex-col h-[360px]">
+          <a href="/juego/<%= game.slug %>" class="relative flex-1 block overflow-hidden">
+            <img
+              src="<%= game.image %>"
+              alt="<%= game.name %>"
+              class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+              referrerpolicy="no-referrer"
+            />
+            <div class="absolute inset-0 game-card-scrim"></div>
+
+            <div class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-gray-200">
+              <% if (game.status === 'operativo') { %>
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Operativo</span>
+              <% } else { %>
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>Mantenimiento</span>
+              <% } %>
+            </div>
+
+            <div class="absolute inset-x-0 bottom-0 p-4 flex flex-col justify-end">
+              <p class="text-[11px] font-bold uppercase tracking-wider <%= catTextColor %>">
+                <%= game.category %>
+              </p>
+              <h3 class="font-display font-extrabold text-lg text-white leading-snug mt-0.5">
+                <%= game.name %>
+              </h3>
+            </div>
+          </a>
+
+          <div class="p-3 pt-0 bg-[#0d0f12]">
+            <a
+              href="/juego/<%= game.slug %>"
+              class="btn-neon w-full py-2.5 px-4 rounded-lg font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>RECARGAR</span>
+            </a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+
+  <!-- APARTADO DESTACADO EN PORTADA: COMPRAR CRÉDITOS PARA BILLETERA (1 CRÉDITO = 1 BS) -->
+  <section class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-10 space-y-6">
+    <div class="rounded-2xl bg-gradient-to-r from-[#101c1a] via-[#11161f] to-[#131822] border border-emerald-500/35 p-6 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-xl">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+          <span>💳 Billetera Oficial · 1 Crédito = 1 Bs (Modalidad Cuenta o Código de 8 Letras)</span>
+        </div>
+        <h2 class="font-display font-black text-xl sm:text-2xl text-white">
+          ¿Necesitas saldo para tus recargas o códigos de regalo? Compra Créditos (Bs) aquí
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-300 max-w-2xl">
+          Todas las compras en la tienda (tanto para tu cuenta como mediante código de 8 letras para ti u otra persona) se realizan exclusivamente con <strong class="text-emerald-400">Créditos de la página (1 Crédito = 1 Bs)</strong> y acumulan <strong class="text-neon">+15 GP por cada 4 Bs</strong>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <a
+          href="/creditos"
+          class="px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+        >
+          💳 Comprar Créditos Ahora →
+        </a>
+        <% if (user) { %>
+          <a
+            href="/perfil"
+            class="px-4 py-3.5 rounded-xl bg-[#161d27] hover:bg-[#1f2937] border border-white/15 text-white font-display font-bold text-xs sm:text-sm uppercase tracking-wider"
+          >
+            👤 Mi Perfil VIP &amp; Misiones
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- OFERTAS FLASH / DESCUENTOS RELÁMPAGO ACTIVOS (#1) -->
+    <% if (typeof flashDeals !== 'undefined' && flashDeals && flashDeals.length > 0) { %>
+      <div class="rounded-2xl bg-gradient-to-r from-[#1d1118] via-[#131722] to-[#11151c] border border-rose-500/35 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[11px] font-display font-bold uppercase tracking-wider">
+              ⚡ Ofertas Flash Relámpago Activas
+            </span>
+            <h3 class="font-display font-extrabold text-lg sm:text-xl text-white mt-1">
+              Paquetes con Descuento Directo en Créditos de la Página
+            </h3>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <% flashDeals.forEach(function(deal) { %>
+            <a
+              href="/juego/<%= deal.gameSlug %>"
+              class="rounded-xl bg-[#0d0f12] border border-rose-500/30 hover:border-rose-400 p-4 flex items-center justify-between gap-3 transition-all"
+            >
+              <div>
+                <span class="text-[10px] font-display font-bold uppercase text-rose-400">
+                  <%= deal.gameName %> · -<%= deal.discountPct %>% OFF
+                </span>
+                <p class="font-display font-bold text-sm text-white mt-0.5"><%= deal.packageName %></p>
+                <p class="text-[11px] text-neon mt-0.5">+<%= deal.gamerPointsEarned %> GP</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-xs text-gray-500 line-through block tabular-nums"><%= formatBs(deal.originalPriceBs) %> Bs</span>
+                <span class="font-display font-black text-base text-emerald-400 tabular-nums"><%= formatBs(deal.finalPriceBs) %> Créd.</span>
+              </div>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- FASE 2: GAMERWHEEL (RULETA DIARIA GP), RACHAS Y CANJE DE CÓDIGOS DE REGALO -->
+  <section class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-12">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- 1. GAMERWHEEL (RULETA DIARIA DE GAMERPOINTS: +10 GP A +1,500 GP) -->
+      <div id="gamerwheel" class="rounded-2xl bg-[#11151c] border border-white/10 p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-neon">Fidelidad Diaria · 1 Tiro Gratis / Día</p>
+              <h3 class="font-display font-extrabold text-xl text-white mt-0.5">
+                🎡 GamerWheel (Ruleta de GamerPoints)
+              </h3>
+            </div>
+            <a href="/ruleta" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/10 border border-cyan-500/30 text-neon hover:underline">
+              Ver en Pantalla Completa →
+            </a>
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Gira la ruleta una vez al día y gana exclusivamente <strong class="text-white">GamerPoints (GP)</strong> para subir al Rango VIP (30,000 GP) o canjear descuentos (<strong class="text-neon">1,000 GP = 1 Bs</strong>).
+          </p>
+
+          <!-- Ruleta Giratoria CSS en Portada -->
+          <div class="relative w-56 h-56 mx-auto my-5 flex items-center justify-center">
+            <!-- Puntero Superior -->
+            <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-30 w-0 h-0 border-l-[12px] border-r-[12px] border-t-[22px] border-l-transparent border-r-transparent border-t-amber-400" style="filter: drop-shadow(0 0 8px rgba(251,191,36,0.9));"></div>
+
+            <!-- Disco Giratorio CSS -->
+            <div
+              id="home-wheel-disc"
+              class="w-full h-full rounded-full border-4 border-slate-700 relative overflow-hidden shadow-2xl"
+              style="
+                transition: transform 4s cubic-bezier(0.12, 0.85, 0.18, 1);
+                transform: rotate(0deg);
+                background: conic-gradient(
+                  from -22.5deg,
+                  #0c2d48 0deg 45deg,
+                  #1e1b4b 45deg 90deg,
+                  #064e3b 90deg 135deg,
+                  #3b0764 135deg 180deg,
+                  #0f3460 180deg 225deg,
+                  #14532d 225deg 270deg,
+                  #4c1d95 270deg 315deg,
+                  #78350f 315deg 360deg
+                );
+              "
+            >
+              <% (wheelPrizes || [10, 25, 50, 100, 200, 350, 500, 1500]).forEach(function(prize, idx) { %>
+                <div
+                  class="absolute top-1/2 left-1/2 origin-top-left font-display font-extrabold text-[10px] <%= prize >= 500 ? 'text-amber-300' : 'text-white' %> whitespace-nowrap select-none"
+                  style="transform: rotate(<%= idx * 45 - 90 %>deg) translate(36px, -6px);"
+                >
+                  +<%= prize %> GP
+                </div>
+              <% }); %>
+            </div>
+
+            <!-- Centro GR -->
+            <div class="absolute w-12 h-12 rounded-full bg-[#0d0f12] border-2 border-cyan-400 z-20 flex flex-col items-center justify-center font-display">
+              <span class="text-[10px] font-black text-white leading-none">GR</span>
+              <span class="text-[8px] font-bold text-neon">GP</span>
+            </div>
+          </div>
+
+          <!-- Segmentos visuales de la GamerWheel -->
+          <div id="wheel-segments-grid" class="grid grid-cols-4 gap-2 my-4">
+            <% (wheelPrizes || [10, 25, 50, 100, 200, 350, 500, 1500]).forEach(function(prize, idx) { %>
+              <div
+                data-wheel-segment="<%= idx %>"
+                class="rounded-xl bg-[#0d0f12] border border-white/10 p-2 text-center transition-all"
+              >
+                <span class="font-display font-extrabold text-xs <%= prize >= 500 ? 'text-amber-400' : 'text-neon' %> tabular-nums">
+                  +<%= prize.toLocaleString('es-BO') %> GP
+                </span>
+              </div>
+            <% }); %>
+          </div>
+
+          <!-- Reglas de Rachas de Ingreso y Recargas -->
+          <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-3 text-xs space-y-1 mb-4">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-400">🔥 Racha Diaria de Ingreso:</span>
+              <span class="text-gray-200 font-medium">Día 1 = 0 | Día 2 = +5 GP | Día 3 = +6 GP | Día N = +(N+3) GP</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-400">⚡ Racha de Recargas:</span>
+              <span class="text-amber-300 font-medium">#1 = +1.000 GP | #2 = +300 GP | #3 = +350 GP (tope +1.200 GP)</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="wheel-status-message" class="hidden mb-3 p-3 rounded-xl text-xs font-semibold"></div>
+
+          <% if (user) { %>
+            <button
+              type="button"
+              id="btn-spin-wheel"
+              data-user-id="<%= user.id %>"
+              <%= user.canSpinWheelToday === false ? 'disabled' : '' %>
+              class="btn-neon w-full py-3 px-5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <%= user.canSpinWheelToday === false ? '✓ Ya giraste la GamerWheel hoy (Vuelve mañana)' : '🎡 Girar GamerWheel Gratis Ahora' %>
+            </button>
+          <% } else { %>
+            <a
+              href="/login"
+              class="btn-neon w-full py-3 px-5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider block text-center"
+            >
+              Inicia sesión para girar tu Ruleta Diaria Gratis
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- 2. CANJEAR CÓDIGO DE REGALO DE 8 LETRAS ("🎟️ Canjear Código") -->
+      <div id="canjear" class="rounded-2xl bg-[#11151c] border border-white/10 p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Exclusivo de Créditos de la Página · 1 Crédito = 1 Bs</p>
+              <h3 class="font-display font-extrabold text-xl text-white mt-0.5">
+                🎟️ Canjear Código de Créditos (8 Letras)
+              </h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300">
+              8 Letras (Ej: GMRXFTPL)
+            </span>
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed">
+            ¿Compraste o te enviaron un código de 8 letras en la modalidad <strong class="text-white">🎁 Mediante Código (Para mí u otra persona)</strong>? Ingrésalo aquí para acreditar su valor inmediatamente en tus <strong class="text-emerald-400">Créditos de la página (1 Crédito = 1 Bs)</strong>.
+          </p>
+
+          <% if (redeemSuccess) { %>
+            <div class="mt-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-300 font-semibold">
+              <%= redeemSuccess %>
+            </div>
+          <% } %>
+
+          <% if (redeemError) { %>
+            <div class="mt-4 p-3.5 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-300 font-semibold">
+              <%= redeemError %>
+            </div>
+          <% } %>
+
+          <form action="/canjear-codigo" method="POST" class="mt-5 flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              name="giftCode"
+              maxlength="8"
+              required
+              placeholder="Ingresa tu código (Ej: GMRXFTPL)"
+              aria-label="Código de regalo de 8 letras"
+              class="flex-1 px-4 py-3 rounded-xl bg-[#0d0f12] border border-white/15 font-display font-bold text-sm uppercase tracking-widest text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            />
+            <button
+              type="submit"
+              class="btn-neon px-6 py-3 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer whitespace-nowrap"
+            >
+              Canjear Créditos
+            </button>
+          </form>
+
+          <!-- Mis Códigos de Regalo Comprados (si el usuario tiene alguno) -->
+          <div class="mt-5 pt-4 border-t border-white/[0.06]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
+              Mis Códigos de Créditos de 8 Letras Generados
+            </p>
+            <% if (!user) { %>
+              <p class="text-xs text-gray-500">
+                Inicia sesión para ver los códigos de Créditos que hayas generado para ti o tus amigos.
+              </p>
+            <% } else if (!myGiftCodes || myGiftCodes.length === 0) { %>
+              <p class="text-xs text-gray-500">
+                Aún no tienes códigos de Créditos generados. Puedes crear uno eligiendo "🎁 Para mí u otra persona mediante Código" en cualquier juego o en Comprar Créditos.
+              </p>
+            <% } else { %>
+              <div class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                <% myGiftCodes.forEach(function(gc) { %>
+                  <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/10 text-xs">
+                    <div>
+                      <span class="font-display font-bold text-amber-400 tracking-wider"><%= gc.code %></span>
+                      <span class="text-gray-400 ml-2">· <%= formatBs(gc.amountBs) %> Créditos (Bs)</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold <%= gc.status === 'canjeado' ? 'bg-gray-500/20 text-gray-400' : 'bg-emerald-500/15 text-emerald-300' %>">
+                      <%= gc.status === 'canjeado' ? 'Canjeado por ' + gc.redeemedByNick : 'Activo para canjear' %>
+                    </span>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECCIÓN PROOFS DE COMPRAS REALES VERIFICADAS + WEBHOOK DISCORD (#5 BATCH 2) -->
+  <section id="proofs-reales" class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-12">
+    <div class="rounded-2xl bg-[#11151c] border border-emerald-500/30 p-6 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Transparencia 100% Real · Cero Simulaciones · Conectado a Discord Webhook</span>
+          </div>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white mt-1.5">
+            ✅ Proofs de Compras Reales Completadas en Vivo
+          </h2>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Aquí se muestran <strong class="text-white">únicamente pedidos reales completados (estado Entregado 🟢)</strong> en la base de datos y transmitidos automáticamente a nuestro canal de Proofs en Discord.
+          </p>
+        </div>
+
+        <% if (user) { %>
+          <a
+            href="/perfil"
+            class="px-4 py-2.5 rounded-xl bg-[#161c26] hover:bg-[#1f2836] border border-white/15 text-xs font-display font-bold text-neon whitespace-nowrap"
+          >
+            🧾 Ver Mis Tickets Digitales →
+          </a>
+        <% } %>
+      </div>
+
+      <% if (!realProofs || realProofs.length === 0) { %>
+        <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-8 text-center">
+          <p class="font-display font-bold text-sm text-white">Aún no hay compras completadas registradas</p>
+          <p class="text-xs text-gray-400 mt-1 max-w-md mx-auto">
+            GAMERECHARGES muestra exclusivamente Proofs reales verificados. En cuanto se complete la primera recarga, aparecerá aquí y en nuestro Discord oficial.
+          </p>
+        </div>
+      <% } else { %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <% realProofs.slice(0, 8).forEach(function(proof) { %>
+            <div class="rounded-xl bg-[#0d0f12] border border-white/10 hover:border-emerald-500/40 p-4 flex flex-col justify-between gap-3 transition-all">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-xs text-neon"><%= proof.code %></span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
+                    ✅ Verificado
+                  </span>
+                </div>
+                <p class="font-display font-bold text-sm text-white mt-2">
+                  <%= proof.gameName %>
+                </p>
+                <p class="text-xs text-gray-300">
+                  <%= proof.packageName %>
+                </p>
+                <p class="text-[11px] text-gray-400 mt-1.5">
+                  Comprador: <strong class="text-white"><%= proof.buyerMasked %></strong> · <%= proof.modalityLabel %>
+                </p>
+              </div>
+
+              <div class="pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs">
+                <div>
+                  <span class="font-display font-bold text-emerald-400 tabular-nums"><%= formatBs(proof.amountBs) %> Bs</span>
+                  <span class="text-[11px] text-neon ml-1">(+<%= proof.gpEarned %> GP)</span>
+                </div>
+                <a
+                  href="/orden/recibo/<%= encodeURIComponent(String(proof.code).replace(/^#/, '')) %>"
+                  class="text-[11px] text-gray-300 hover:text-neon font-semibold underline"
+                >
+                  Ticket 🧾
+                </a>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- ESCALAFÓN DE RANGOS VIP (#5) + SISTEMA DE REFERIDOS SQUAD (#4) -->
+  <section class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-12">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Niveles VIP Escalonados -->
+      <div class="lg:col-span-7 rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Escalafón Oficial GamerPoints</p>
+            <h3 class="font-display font-extrabold text-lg sm:text-xl text-white mt-0.5">
+              👑 Niveles VIP con Multiplicador Automático de GP
+            </h3>
+          </div>
+          <% if (user && typeof userVipTier !== 'undefined') { %>
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-display font-bold">
+              Tu Rango: <%= userVipTier.badge %> <%= userVipTier.name %>
+            </span>
+          <% } %>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <% (typeof VIP_TIERS !== 'undefined' ? VIP_TIERS : []).forEach(function(tier) { %>
+            <% const isCurrent = user && typeof userVipTier !== 'undefined' && userVipTier.id === tier.id; %>
+            <div class="rounded-xl p-3.5 border <%= isCurrent ? 'bg-amber-500/10 border-amber-400' : 'bg-[#0d0f12] border-white/10' %>">
+              <div class="flex items-center justify-between">
+                <span class="text-lg"><%= tier.badge %></span>
+                <% if (isCurrent) { %>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-400 text-black">Actual</span>
+                <% } %>
+              </div>
+              <p class="font-display font-bold text-sm text-white mt-1.5"><%= tier.name %></p>
+              <p class="text-[11px] text-neon font-mono mt-0.5">Desde <%= tier.minGp.toLocaleString('es-BO') %> GP</p>
+              <p class="text-[11px] text-gray-400 mt-1.5"><%= tier.perks %></p>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Invita a tu Squad (Referidos #4) -->
+      <div class="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#121824] to-[#11151c] border border-cyan-500/30 p-6 flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-neon text-[11px] font-bold uppercase tracking-wider">
+            🤝 Sistema de Referidos Squad
+          </span>
+          <h3 class="font-display font-extrabold text-xl text-white">
+            Invita a tus Amigos y Gana +1,500 GP por Compra Real
+          </h3>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Comparte tu código <strong class="text-neon">SQUAD-XXXX</strong>. Tu amigo recibe <strong class="text-emerald-400">+500 GP de bienvenida</strong> al registrarse y tú recibes <strong class="text-amber-300">+1,500 GP automáticos</strong> en cuanto complete su primera compra real.
+          </p>
+        </div>
+
+        <% if (user) { %>
+          <div class="rounded-xl bg-[#0d0f12] border border-white/15 p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-gray-400 block">Tu Código Squad Oficial</span>
+              <span class="font-display font-black text-base text-neon tracking-widest"><%= user.referralCode || 'SQUAD-GR' %></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-copy-text="<%= user.referralCode || '' %>"
+                class="px-3 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-display font-bold text-neon cursor-pointer"
+              >
+                📋 Copiar
+              </button>
+              <a
+                href="/perfil"
+                class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-display font-bold text-white"
+              >
+                Ver Misiones →
+              </a>
+            </div>
+          </div>
+        <% } else { %>
+          <a
+            href="/registro"
+            class="btn-neon py-3 px-5 rounded-xl font-display font-bold text-xs uppercase tracking-wider text-center block"
+          >
+            🚀 Crear Cuenta y Obtener mi Código SQUAD
+          </a>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPONENTES DE PORTADA (MONITOREO DE SERVIDORES, RANKING TOP GASTADORES, BLOG Y FEEDBACK CON EMPTY STATES) -->
+  <section class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-16 space-y-10">
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- 1. Monitoreo de Estado de Servidores de Juegos -->
+      <div class="rounded-2xl bg-[#11151c] border border-white/[0.08] p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neon">Servidores de Juegos</p>
+            <h3 class="font-display font-bold text-base text-white mt-0.5">Estado de Recargas</h3>
+          </div>
+        </div>
+        <div class="divide-y divide-white/[0.06]">
+          <% products.forEach(function(g) { %>
+            <div class="py-2.5 flex items-center justify-between text-xs">
+              <a href="/juego/<%= g.slug %>" class="text-gray-200 hover:text-white font-medium">
+                <%= g.name %>
+              </a>
+              <% if (g.status === 'operativo') { %>
+                <span class="text-emerald-400 font-medium">🟢 Operativo</span>
+              <% } else { %>
+                <span class="text-amber-300 font-medium">🟡 Mantenimiento</span>
+              <% } %>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- 2. Ranking Top Gastadores (con Empty State estricto si está vacío) -->
+      <div class="rounded-2xl bg-[#11151c] border border-white/[0.08] p-6 flex flex-col">
+        <div class="mb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Clasificación Mensual · Solo Compras Reales</p>
+          <h3 class="font-display font-bold text-base text-white mt-0.5">Ranking Top Gastadores</h3>
+        </div>
+
+        <% if (!topSpenders || topSpenders.length === 0) { %>
+          <div class="flex-1 rounded-xl bg-[#0d0f12] border border-white/[0.06] p-6 flex flex-col items-center justify-center text-center">
+            <div class="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mb-3">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+              </svg>
+            </div>
+            <p class="font-display font-bold text-sm text-white">Sin registros este mes</p>
+            <p class="text-xs text-gray-400 mt-1 max-w-xs">
+              Aún no se registran compras completadas en la base de datos este mes. ¡Realiza tu primera recarga para aparecer en el podio!
+            </p>
+          </div>
+        <% } else { %>
+          <div class="space-y-2.5">
+            <% topSpenders.forEach(function(item, idx) { %>
+              <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/[0.06] text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-display font-bold text-amber-400">#<%= idx + 1 %></span>
+                  <span><%= item.vipTier ? item.vipTier.badge : '🥉' %></span>
+                  <span class="font-semibold text-white"><%= item.nick %></span>
+                </div>
+                <span class="font-display font-bold text-neon tabular-nums"><%= formatBs(item.totalBs) %> Bs</span>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- 3. Buzón de Feedback -->
+      <div id="feedback" class="rounded-2xl bg-[#11151c] border border-white/[0.08] p-6 flex flex-col justify-between space-y-5">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neon">Comunidad & Opiniones</p>
+          <h3 class="font-display font-bold text-base text-white mt-0.5">Buzón de Feedback</h3>
+
+          <% if (feedbackSent) { %>
+            <div class="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+              ¡Gracias! Tu mensaje fue registrado en el buzón.
+            </div>
+          <% } %>
+
+          <form action="/feedback" method="POST" class="mt-3 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                name="nick"
+                value="<%= user ? user.nick : '' %>"
+                placeholder="Tu Nick"
+                required
+                class="px-3 py-2 rounded-lg bg-[#0d0f12] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+              />
+              <select
+                name="gameName"
+                aria-label="Juego relacionado"
+                class="px-3 py-2 rounded-lg bg-[#0d0f12] border border-white/10 text-xs text-gray-200 focus:outline-none focus:border-cyan-400"
+              >
+                <% products.forEach(function(g) { %>
+                  <option value="<%= g.name %>"><%= g.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <textarea
+              name="message"
+              rows="2"
+              required
+              placeholder="Escribe tu sugerencia o experiencia con tu recarga..."
+              class="w-full px-3 py-2 rounded-lg bg-[#0d0f12] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            ></textarea>
+            <button
+              type="submit"
+              class="w-full py-2 px-4 rounded-lg bg-[#1a222d] hover:bg-[#232d3b] text-xs font-semibold text-white border border-white/10 transition-colors cursor-pointer"
+            >
+              Enviar al Buzón
+            </button>
+          </form>
+        </div>
+
+        <div class="pt-3 border-t border-white/[0.06]">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
+            Comentarios Recientes
+          </p>
+          <% if (!feedback || feedback.length === 0) { %>
+            <div class="rounded-xl bg-[#0d0f12] border border-white/[0.05] p-3.5 text-center">
+              <p class="text-xs text-gray-400">
+                El buzón de feedback aún no tiene mensajes registrados.
+              </p>
+            </div>
+          <% } else { %>
+            <div class="space-y-2 max-h-36 overflow-y-auto pr-1">
+              <% feedback.slice(0, 3).forEach(function(fb) { %>
+                <div class="p-2.5 rounded-lg bg-[#0d0f12] border border-white/[0.05] text-xs">
+                  <div class="flex items-center justify-between text-[11px] text-gray-400">
+                    <strong class="text-white"><%= fb.nick %></strong>
+                    <span class="text-neon"><%= fb.gameName %></span>
+                  </div>
+                  <p class="text-gray-300 mt-1"><%= fb.message %></p>
+                </div>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Blog de Noticias por Juego (con Empty State cuando database.json no tiene noticias) -->
+    <div class="rounded-2xl bg-[#11151c] border border-white/[0.08] p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-neon">Actualizaciones & Eventos</p>
+          <h3 class="font-display font-bold text-base text-white mt-0.5">Blog de Noticias por Juego</h3>
+        </div>
+      </div>
+
+      <% if (!news || news.length === 0) { %>
+        <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-6 text-center">
+          <p class="font-display font-semibold text-sm text-white">Sin noticias publicadas</p>
+          <p class="text-xs text-gray-400 mt-1">
+            Aún no hay artículos o parches publicados en la base de datos.
+          </p>
+        </div>
+      <% } else { %>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <% news.forEach(function(post) { %>
+            <article class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-4">
+              <span class="text-[11px] text-neon font-semibold uppercase"><%= post.game %></span>
+              <h4 class="font-display font-bold text-sm text-white mt-1"><%= post.title %></h4>
+              <p class="text-xs text-gray-400 mt-1"><%= post.summary %></p>
+            </article>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+
+  </section>
+
+</main>
+
+<%- include('partials/footer') %>

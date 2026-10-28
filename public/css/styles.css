@@ -1,0 +1,172 @@
+/* ==========================================================================
+   GAMERECHARGES - Hoja de Estilos Principal (/public/css/styles.css)
+   Diseño RGB / Modo Oscuro (#0d0f12) con Acentos Neón Personalizables
+   ========================================================================== */
+
+:root,
+[data-neon="cyan"] {
+  --bg-dark: #0d0f12;
+  --bg-card: #12161c;
+  --bg-card-hover: #171c24;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --neon: #00e5ff;
+  --neon-rgb: 0, 229, 255;
+  --neon-glow: rgba(0, 229, 255, 0.38);
+  --neon-soft: rgba(0, 229, 255, 0.12);
+  --vip-gold: #f59e0b;
+}
+
+[data-neon="green"] {
+  --neon: #00ff88;
+  --neon-rgb: 0, 255, 136;
+  --neon-glow: rgba(0, 255, 136, 0.38);
+  --neon-soft: rgba(0, 255, 136, 0.12);
+}
+
+[data-neon="violet"] {
+  --neon: #c084fc;
+  --neon-rgb: 192, 132, 252;
+  --neon-glow: rgba(192, 132, 252, 0.38);
+  --neon-soft: rgba(192, 132, 252, 0.12);
+}
+
+[data-neon="gold"] {
+  --neon: #fbbf24;
+  --neon-rgb: 251, 191, 36;
+  --neon-glow: rgba(251, 191, 36, 0.38);
+  --neon-soft: rgba(251, 191, 36, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #0d0f12;
+  color: #f3f4f6;
+}
+
+body {
+  background-color: #0d0f12;
+  color: #f3f4f6;
+  font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Orbitron', sans-serif;
+}
+
+.font-body {
+  font-family: 'Chakra Petch', sans-serif;
+}
+
+/* Utilidades de Acento Neón Dinámico */
+.text-neon {
+  color: var(--neon);
+}
+
+.bg-neon {
+  background-color: var(--neon);
+  color: #06080a;
+}
+
+.border-neon {
+  border-color: var(--neon);
+}
+
+.glow-neon-text {
+  color: var(--neon);
+  text-shadow: 0 0 28px var(--neon-glow), 0 0 8px rgba(var(--neon-rgb), 0.35);
+}
+
+.glow-neon-box {
+  background-color: var(--neon);
+  box-shadow: 0 0 18px var(--neon-glow), 0 0 6px rgba(var(--neon-rgb), 0.5);
+}
+
+.btn-neon {
+  background-color: var(--neon);
+  color: #050709;
+  font-weight: 700;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.btn-neon:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 22px var(--neon-glow);
+  transform: translateY(-1px);
+}
+
+.btn-neon:active {
+  transform: translateY(0);
+}
+
+/* Fondo Hero con cuadrícula sutil idéntico al diseño de referencia */
+.hero-grid-overlay {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+/* Tarjetas de Juegos del Catálogo */
+.game-card {
+  position: relative;
+  background-color: #11151b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.game-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--neon-rgb), 0.5);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.75), 0 0 20px -4px var(--neon-glow);
+}
+
+.game-card-scrim {
+  background: linear-gradient(
+    to top,
+    #0d0f12 0%,
+    rgba(13, 15, 18, 0.92) 32%,
+    rgba(13, 15, 18, 0.38) 62%,
+    rgba(13, 15, 18, 0.05) 100%
+  );
+}
+
+/* Tarjetas de Paquetes en producto.ejs */
+.package-card {
+  background-color: #11151c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.package-card:hover,
+.package-card.selected {
+  border-color: var(--neon);
+  box-shadow: 0 0 20px -4px var(--neon-glow);
+  transform: translateY(-2px);
+}
+
+/* Barra de Progreso VIP */
+.vip-progress-track {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.vip-progress-bar {
+  background: linear-gradient(90deg, var(--neon) 0%, #fbbf24 100%);
+  box-shadow: 0 0 12px var(--neon-glow);
+  transition: width 0.35s ease;
+}
+
+/* Numeración tabular para precios y métricas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,454 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden">
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-[1320px] w-full mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8">
+
+    <!-- CABECERA DE COMPRA DE CRÉDITOS (SALDO EN BS) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+      <div>
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors mb-2">
+          <span>←</span>
+          <span>Volver al Catálogo</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            Billetera Oficial · 1 Crédito = 1 Bs
+          </span>
+        </div>
+        <h1 class="font-display font-black text-3xl sm:text-4xl text-white mt-2">
+          💳 Comprar <span class="text-emerald-400">Créditos (Bs)</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-400 mt-1">
+          Recarga saldo en tu billetera de <strong class="text-white">GAMERECHARGES</strong> para comprar paquetes de cualquier juego al instante y acumular <strong class="text-neon">+15 GamerPoints por cada 4 Bs</strong>.
+        </p>
+      </div>
+
+      <!-- Saldo actual del usuario -->
+      <div class="rounded-2xl bg-[#11151d] border border-white/15 px-5 py-4 flex items-center gap-5 shrink-0">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Tu Saldo Actual</span>
+          <span class="font-display font-black text-lg sm:text-xl text-emerald-400 tabular-nums">
+            <%= user ? formatBs(user.credits) : '0,00' %> Bs
+          </span>
+        </div>
+        <div class="h-9 w-px bg-white/10"></div>
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Tus GamerPoints</span>
+          <span class="font-display font-black text-lg sm:text-xl text-neon tabular-nums">
+            <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> GP
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRMACIÓN DE SOLICITUD DE CRÉDITOS RECIÉN CREADA (#GR-XXXX) -->
+    <% if (createdCreditOrder) { %>
+      <%
+        const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+        const creditWaText = encodeURIComponent(
+          `Hola GAMERECHARGES, acabo de generar la solicitud ${createdCreditOrder.code} para comprar ${formatBs(createdCreditOrder.amountBs)} Créditos (Bs) para mi cuenta (${createdCreditOrder.userEmail}). Envío mi comprobante de pago por ${formatBs(createdCreditOrder.amountBs)} Bs.`
+        );
+      %>
+      <div class="rounded-2xl bg-emerald-500/15 border border-emerald-500/40 p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 shadow-xl">
+        <div class="space-y-1.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+            ✅ Solicitud de Recarga de Créditos Generada
+          </span>
+          <h2 class="font-display font-black text-xl sm:text-2xl text-white">
+            Código de Pedido: <span class="text-neon"><%= createdCreditOrder.code %></span> · +<%= formatBs(createdCreditOrder.amountBs) %> Créditos (Bs)
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-200">
+            Estado: <strong class="text-amber-300">En Proceso 🟡</strong> · En cuanto el Administrador verifique tu pago QR/Yape, se acreditarán automáticamente <strong class="text-emerald-400">+<%= formatBs(createdCreditOrder.amountBs) %> Bs en Créditos</strong> y <strong class="text-neon">+<%= Number(createdCreditOrder.gpEarnedTotal || 0).toLocaleString('es-BO') %> GamerPoints (GP)</strong> en tu cuenta.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            href="https://wa.me/<%= adminWaClean %>?text=<%= creditWaText %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/20"
+          >
+            📲 Enviar Comprobante por WhatsApp (+<%= adminWaClean %>)
+          </a>
+          <a
+            href="/?track=<%= encodeURIComponent(createdCreditOrder.code) %>#catalogo"
+            class="px-4 py-3 rounded-xl bg-[#161c26] hover:bg-[#1f2735] border border-white/15 text-xs font-display font-bold text-white"
+          >
+            🔎 Rastrear <%= createdCreditOrder.code %>
+          </a>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (creditError) { %>
+      <div class="p-4 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs sm:text-sm text-red-300 font-semibold">
+        ⚠️ <%= creditError %>
+      </div>
+    <% } %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- COLUMNA IZQUIERDA (7 COLS): SELECCIÓN DE PAQUETES DE CRÉDITOS (BS) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Paso 1 · Elige el Monto</p>
+              <h2 class="font-display font-bold text-lg sm:text-xl text-white">
+                Selecciona tu Paquete de Créditos (1 Crédito = 1 Bs)
+              </h2>
+            </div>
+          </div>
+
+          <%
+            const creditPacks = [
+              { amount: 10, label: '10 Créditos', tag: 'Básico' },
+              { amount: 25, label: '25 Créditos', tag: 'Popular' },
+              { amount: 50, label: '50 Créditos', tag: 'Recomendado' },
+              { amount: 100, label: '100 Créditos', tag: 'Gamer Pro' },
+              { amount: 250, label: '250 Créditos', tag: 'Squad' },
+              { amount: 500, label: '500 Créditos', tag: 'Élite VIP' },
+            ];
+          %>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5" id="credit-packs-grid">
+            <% creditPacks.forEach(function(pack, idx) { %>
+              <% const gpReward = Math.floor((pack.amount / 4) * 15); %>
+              <button
+                type="button"
+                data-credit-pack="<%= pack.amount %>"
+                data-credit-gp="<%= gpReward %>"
+                class="credit-pack-card text-left rounded-xl p-4 border transition-all cursor-pointer <%= idx === 2 ? 'border-emerald-400 bg-emerald-500/10' : 'border-white/10 bg-[#0d0f12] hover:border-white/25' %>"
+              >
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-white/5 text-gray-300 mb-2">
+                  <%= pack.tag %>
+                </span>
+                <p class="font-display font-black text-lg text-white">
+                  <%= pack.label %>
+                </p>
+                <p class="font-display font-bold text-sm text-emerald-400 mt-1 tabular-nums">
+                  <%= formatBs(pack.amount) %> Bs
+                </p>
+                <p class="text-[11px] text-neon mt-1 font-semibold">
+                  +<%= gpReward %> GP de fidelidad
+                </p>
+              </button>
+            <% }); %>
+          </div>
+
+          <!-- Opción de monto personalizado en Bs -->
+          <div class="mt-5 pt-5 border-t border-white/10">
+            <label for="custom-credit-amount" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2">
+              ¿Deseas otro monto exacto en Bolivianos (Bs)? (Mínimo 5 Bs)
+            </label>
+            <div class="flex items-center gap-3">
+              <input
+                type="number"
+                id="custom-credit-amount"
+                min="5"
+                max="5000"
+                step="0.5"
+                value="50"
+                class="w-full sm:w-56 px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 font-display font-bold text-base text-white focus:outline-none focus:border-emerald-400"
+              />
+              <span class="text-xs text-gray-400">
+                Bs = <strong id="custom-credit-preview" class="text-emerald-400">50,00 Créditos</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Información del Sistema Dual de Monedas -->
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-3">
+          <h3 class="font-display font-bold text-base text-white">
+            🛡️ ¿Cómo funciona la compra de Créditos en GAMERECHARGES?
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-[#0d0f12] border border-white/[0.06]">
+              <p class="font-display font-bold text-emerald-400 mb-1">1. Elige el Monto</p>
+              <p class="text-gray-400">Selecciona cuántos Créditos (1 Crédito = 1 Bs) deseas cargar a tu billetera.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#0d0f12] border border-white/[0.06]">
+              <p class="font-display font-bold text-neon mb-1">2. Transfiere por QR / Yape</p>
+              <p class="text-gray-400">Realiza el pago por QR o Yape y envía tu comprobante al WhatsApp oficial.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#0d0f12] border border-white/[0.06]">
+              <p class="font-display font-bold text-amber-400 mb-1">3. Acreditación Inmediata</p>
+              <p class="text-gray-400">El Admin aprueba tu pedido #GR-XXXX y recibes tus Créditos (Bs) + tus GamerPoints.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (5 COLS): FORMULARIO DE PAGO QR / YAPE Y RESUMEN -->
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl bg-[#11151c] border border-emerald-500/30 p-6 space-y-5 sticky top-20">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Paso 2 · Confirmar Solicitud</p>
+            <h2 class="font-display font-bold text-xl text-white mt-0.5">
+              Resumen de Recarga de Créditos
+            </h2>
+          </div>
+
+          <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-400">Créditos a recibir en billetera:</span>
+              <span id="summary-credit-amount" class="font-display font-bold text-emerald-400 text-sm">50,00 Créditos (Bs)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-400">GamerPoints por esta recarga:</span>
+              <span id="summary-credit-gp" class="font-display font-bold text-neon">+187 GP (+ Bono Racha)</span>
+            </div>
+            <div class="pt-2.5 border-t border-white/10 flex items-center justify-between">
+              <span class="font-semibold text-white">Total a Pagar por QR / Yape:</span>
+              <span id="summary-credit-total" class="font-display font-black text-xl text-white">50,00 Bs</span>
+            </div>
+          </div>
+
+          <form action="/creditos/comprar" method="POST" class="space-y-4" id="credit-topup-form">
+            <input type="hidden" name="amountBs" id="form-credit-amount" value="50" />
+            <input type="hidden" name="receiptImageData" id="credit-receipt-data-input" value="" />
+
+            <!-- Modalidad de entrega de Créditos de la página (Para mí o mediante Código de 8 letras) -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                ¿Cómo deseas recibir estos Créditos de la página?
+              </label>
+              <div class="grid grid-cols-1 gap-2">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#0d0f12] border border-emerald-500/35 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="creditTargetMode"
+                    value="account"
+                    checked
+                    class="mt-0.5 accent-emerald-400"
+                    onchange="document.getElementById('credit-gift-recipient-wrap').classList.add('hidden')"
+                  />
+                  <span class="text-xs text-gray-200">
+                    <strong class="text-white block">👤 Directo a mi Billetera de Créditos</strong>
+                    Se acreditan directamente en tu saldo al aprobarse el pago.
+                  </span>
+                </label>
+
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#0d0f12] border border-amber-500/30 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="creditTargetMode"
+                    value="gift"
+                    class="mt-0.5 accent-amber-400"
+                    onchange="document.getElementById('credit-gift-recipient-wrap').classList.remove('hidden')"
+                  />
+                  <span class="text-xs text-gray-200">
+                    <strong class="text-amber-300 block">🎁 Mediante Código de 8 Letras (Para mí u otra persona)</strong>
+                    Genera un código de 8 letras exclusivo de Créditos de la página para canjear en portada.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div id="credit-gift-recipient-wrap" class="hidden">
+              <label for="credit-recipient-name" class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
+                Destinatario del Código de Créditos (Tu Nick o el de tu amigo)
+              </label>
+              <input
+                type="text"
+                id="credit-recipient-name"
+                name="recipientName"
+                placeholder="Ej: MiAmigoGamer"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-amber-500/35 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div>
+              <label for="credit-whatsapp" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Tu Número de WhatsApp (Para confirmación)
+              </label>
+              <input
+                type="text"
+                id="credit-whatsapp"
+                name="whatsapp"
+                required
+                value="<%= user && user.whatsapp ? user.whatsapp : '' %>"
+                placeholder="Ej: 59170000000"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <!-- QR OFICIAL YAPE + BOTONES DESCARGAR QR / CONTINUAR CON LA COMPRA -->
+            <div class="rounded-2xl bg-[#0d0f12] border border-cyan-400/40 p-4 space-y-3 text-center">
+              <span class="inline-block px-3 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-display font-bold uppercase tracking-wider">
+                QR Oficial Yape · Gamerecharges
+              </span>
+
+              <div class="w-52 h-52 mx-auto rounded-xl overflow-hidden bg-white p-2 shadow-xl border border-white/20">
+                <img
+                  src="<%= typeof officialQrImagePath !== 'undefined' ? officialQrImagePath : '/assets/aistudio/qr_1792969528225_455af176.png' %>"
+                  alt="QR Oficial Yape - Hector Zelada Vera"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+
+              <div class="space-y-0.5">
+                <p class="text-xs font-display font-bold text-white">
+                  Titular: <span class="text-neon"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></span>
+                </p>
+                <p class="text-[11px] text-gray-400">
+                  Fecha obligatoria del comprobante: <strong class="text-emerald-400"><%= typeof todayDateDisplay !== 'undefined' ? todayDateDisplay : 'Hoy' %></strong>
+                </p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+                <a
+                  href="<%= typeof officialQrImagePath !== 'undefined' ? officialQrImagePath : '/assets/aistudio/qr_1792969528225_455af176.png' %>"
+                  download="QR-Yape-Gamerecharges-Hector-Zelada-Vera.png"
+                  data-reveal-receipt-uploader="credit-receipt-uploader-box"
+                  class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-neon font-display font-bold text-xs cursor-pointer"
+                >
+                  ⬇️ Descargar QR
+                </a>
+                <button
+                  type="button"
+                  data-reveal-receipt-uploader="credit-receipt-uploader-box"
+                  class="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  ✅ Continuar con la compra
+                </button>
+              </div>
+            </div>
+
+            <!-- SUBIR COMPROBANTE (SE MUESTRA AL DAR CLIC EN DESCARGAR QR O CONTINUAR CON LA COMPRA) -->
+            <div
+              id="credit-receipt-uploader-box"
+              class="hidden rounded-xl bg-[#131822] border border-emerald-500/40 p-4 space-y-3"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-xs text-emerald-300">
+                  📤 Subir Comprobante de Pago (Verificación IA)
+                </span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
+                  Fecha + Titular
+                </span>
+              </div>
+
+              <p class="text-[11px] text-gray-300 leading-relaxed">
+                Sube la captura de tu transferencia. La IA comprobará que sea del día de hoy (<strong class="text-white"><%= typeof todayDateDisplay !== 'undefined' ? todayDateDisplay : 'Hoy' %></strong>) y a nombre de <strong class="text-neon">Hector Zelada Vera</strong>. Luego se enviará al Admin y al Webhook de Discord para acreditar tu recarga.
+              </p>
+
+              <input
+                type="file"
+                id="credit-receipt-file-input"
+                accept="image/*"
+                data-ai-receipt-file
+                data-target-hidden="credit-receipt-data-input"
+                data-target-status="credit-ai-receipt-status"
+                data-target-preview="credit-receipt-preview"
+                data-target-ref="credit-reference"
+                data-target-submit="credit-submit-btn"
+                class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-cyan-500/20 file:text-neon hover:file:bg-cyan-500/30 cursor-pointer"
+              />
+
+              <div id="credit-receipt-preview" class="hidden flex items-center gap-3 pt-1">
+                <img src="" alt="Vista previa comprobante" class="w-14 h-14 rounded-lg object-cover border border-white/20" />
+                <div class="text-[11px] text-gray-300">
+                  <p class="font-semibold text-white">Comprobante adjuntado</p>
+                  <p class="text-gray-400">Se enviará al Admin y al Webhook de Discord.</p>
+                </div>
+              </div>
+
+              <div
+                id="credit-ai-receipt-status"
+                class="hidden rounded-xl p-3 text-xs border"
+              ></div>
+
+              <div>
+                <label for="credit-reference" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">
+                  Nro. de Comprobante / Referencia (Autocompletado por IA)
+                </label>
+                <input
+                  type="text"
+                  id="credit-reference"
+                  name="receiptReference"
+                  placeholder="Ej: Yape #849201"
+                  class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400"
+                />
+              </div>
+            </div>
+
+            <% if (user) { %>
+              <button
+                type="submit"
+                id="credit-submit-btn"
+                class="btn-neon w-full py-3.5 px-6 rounded-xl font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+              >
+                ⚡ Verificar Comprobante y Solicitar Créditos (#GR-XXXX)
+              </button>
+            <% } else { %>
+              <a
+                href="/login"
+                class="btn-neon w-full py-3.5 px-6 rounded-xl font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider block text-center"
+              >
+                🔑 Inicia Sesión para Comprar Créditos
+              </a>
+            <% } %>
+          </form>
+
+          <p class="text-[11px] text-gray-400 text-center">
+            Soporte Oficial WhatsApp: <strong class="text-emerald-400">+<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %></strong>
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    const packBtns = document.querySelectorAll('[data-credit-pack]');
+    const customInput = document.getElementById('custom-credit-amount');
+    const customPreview = document.getElementById('custom-credit-preview');
+    const formAmount = document.getElementById('form-credit-amount');
+    const summaryAmount = document.getElementById('summary-credit-amount');
+    const summaryGp = document.getElementById('summary-credit-gp');
+    const summaryTotal = document.getElementById('summary-credit-total');
+
+    function formatBs(val) {
+      return (Number(val) || 0).toFixed(2).replace('.', ',');
+    }
+
+    function updateCreditSelection(amount) {
+      const cleanAmount = Math.max(5, Number(amount) || 50);
+      const gp = Math.floor((cleanAmount / 4) * 15);
+      if (formAmount) formAmount.value = cleanAmount;
+      if (customPreview) customPreview.textContent = formatBs(cleanAmount) + ' Créditos';
+      if (summaryAmount) summaryAmount.textContent = formatBs(cleanAmount) + ' Créditos (Bs)';
+      if (summaryGp) summaryGp.textContent = '+' + gp.toLocaleString('es-BO') + ' GP (+ Bono Racha)';
+      if (summaryTotal) summaryTotal.textContent = formatBs(cleanAmount) + ' Bs';
+    }
+
+    packBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const val = Number(btn.getAttribute('data-credit-pack') || 50);
+        packBtns.forEach(function (b) {
+          b.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+          b.classList.add('border-white/10', 'bg-[#0d0f12]');
+        });
+        btn.classList.remove('border-white/10', 'bg-[#0d0f12]');
+        btn.classList.add('border-emerald-400', 'bg-emerald-500/10');
+        if (customInput) customInput.value = val;
+        updateCreditSelection(val);
+      });
+    });
+
+    if (customInput) {
+      customInput.addEventListener('input', function () {
+        updateCreditSelection(customInput.value);
+      });
+    }
+  })();
+</script>
+
+<%- include('partials/footer') %>

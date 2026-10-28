@@ -1,0 +1,595 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'zjosejhoel@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // 1. Validation Blueprint: AdminUser (/admins/{adminId})
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // 2. Validation Blueprint: CloudBackup (/cloud_backups/{backupId})
+    function isValidCloudBackup(data) {
+      return data.keys().hasAll([
+          'backupId',
+          'ownerId',
+          'usersCount',
+          'productsCount',
+          'ordersCount',
+          'giftCodesCount',
+          'driveFileId',
+          'driveFileName',
+          'appDataFileId',
+          'spreadsheetId',
+          'integrityHash',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'backupId',
+          'ownerId',
+          'usersCount',
+          'productsCount',
+          'ordersCount',
+          'giftCodesCount',
+          'driveFileId',
+          'driveFileName',
+          'appDataFileId',
+          'spreadsheetId',
+          'integrityHash',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.backupId is string && data.backupId.size() >= 1 && data.backupId.size() <= 128 && data.backupId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.usersCount is number && data.usersCount >= 0 && data.usersCount <= 1000000
+        && data.productsCount is number && data.productsCount >= 0 && data.productsCount <= 10000
+        && data.ordersCount is number && data.ordersCount >= 0 && data.ordersCount <= 5000000
+        && data.giftCodesCount is number && data.giftCodesCount >= 0 && data.giftCodesCount <= 5000000
+        && data.driveFileId is string && data.driveFileId.size() >= 0 && data.driveFileId.size() <= 128
+        && data.driveFileName is string && data.driveFileName.size() >= 1 && data.driveFileName.size() <= 120
+        && data.appDataFileId is string && data.appDataFileId.size() >= 0 && data.appDataFileId.size() <= 128
+        && data.spreadsheetId is string && data.spreadsheetId.size() >= 0 && data.spreadsheetId.size() <= 128
+        && data.integrityHash is string && data.integrityHash.size() >= 16 && data.integrityHash.size() <= 128
+        && data.status is string && data.status in ['active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 3. Validation Blueprint: CatalogGame (/catalog_games/{gameSlug})
+    function isValidCatalogGame(data) {
+      return data.keys().hasAll([
+          'gameSlug',
+          'ownerId',
+          'name',
+          'category',
+          'currencyName',
+          'image',
+          'description',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'gameSlug',
+          'ownerId',
+          'name',
+          'category',
+          'currencyName',
+          'image',
+          'description',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.gameSlug is string && data.gameSlug.size() >= 1 && data.gameSlug.size() <= 80 && data.gameSlug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.currencyName is string && data.currencyName.size() >= 1 && data.currencyName.size() <= 80
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 500
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.status is string && data.status in ['operativo', 'mantenimiento']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Validation Blueprint: CatalogItem (/catalog_items/{itemId})
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll([
+          'itemId',
+          'ownerId',
+          'gameSlug',
+          'gameName',
+          'currencyName',
+          'packageName',
+          'bonus',
+          'type',
+          'priceBs',
+          'gamerPointsEarned',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId',
+          'ownerId',
+          'gameSlug',
+          'gameName',
+          'currencyName',
+          'packageName',
+          'bonus',
+          'type',
+          'priceBs',
+          'gamerPointsEarned',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128 && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.gameSlug is string && data.gameSlug.size() >= 1 && data.gameSlug.size() <= 80 && data.gameSlug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 100
+        && data.currencyName is string && data.currencyName.size() >= 1 && data.currencyName.size() <= 80
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 120
+        && data.bonus is string && data.bonus.size() >= 0 && data.bonus.size() <= 120
+        && data.type is string && data.type in ['currency', 'pass']
+        && data.priceBs is number && data.priceBs > 0 && data.priceBs <= 100000
+        && data.gamerPointsEarned is number && data.gamerPointsEarned >= 0 && data.gamerPointsEarned <= 5000000
+        && data.status is string && data.status in ['operativo', 'mantenimiento']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 5. Validation Blueprint: CloudOrder (/cloud_orders/{orderId})
+    function isValidCloudOrder(data) {
+      return data.keys().hasAll([
+          'orderId',
+          'ownerId',
+          'code',
+          'gameName',
+          'packageName',
+          'amountBs',
+          'paymentMethod',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId',
+          'ownerId',
+          'code',
+          'gameName',
+          'packageName',
+          'amountBs',
+          'paymentMethod',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128 && data.orderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 100
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 120
+        && data.amountBs is number && data.amountBs >= 0 && data.amountBs <= 100000
+        && data.paymentMethod is string && data.paymentMethod in ['qr', 'credits']
+        && data.status is string && data.status in ['pendiente', 'revision_manual', 'aprobado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 6. Validation Blueprint: CloudUserPublic (/cloud_users_public/{userDocId})
+    function isValidCloudUserPublic(data) {
+      return data.keys().hasAll([
+          'userDocId',
+          'ownerId',
+          'nick',
+          'role',
+          'credits',
+          'gamerPoints',
+          'isVip',
+          'blocked',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userDocId',
+          'ownerId',
+          'nick',
+          'role',
+          'credits',
+          'gamerPoints',
+          'isVip',
+          'blocked',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userDocId is string && data.userDocId.size() >= 1 && data.userDocId.size() <= 128 && data.userDocId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.nick is string && data.nick.size() >= 1 && data.nick.size() <= 80
+        && data.role is string && data.role in ['admin', 'user']
+        && data.credits is number && data.credits >= 0 && data.credits <= 1000000
+        && data.gamerPoints is number && data.gamerPoints >= 0 && data.gamerPoints <= 10000000
+        && data.isVip is bool
+        && data.blocked is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 7. Validation Blueprint: CloudUserPrivate (/cloud_users_private/{userDocId}) - PII Vault
+    function isValidCloudUserPrivate(data) {
+      return data.keys().hasAll([
+          'userDocId',
+          'ownerId',
+          'email',
+          'whatsapp',
+          'passwordHash',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userDocId',
+          'ownerId',
+          'email',
+          'whatsapp',
+          'passwordHash',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userDocId is string && data.userDocId.size() >= 1 && data.userDocId.size() <= 128 && data.userDocId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() >= 0 && data.whatsapp.size() <= 40
+        && data.passwordHash is string && data.passwordHash.size() >= 1 && data.passwordHash.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 8. Validation Blueprint: CloudGiftCode (/cloud_gift_codes/{codeId})
+    function isValidCloudGiftCode(data) {
+      return data.keys().hasAll([
+          'codeId',
+          'ownerId',
+          'code',
+          'orderCode',
+          'gameName',
+          'packageName',
+          'amountBs',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'codeId',
+          'ownerId',
+          'code',
+          'orderCode',
+          'gameName',
+          'packageName',
+          'amountBs',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.codeId is string && data.codeId.size() >= 1 && data.codeId.size() <= 128 && data.codeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 32
+        && data.orderCode is string && data.orderCode.size() >= 1 && data.orderCode.size() <= 40
+        && data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 100
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 120
+        && data.amountBs is number && data.amountBs >= 0 && data.amountBs <= 100000
+        && data.status is string && data.status in ['activo', 'canjeado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: /admins/{adminId}
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminId)
+        && adminId == request.auth.uid
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidAdminUser(incoming())
+        && isBootstrappedAdmin()
+        && isValidId(adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if false;
+    }
+
+    // Collection 2: /cloud_backups/{backupId}
+    match /cloud_backups/{backupId} {
+      allow get: if isSignedIn() && isValidId(backupId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(backupId)
+        && backupId == incoming().backupId
+        && isValidCloudBackup(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCloudBackup(incoming())
+        && isSignedIn()
+        && isValidId(backupId)
+        && backupId == incoming().backupId
+        && incoming().backupId == existing().backupId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'archived' || isAdmin())
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'usersCount',
+              'productsCount',
+              'ordersCount',
+              'giftCodesCount',
+              'driveFileId',
+              'driveFileName',
+              'appDataFileId',
+              'spreadsheetId',
+              'integrityHash',
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(backupId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 3: /catalog_games/{gameSlug}
+    match /catalog_games/{gameSlug} {
+      allow get: if isSignedIn() && isValidId(gameSlug) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(gameSlug)
+        && gameSlug == incoming().gameSlug
+        && isValidCatalogGame(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCatalogGame(incoming())
+        && isSignedIn()
+        && isValidId(gameSlug)
+        && gameSlug == incoming().gameSlug
+        && incoming().gameSlug == existing().gameSlug
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'category',
+              'currencyName',
+              'image',
+              'description',
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(gameSlug) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 4: /catalog_items/{itemId}
+    match /catalog_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(itemId)
+        && itemId == incoming().itemId
+        && isValidCatalogItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCatalogItem(incoming())
+        && isSignedIn()
+        && isValidId(itemId)
+        && itemId == incoming().itemId
+        && incoming().itemId == existing().itemId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'gameName',
+              'currencyName',
+              'packageName',
+              'bonus',
+              'type',
+              'priceBs',
+              'gamerPointsEarned',
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 5: /cloud_orders/{orderId}
+    match /cloud_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && orderId == incoming().orderId
+        && isValidCloudOrder(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCloudOrder(incoming())
+        && isSignedIn()
+        && isValidId(orderId)
+        && orderId == incoming().orderId
+        && incoming().orderId == existing().orderId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'aprobado' || isAdmin())
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'amountBs',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(orderId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 6: /cloud_users_public/{userDocId}
+    match /cloud_users_public/{userDocId} {
+      allow get: if isSignedIn() && isValidId(userDocId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(userDocId)
+        && userDocId == incoming().userDocId
+        && isValidCloudUserPublic(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCloudUserPublic(incoming())
+        && isSignedIn()
+        && isValidId(userDocId)
+        && userDocId == incoming().userDocId
+        && incoming().userDocId == existing().userDocId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nick',
+              'credits',
+              'gamerPoints',
+              'isVip',
+              'blocked',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(userDocId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 7: /cloud_users_private/{userDocId} (PII Vault - Strictly Owner + Admin)
+    match /cloud_users_private/{userDocId} {
+      allow get: if isSignedIn() && isValidId(userDocId) && existing().ownerId == request.auth.uid && isAdmin();
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(userDocId)
+        && userDocId == incoming().userDocId
+        && isValidCloudUserPrivate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/cloud_users_public/$(userDocId))
+        && isAdmin();
+      allow update: if isValidCloudUserPrivate(incoming())
+        && isSignedIn()
+        && isValidId(userDocId)
+        && userDocId == incoming().userDocId
+        && incoming().userDocId == existing().userDocId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'email',
+              'whatsapp',
+              'passwordHash',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(userDocId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+
+    // Collection 8: /cloud_gift_codes/{codeId}
+    match /cloud_gift_codes/{codeId} {
+      allow get: if isSignedIn() && isValidId(codeId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(codeId)
+        && codeId == incoming().codeId
+        && isValidCloudGiftCode(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidCloudGiftCode(incoming())
+        && isSignedIn()
+        && isValidId(codeId)
+        && codeId == incoming().codeId
+        && incoming().codeId == existing().codeId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status != 'canjeado' || isAdmin())
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(codeId) && existing().ownerId == request.auth.uid && isAdmin();
+    }
+  }
+}

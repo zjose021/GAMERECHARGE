@@ -1,0 +1,8 @@
+{
+  "name": "GAMERECHARGES - Recargas de Videojuegos en Bolivia",
+  "description": "Plataforma de recargas de videojuegos en Bolivia ",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

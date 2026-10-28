@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es" data-neon="cyan">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        var _fetch = window.fetch;
+        Object.defineProperty(window, 'fetch', {
+          get: function () {
+            return _fetch;
+          },
+          set: function (val) {
+            if (typeof val === 'function') _fetch = val;
+          },
+          configurable: true,
+        });
+      } catch (err) {}
+      window.addEventListener(
+        'error',
+        function (e) {
+          if (
+            (e && e.filename && String(e.filename).indexOf('chrome-extension://') !== -1) ||
+            (e && e.message && String(e.message).indexOf('Cannot set property fetch') !== -1)
+          ) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            return false;
+          }
+        },
+        true
+      );
+    })();
+  </script>
+  <title><%= typeof title !== 'undefined' ? title : 'GAMERECHARGES - Recargas de videojuegos en Bolivia' %></title>
+  <meta name="description" content="Plataforma de recargas de videojuegos en Bolivia. Paga con Créditos en Bs y acumula GamerPoints en cada compra." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-[#0d0f12] text-gray-100 antialiased selection:bg-cyan-400 selection:text-black flex flex-col min-h-screen">
+
+  <% if (settings && settings.maintenanceMode) { %>
+    <div class="bg-amber-500/15 border-b border-amber-500/40 px-4 py-2 text-center text-xs font-medium text-amber-300">
+      ⚠️ MODO MANTENIMIENTO ACTIVO: Las recargas automáticas están en mantenimiento programado.
+      <% if (user && user.role === 'admin') { %>
+        <a href="/admin" class="underline font-bold ml-2 text-white">Gestionar en Panel Admin</a>
+      <% } %>
+    </div>
+  <% } %>
+
+  <!-- HEADER & NAVEGACIÓN PRINCIPAL -->
+  <header class="sticky top-0 z-40 w-full bg-[#0d0f12]/90 backdrop-blur-md border-b border-white/[0.07]">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Zona Izquierda: Logo GR GAMERECHARGES + Indicador de Estado del Admin -->
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+        <a href="/" class="flex items-center gap-2.5 group shrink-0">
+          <div class="w-9 h-9 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-sm text-black tracking-tighter">
+            GR
+          </div>
+          <span class="font-display font-extrabold text-base sm:text-lg tracking-wider text-white">
+            GAME<span class="text-neon">RECHARGES</span>
+          </span>
+        </a>
+
+        <!-- Indicador de estado del Admin en tiempo real -->
+        <% if (settings && settings.adminOnline) { %>
+          <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Admin En Línea (Entregas de 1 a 10 min)</span>
+          </div>
+        <% } else { %>
+          <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/25 text-red-300 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span>Fuera de Servicio</span>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Zona Derecha: Comprar Créditos, Ruleta Diaria, Rastreador Exprés, Selector Neón, Billetera Dual, Barra VIP y Acceso Admin -->
+      <div class="flex items-center gap-2 shrink-0">
+
+        <!-- Enlace directo al apartado Comprar Créditos (/creditos) -->
+        <a
+          href="/creditos"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-display font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap"
+        >
+          <span>💳 Comprar Créditos</span>
+        </a>
+
+        <!-- Enlace a la Ruleta Diaria (/ruleta) -->
+        <a
+          href="/ruleta"
+          class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-neon border border-white/10 transition-colors whitespace-nowrap"
+        >
+          <span>🎡 Ruleta</span>
+        </a>
+
+        <!-- Botón Público: Rastrear Pedido (#GR-XXXX) sin iniciar sesión -->
+        <button
+          type="button"
+          data-open-tracker
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          aria-label="Rastrear pedido"
+        >
+          <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <span>Rastrear Pedido</span>
+        </button>
+
+        <!-- Selector de Acento Neón (Cían, Verde Neón, Violeta, Oro VIP) -->
+        <div class="relative">
+          <button
+            type="button"
+            id="neon-Menu-Btn"
+            class="w-9 h-9 rounded-lg bg-[#161b22] hover:bg-[#1f2631] border border-white/10 flex items-center justify-center text-neon transition-colors cursor-pointer"
+            aria-label="Color neón"
+            title="Personalizar color neón"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+            </svg>
+          </button>
+
+          <div
+            id="neon-Dropdown"
+            class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-[#13171f] border border-white/15 shadow-2xl p-2 z-50"
+          >
+            <p class="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Acento Neón RGB
+            </p>
+            <div class="space-y-1 mt-1">
+              <button type="button" data-theme-btn="cyan" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3.5 h-3.5 rounded-full bg-[#00e5ff]"></span>
+                <span>Cían Neón</span>
+              </button>
+              <button type="button" data-theme-btn="green" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3.5 h-3.5 rounded-full bg-[#00ff88]"></span>
+                <span>Verde Neón</span>
+              </button>
+              <button type="button" data-theme-btn="violet" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3.5 h-3.5 rounded-full bg-[#c084fc]"></span>
+                <span>Violeta</span>
+              </button>
+              <button type="button" data-theme-btn="gold" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3.5 h-3.5 rounded-full bg-[#fbbf24]"></span>
+                <span>Oro VIP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <% if (user) { %>
+          <!-- DISTINCIÓN CLARA DE MONEDAS: Créditos (Saldo en Bs) vs GamerPoints (GP) -->
+          <div class="hidden xl:flex items-center gap-2 bg-[#131820] border border-white/10 rounded-lg px-3 py-1.5">
+            <!-- Saldo en Créditos (1 Crédito = 1 Bs) + Botón directo para comprar más -->
+            <div class="flex items-center gap-1.5 pr-2.5 border-r border-white/10" title="Saldo en Billetera: 1 Crédito = 1 Bs">
+              <span class="text-[11px] text-gray-400">Créditos:</span>
+              <span class="font-display font-bold text-xs text-emerald-400 tabular-nums">
+                <%= formatBs(user.credits || 0) %> Bs
+              </span>
+              <a
+                href="/creditos"
+                class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 font-display font-bold text-[10px]"
+                title="Comprar más Créditos (Bs)"
+              >
+                + Recargar
+              </a>
+            </div>
+
+            <!-- GamerPoints Acumulados (1,000 GP = 1 Bs de descuento) -->
+            <div class="flex items-center gap-1.5 pr-2.5 border-r border-white/10" title="Puntos de fidelidad: 1,000 GP = 1 Bs de descuento">
+              <span class="text-[11px] text-gray-400">GP:</span>
+              <span id="header-user-gp" class="font-display font-bold text-xs text-neon tabular-nums">
+                <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP
+              </span>
+            </div>
+
+            <!-- Barra de Progreso VIP (Meta: 30,000 GP) -->
+            <div class="flex items-center gap-2 min-w-[115px]" title="Progreso hacia Rango VIP: <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> / 30,000 GP">
+              <div class="w-16 h-2 vip-progress-track">
+                <div
+                  id="header-vip-bar"
+                  class="h-full vip-progress-bar"
+                  style="width: <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) %>%"
+                ></div>
+              </div>
+              <span id="header-vip-pct" class="text-[10px] font-semibold text-amber-400 tabular-nums whitespace-nowrap">
+                VIP <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(0) %>%
+              </span>
+            </div>
+          </div>
+
+          <!-- REGLA DE ORO CRÍTICA: Enlace directo al Panel Admin SOLO si user.role === 'admin' -->
+          <% if (user && user.role === 'admin') { %>
+            <a
+              href="/admin"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold bg-amber-500 hover:bg-amber-400 text-black shadow-lg shadow-amber-500/20 transition-all whitespace-nowrap"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span>Panel Admin</span>
+            </a>
+          <% } %>
+
+          <!-- Perfil y Cerrar Sesión -->
+          <div class="flex items-center gap-2">
+            <a
+              href="/perfil"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#141a24] hover:bg-[#1d2533] text-gray-200 border border-white/10 transition-colors"
+              title="Mi Perfil Gamer, IDs Guardados y Referidos"
+            >
+              <span><%= user.vipTier ? user.vipTier.badge.split(' ')[0] : '🥉' %></span>
+              <span class="max-w-[95px] truncate"><%= user.nick %></span>
+            </a>
+            <a
+              href="/logout"
+              class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[#181d25] hover:bg-red-500/20 text-gray-300 hover:text-red-300 border border-white/10 transition-colors"
+              title="Cerrar sesión"
+            >
+              <span>Salir</span>
+            </a>
+          </div>
+        <% } else { %>
+          <!-- Usuario No Autenticado: Botón Ingresar -->
+          <a
+            href="/login"
+            class="btn-neon inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            <span>Ingresar</span>
+          </a>
+        <% } %>
+
+      </div>
+    </div>
+
+    <!-- Barra secundaria visible en móviles/tablets para usuarios autenticados (Créditos, GP y Barra VIP 30k) -->
+    <% if (user) { %>
+      <div class="xl:hidden border-t border-white/[0.06] bg-[#10141b] px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="text-gray-400">Créditos:</span>
+            <strong class="text-emerald-400 font-display tabular-nums"><%= formatBs(user.credits || 0) %> Bs</strong>
+            <a href="/creditos" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-display font-bold text-[10px]">+ Comprar</a>
+          </span>
+          <span>
+            <span class="text-gray-400">GP:</span>
+            <strong class="text-neon font-display tabular-nums ml-1"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong>
+          </span>
+          <a href="/ruleta" class="px-2 py-0.5 rounded bg-cyan-500/15 text-neon font-display font-bold text-[10px]">🎡 Ruleta</a>
+          <a href="/perfil" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-display font-bold text-[10px]">👤 Perfil / IDs</a>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-amber-400 font-medium">
+            Meta VIP: <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> / 30.000 GP
+          </span>
+          <div class="w-20 h-1.5 vip-progress-track">
+            <div class="h-full vip-progress-bar" style="width: <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) %>%"></div>
+          </div>
+        </div>
+      </div>
+    <% } %>
+  </header>
