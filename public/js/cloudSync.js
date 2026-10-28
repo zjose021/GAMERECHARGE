@@ -32807,6 +32807,7 @@ This typically indicates that your device does not have a healthy Internet conne
     appId: "1:223664912720:web:96c8544dec3e7228e71455",
     apiKey: "AIzaSyCu13Xgr4PfQ49EO7Cz3mjpskOd0WbzukE",
     authDomain: "gen-lang-client-0387806219.firebaseapp.com",
+    firestoreDatabaseId: "ai-studio-gamerechargesrec-e482923f-c9b8-4ac8-8af1-e83bfd2b8721",
     storageBucket: "gen-lang-client-0387806219.firebasestorage.app",
     messagingSenderId: "223664912720",
     measurementId: "",
@@ -32983,11 +32984,29 @@ This typically indicates that your device does not have a healthy Internet conne
       await options.onConfirm();
     };
   }
+  function formatCloudErrorMessage(raw) {
+    const str = String(raw instanceof Error ? raw.message : raw || "");
+    const currentHost = typeof window !== "undefined" ? window.location.hostname : "tu dominio";
+    if (str.includes("auth/network-request-failed")) {
+      return `\u26A0\uFE0F Conexi\xF3n de Firebase bloqueada en este dominio (${currentHost}): Google Firebase requiere autorizar este dominio en Firebase Console > Authentication > Configuraci\xF3n > Dominios autorizados (haz clic en "Agregar dominio" y escribe "${currentHost}"). Mientras tanto, tu tienda opera con total normalidad usando la base de datos local y respaldos autom\xE1ticos.`;
+    }
+    if (str.includes("auth/unauthorized-domain")) {
+      return `\u26A0\uFE0F Dominio no autorizado en Firebase: A\xF1ade "${currentHost}" en Firebase Console > Authentication > Settings > Authorized Domains para habilitar la sincronizaci\xF3n en este dominio.`;
+    }
+    if (str.includes("auth/popup-closed-by-user")) {
+      return "\u2139\uFE0F Ventana de autenticaci\xF3n cerrada. Vuelve a hacer clic cuando desees conectar tu cuenta de Google.";
+    }
+    if (str.includes("auth/popup-blocked")) {
+      return "\u26A0\uFE0F Tu navegador bloque\xF3 la ventana emergente de Google. Permite las ventanas emergentes en esta p\xE1gina para continuar.";
+    }
+    return str;
+  }
   function setCloudStatusBanner(message, isError = false) {
     const statusEl = document.getElementById("cloud-sync-status-msg");
     if (!statusEl) return;
-    statusEl.textContent = message;
-    statusEl.className = isError ? "text-xs font-medium rounded-xl px-3.5 py-2.5 bg-red-500/15 border border-red-500/30 text-red-300" : "text-xs font-medium rounded-xl px-3.5 py-2.5 bg-neon/15 border border-neon/30 text-neon";
+    const displayMsg = isError ? formatCloudErrorMessage(message) : message;
+    statusEl.textContent = displayMsg;
+    statusEl.className = isError ? "text-xs font-medium rounded-xl px-3.5 py-2.5 bg-red-500/15 border border-red-500/30 text-red-300 leading-relaxed" : "text-xs font-medium rounded-xl px-3.5 py-2.5 bg-neon/15 border border-neon/30 text-neon leading-relaxed";
     statusEl.classList.remove("hidden");
   }
   async function ensureAdminDoc(user) {

@@ -3,6 +3,7 @@
   "appId": "1:223664912720:web:96c8544dec3e7228e71455",
   "apiKey": "AIzaSyCu13Xgr4PfQ49EO7Cz3mjpskOd0WbzukE",
   "authDomain": "gen-lang-client-0387806219.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-gamerechargesrec-e482923f-c9b8-4ac8-8af1-e83bfd2b8721",
   "storageBucket": "gen-lang-client-0387806219.firebasestorage.app",
   "messagingSenderId": "223664912720",
   "measurementId": "",

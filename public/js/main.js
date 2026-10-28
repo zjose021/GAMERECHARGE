@@ -565,10 +565,10 @@
               statusEl.innerHTML = `
                 <p class="font-display font-bold text-red-300">${v.summaryMessage}</p>
                 <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px] text-gray-300">
-                  <div><span class="text-gray-400">Fecha leída:</span> <strong>${v.detectedDateRaw || 'No detectada'}</strong> (Hoy: ${v.expectedDateDisplay})</div>
+                  <div><span class="text-gray-400">Fecha leída:</span> <strong>${v.detectedDateRaw || 'No detectada'}</strong> (Esperada: ${v.expectedDateDisplay || 'Hoy'})</div>
                   <div><span class="text-gray-400">Destinatario leído:</span> <strong>${v.detectedRecipient || 'No detectado'}</strong></div>
                 </div>
-                <p class="text-[11px] text-amber-200 pt-1">Por favor sube un comprobante válido del día de hoy (${v.expectedDateDisplay}) transferido a <strong>Hector Zelada Vera</strong>.</p>
+                <p class="text-[11px] text-amber-200 pt-1">Por favor sube un comprobante válido del día (${v.expectedDateDisplay || 'Hoy'}) transferido a <strong>Hector Zelada Vera</strong>.</p>
               `;
             }
           }

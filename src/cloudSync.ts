@@ -262,13 +262,33 @@ function openCloudConfirmModal(options: {
   };
 }
 
+export function formatCloudErrorMessage(raw: unknown): string {
+  const str = String(raw instanceof Error ? raw.message : raw || '');
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'tu dominio';
+
+  if (str.includes('auth/network-request-failed')) {
+    return `⚠️ Conexión de Firebase bloqueada en este dominio (${currentHost}): Google Firebase requiere autorizar este dominio en Firebase Console > Authentication > Configuración > Dominios autorizados (haz clic en "Agregar dominio" y escribe "${currentHost}"). Mientras tanto, tu tienda opera con total normalidad usando la base de datos local y respaldos automáticos.`;
+  }
+  if (str.includes('auth/unauthorized-domain')) {
+    return `⚠️ Dominio no autorizado en Firebase: Añade "${currentHost}" en Firebase Console > Authentication > Settings > Authorized Domains para habilitar la sincronización en este dominio.`;
+  }
+  if (str.includes('auth/popup-closed-by-user')) {
+    return 'ℹ️ Ventana de autenticación cerrada. Vuelve a hacer clic cuando desees conectar tu cuenta de Google.';
+  }
+  if (str.includes('auth/popup-blocked')) {
+    return '⚠️ Tu navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes en esta página para continuar.';
+  }
+  return str;
+}
+
 function setCloudStatusBanner(message: string, isError = false) {
   const statusEl = document.getElementById('cloud-sync-status-msg');
   if (!statusEl) return;
-  statusEl.textContent = message;
+  const displayMsg = isError ? formatCloudErrorMessage(message) : message;
+  statusEl.textContent = displayMsg;
   statusEl.className = isError
-    ? 'text-xs font-medium rounded-xl px-3.5 py-2.5 bg-red-500/15 border border-red-500/30 text-red-300'
-    : 'text-xs font-medium rounded-xl px-3.5 py-2.5 bg-neon/15 border border-neon/30 text-neon';
+    ? 'text-xs font-medium rounded-xl px-3.5 py-2.5 bg-red-500/15 border border-red-500/30 text-red-300 leading-relaxed'
+    : 'text-xs font-medium rounded-xl px-3.5 py-2.5 bg-neon/15 border border-neon/30 text-neon leading-relaxed';
   statusEl.classList.remove('hidden');
 }
 
