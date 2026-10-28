@@ -14,6 +14,7 @@ const session = require('express-session');
 const path = require('path');
 
 const { startAutoBackup, readDB } = require('./models/db');
+const { syncOnStartup, setupGracefulShutdown } = require('./models/cloudPersistence');
 const { formatBs, VIP_GOAL_GP, getVipTier, VIP_TIERS } = require('./models/economy');
 const authRoutes = require('./routes/authRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
@@ -189,14 +190,22 @@ app.use((req, res) => {
   return res.status(404).redirect('/');
 });
 
-// Iniciar tarea programada de respaldo automático cada 48 horas (database.backup.json)
-startAutoBackup();
+// Configurar guardado automático antes de que el servidor se apague (SIGTERM / SIGINT de Render)
+setupGracefulShutdown();
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`⚡ GAMERECHARGES Servidor activo en http://localhost:${PORT}`);
-  console.log(`🛡️  Base de datos JSON con Cola Lock y Backup 48h activos`);
-  console.log(`====================================================`);
-});
+// Restaurar copia de seguridad desde Firestore al arrancar el servidor
+syncOnStartup()
+  .catch((err) => console.warn('[SERVER CLOUD STARTUP NOTICE]:', err.message))
+  .finally(() => {
+    // Iniciar tarea programada de respaldo automático cada 48 horas (database.backup.json)
+    startAutoBackup();
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`====================================================`);
+      console.log(`⚡ GAMERECHARGES Servidor activo en http://localhost:${PORT}`);
+      console.log(`🛡️  Persistencia Nube Firestore + Respaldo de Apagado/Encendido activos`);
+      console.log(`====================================================`);
+    });
+  });
 
 module.exports = app;

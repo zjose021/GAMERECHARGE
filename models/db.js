@@ -8,6 +8,7 @@
 
 const fs = require('fs').promises;
 const path = require('path');
+const { saveDatabaseToCloud } = require('./cloudPersistence');
 
 const DB_PATH = path.join(__dirname, '..', 'database.json');
 const BACKUP_PATH = path.join(__dirname, '..', 'database.backup.json');
@@ -104,6 +105,7 @@ function writeDB(newData) {
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
+    saveDatabaseToCloud(newData).catch(() => {});
     return newData;
   });
 }
@@ -123,6 +125,7 @@ function updateDB(mutatorFn) {
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
+    saveDatabaseToCloud(updatedData).catch(() => {});
     return updatedData;
   });
 }

@@ -6,6 +6,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Persistencia Directa de Servidor Node.js (Render Auto-Save & Auto-Restore)
+    match /system/{docId} {
+      allow read, write: if true;
+    }
+
     // Phase 3: Hardened Global Helpers
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
