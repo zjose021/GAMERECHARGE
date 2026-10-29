@@ -20,6 +20,7 @@ router.post('/toggle-game-status', adminController.toggleGameStatus);
 // Gestor de Pedidos y Clientes (Fase 2)
 router.post('/aprobar-pedido', adminController.approveOrder);
 router.post('/acreditar-creditos', adminController.creditUserBalance);
+router.post('/resend-discord', adminController.resendDiscordOrder);
 router.post('/adjuntar-qr', adminController.attachOrderQr);
 router.post('/bloquear-cliente', adminController.toggleBlockUser);
 router.post('/config', adminController.updateAdminConfig);

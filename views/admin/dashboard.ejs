@@ -284,6 +284,18 @@
                 💬 Notificar Entrega por WhatsApp
               </a>
 
+              <!-- 4.1 [Reenviar / Enviar a Discord Webhook] -->
+              <form action="/admin/resend-discord" method="POST" class="inline">
+                <input type="hidden" name="orderId" value="<%= o.id %>" />
+                <button
+                  type="submit"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-[11px] font-semibold text-indigo-300 cursor-pointer"
+                  title="Reenviar este pedido con imagen al Webhook de Discord"
+                >
+                  📢 Enviar a Discord
+                </button>
+              </form>
+
               <!-- 5. [Adjuntar QR] (Formulario rápido en línea) -->
               <form action="/admin/adjuntar-qr" method="POST" class="inline-flex items-center gap-1">
                 <input type="hidden" name="orderId" value="<%= o.id %>" />
@@ -321,15 +333,15 @@
     <% } %>
   </div>
 
-  <!-- HERRAMIENTAS DE GESTIÓN: [ACREDITAR SALDO/CRÉDITOS], GESTIÓN DE USUARIOS Y DISCORD WEBHOOK -->
+  <!-- HERRAMIENTAS DE GESTIÓN: [ACREDITAR / DESCONTAR SALDO], GESTIÓN DE USUARIOS Y DISCORD WEBHOOK -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-    <!-- 1. Acción [Acreditar Saldo/Créditos] y Gestión de Clientes -->
+    <!-- 1. Acción [Acreditar / Descontar Saldo/Créditos/GP] y Gestión de Clientes -->
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
       <div>
-        <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Billetera Dual</p>
+        <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Billetera Dual & GamerPoints</p>
         <h3 class="font-display font-bold text-lg text-white">
-          💰 Acreditar Saldo / Créditos (Bs) o GamerPoints (GP)
+          💰 Gestionar Saldo / Créditos (Bs) o GamerPoints (GP)
         </h3>
       </div>
 
@@ -339,7 +351,7 @@
           <select
             name="email"
             required
-            aria-label="Seleccionar usuario para acreditar saldo"
+            aria-label="Seleccionar usuario para modificar saldo"
             class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
           >
             <% users.forEach(function(u) { %>
@@ -350,22 +362,38 @@
           </select>
         </div>
 
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 font-semibold">Operación:</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#0d0f12] border border-emerald-500/40 cursor-pointer hover:border-emerald-400 transition-colors">
+              <input type="radio" name="operation" value="add" checked class="accent-emerald-400" />
+              <span class="text-xs font-bold text-emerald-400">➕ Sumar / Acreditar</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#0d0f12] border border-red-500/40 cursor-pointer hover:border-red-400 transition-colors">
+              <input type="radio" name="operation" value="subtract" class="accent-red-400" />
+              <span class="text-xs font-bold text-red-400">➖ Restar / Quitar</span>
+            </label>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-gray-400 mb-1">Créditos a sumar (Bs)</label>
+            <label class="block text-xs text-gray-400 mb-1">Créditos (Bs)</label>
             <input
               type="number"
               step="0.1"
+              min="0"
               name="creditsBs"
               value="0"
               class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
             />
           </div>
           <div>
-            <label class="block text-xs text-gray-400 mb-1">GamerPoints a sumar (GP)</label>
+            <label class="block text-xs text-gray-400 mb-1">GamerPoints (GP)</label>
             <input
               type="number"
               step="1"
+              min="0"
               name="gamerPoints"
               value="0"
               class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
@@ -377,7 +405,7 @@
           type="submit"
           class="btn-neon w-full py-2.5 px-4 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
         >
-          ⚡ Acreditar Saldo al Usuario
+          ⚡ Aplicar Cambio de Saldo / GP
         </button>
       </form>
 
@@ -538,7 +566,7 @@
         <p class="text-xs uppercase tracking-wider text-neon font-semibold">Editor de Catálogo en Tiempo Real (<%= products.length %> Juegos)</p>
         <h2 class="font-display font-bold text-xl text-white">Gestor de Catálogos, Paquetes, Cantidades y Precios (Bs / GP)</h2>
         <p class="text-xs text-gray-400 mt-1">
-          Edita precios en Bs, cantidades, bonos o pases de cualquier juego, añade nuevos paquetes o incorpora juegos nuevos. Los GamerPoints (<span class="text-neon font-mono">+15 GP por cada 4 Bs</span>) se recalculan automáticamente.
+          Edita precios en Bs, cantidades, bonos o pases de cualquier juego, añade nuevos paquetes o incorpora juegos nuevos. Los GamerPoints (<span class="text-neon font-mono">+10 GP por cada 4 Bs</span>) se recalculan automáticamente.
         </p>
       </div>
 

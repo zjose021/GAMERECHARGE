@@ -386,32 +386,43 @@ async function approveOrder(req, res) {
 }
 
 /**
- * Acción [Acreditar Saldo/Créditos] (POST /admin/acreditar-creditos)
- * Permite al Admin recargar Créditos (Bs) o GamerPoints (GP) directamente a un usuario.
+ * Acción [Acreditar / Descontar Saldo y GP] (POST /admin/acreditar-creditos)
+ * Permite al Admin SUMAR o QUITAR Créditos (Bs) o GamerPoints (GP) directamente a un usuario.
  */
 async function creditUserBalance(req, res) {
   try {
     const targetEmail = req.body && req.body.email ? String(req.body.email).trim().toLowerCase() : '';
-    const addCreditsBs = Number(req.body && req.body.creditsBs ? req.body.creditsBs : 0);
-    const addGamerPoints = Number(req.body && req.body.gamerPoints ? req.body.gamerPoints : 0);
+    const operation = req.body && req.body.operation === 'subtract' ? 'subtract' : 'add';
+    const amountCredits = Math.abs(Number(req.body && req.body.creditsBs ? req.body.creditsBs : 0));
+    const amountGamerPoints = Math.abs(Number(req.body && req.body.gamerPoints ? req.body.gamerPoints : 0));
 
-    if (!targetEmail || (addCreditsBs === 0 && addGamerPoints === 0)) {
-      return res.redirect('/admin?error=Selecciona+un+usuario+e+ingresa+el+monto+a+acreditar');
+    if (!targetEmail || (amountCredits === 0 && amountGamerPoints === 0)) {
+      return res.redirect('/admin?error=Selecciona+un+usuario+e+ingresa+el+monto+a+modificar');
     }
 
     let found = false;
+    let finalCredits = 0;
+    let finalGp = 0;
+
     await updateDB((data) => {
       const u = data.users.find((usr) => usr.email && usr.email.toLowerCase() === targetEmail);
       if (!u) return data;
       found = true;
 
-      if (Number.isFinite(addCreditsBs) && addCreditsBs !== 0) {
-        u.credits = Math.max(0, Number((Number(u.credits || 0) + addCreditsBs).toFixed(2)));
+      const currentCredits = Number(u.credits || 0);
+      const currentGp = Number(u.gamerPoints || 0);
+
+      if (operation === 'subtract') {
+        u.credits = Math.max(0, Number((currentCredits - amountCredits).toFixed(2)));
+        u.gamerPoints = Math.max(0, Math.floor(currentGp - amountGamerPoints));
+      } else {
+        u.credits = Math.max(0, Number((currentCredits + amountCredits).toFixed(2)));
+        u.gamerPoints = Math.max(0, Math.floor(currentGp + amountGamerPoints));
       }
-      if (Number.isFinite(addGamerPoints) && addGamerPoints !== 0) {
-        u.gamerPoints = Math.max(0, Math.floor(Number(u.gamerPoints || 0) + addGamerPoints));
-        u.isVip = u.gamerPoints >= VIP_GOAL_GP;
-      }
+
+      u.isVip = u.gamerPoints >= VIP_GOAL_GP;
+      finalCredits = u.credits;
+      finalGp = u.gamerPoints;
       return data;
     });
 
@@ -419,14 +430,44 @@ async function creditUserBalance(req, res) {
       return res.redirect('/admin?error=No+se+encontr%C3%B3+el+usuario+indicado');
     }
 
+    const sign = operation === 'subtract' ? '-' : '+';
+    const actionLabel = operation === 'subtract' ? 'descontado' : 'acreditado';
+
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `Saldo actualizado para ${targetEmail} (+${formatBs(addCreditsBs)} Créditos Bs / +${addGamerPoints} GP).`
+        `Saldo ${actionLabel} para ${targetEmail}: ${sign}${formatBs(amountCredits)} Créditos Bs / ${sign}${amountGamerPoints} GP (Nuevo saldo: ${formatBs(finalCredits)} Bs | ${finalGp} GP).`
       )}`
     );
   } catch (error) {
     console.error('[ADMIN creditUserBalance ERROR]:', error);
-    return res.redirect('/admin?error=Error+al+acreditar+saldo');
+    return res.redirect('/admin?error=Error+al+modificar+saldo+del+usuario');
+  }
+}
+
+/**
+ * Reenvía manualmente la notificación Embed de un pedido al Webhook de Discord (POST /admin/resend-discord)
+ */
+async function resendDiscordOrder(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    if (!orderId) {
+      return res.redirect('/admin?error=ID+de+pedido+no+proporcionado');
+    }
+    const db = await readDB();
+    const order = db.orders.find((o) => o.id === orderId || o.code === orderId);
+    if (!order) {
+      return res.redirect('/admin?error=Pedido+no+encontrado');
+    }
+    const sent = await sendDiscordOrderEmbed(order, db.settings);
+    if (!sent) {
+      return res.redirect(`/admin?error=No+se+pudo+reenviar+el+pedido+${encodeURIComponent(order.code)}+a+Discord`);
+    }
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(`¡Pedido ${order.code} reenviado con éxito al Webhook de Discord!`)}`
+    );
+  } catch (error) {
+    console.error('[ADMIN resendDiscordOrder ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+reenviar+pedido+a+Discord');
   }
 }
 
@@ -1103,6 +1144,7 @@ module.exports = {
   toggleGameStatus,
   approveOrder,
   creditUserBalance,
+  resendDiscordOrder,
   attachOrderQr,
   toggleBlockUser,
   updateAdminConfig,

@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 const VIP_GOAL_GP = 30000;
 const VIP_MAINTENANCE_GP = 5000;
-const GP_PER_4_BS = 15;
+const GP_PER_4_BS = 10; // Regla oficial: Por cada 4 Bs gastados = +10 GamerPoints (GP)
 const GP_TO_BS_RATE = 1000; // 1,000 GP = 1 Bs de descuento
 const ANTI_FRAUD_LIMIT_BS = 1000; // Ventas > 1,000 Bs requieren Revisión Manual Obligatoria
 
@@ -87,7 +87,7 @@ function calculateVipBonusGp(baseGp, userGamerPoints) {
 
 /**
  * Calcula los GamerPoints obtenidos por una compra en Bs.
- * Regla: Por cada 4 Bs gastados = +15 GamerPoints ((Precio_Bs / 4) * 15)
+ * Regla: Por cada 4 Bs gastados = +10 GamerPoints ((Precio_Bs / 4) * 10)
  * @param {number} priceBs
  * @returns {number}
  */

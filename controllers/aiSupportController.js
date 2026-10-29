@@ -65,7 +65,7 @@ ESTADO ACTUAL DE LA TIENDA GAMERECHARGES (BOLIVIA):
 REGLAS OFICIALES DE MONEDAS Y ECONOMÍA:
 1. Créditos (Saldo en Bs): 1 Crédito = 1 Bs. Es el dinero en la billetera del usuario para comprar paquetes directamente. Se pueden comprar Créditos en el apartado "/creditos" ("💳 Comprar Créditos") desde 5 Bs en adelante pagando por QR / Yape.
 2. GamerPoints (GP): Puntos de fidelidad acumulables.
-   - Por cada 4 Bs gastados el usuario gana +15 GP ((Precio_Bs / 4) * 15).
+   - Por cada 4 Bs gastados el usuario gana +10 GP ((Precio_Bs / 4) * 10).
    - Canje de descuento: 1,000 GP = 1 Bs de descuento en el carrito.
    - Meta Rango VIP: 30,000 GP (mantenimiento mensual de 5,000 GP).
 3. GamerWheel (Ruleta Diaria en "/ruleta"): 1 giro gratis por día para usuarios registrados. Otorga exclusivamente GamerPoints entre +10 GP y +1,500 GP.

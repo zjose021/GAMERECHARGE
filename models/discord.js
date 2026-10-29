@@ -6,6 +6,8 @@
 
 const DEFAULT_DISCORD_WEBHOOK_URL =
   'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo';
+const DEFAULT_DISCORD_PROOF_WEBHOOK_URL =
+  'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7';
 const DEFAULT_WHATSAPP_NUMBER = '59174652185';
 
 function cleanPhoneNumber(rawPhone, fallback = DEFAULT_WHATSAPP_NUMBER) {
@@ -222,25 +224,39 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
 
     // Si hay archivo local del comprobante, enviarlo como multipart/form-data para que Discord muestre la foto en el Embed
     if (localFilePath && typeof FormData !== 'undefined' && typeof Blob !== 'undefined') {
-      const fileBuffer = fs.readFileSync(localFilePath);
-      const fileName = path.basename(localFilePath);
-      const ext = path.extname(fileName).toLowerCase();
-      const mimeType =
-        ext === '.jpg' || ext === '.jpeg'
-          ? 'image/jpeg'
-          : ext === '.webp'
-          ? 'image/webp'
-          : 'image/png';
+      try {
+        const fileBuffer = fs.readFileSync(localFilePath);
+        const fileName = path.basename(localFilePath);
+        const ext = path.extname(fileName).toLowerCase();
+        const mimeType =
+          ext === '.jpg' || ext === '.jpeg'
+            ? 'image/jpeg'
+            : ext === '.webp'
+            ? 'image/webp'
+            : 'image/png';
 
-      const form = new FormData();
-      form.append('payload_json', JSON.stringify(payload));
-      form.append('files[0]', new Blob([fileBuffer], { type: mimeType }), fileName);
+        const form = new FormData();
+        form.append('payload_json', JSON.stringify(payload));
+        form.append('files[0]', new Blob([fileBuffer], { type: mimeType }), fileName);
 
-      const res = await fetch(String(targetUrl).trim(), {
-        method: 'POST',
-        body: form,
-      });
-      return res.ok;
+        const res = await fetch(String(targetUrl).trim(), {
+          method: 'POST',
+          body: form,
+        });
+
+        if (res.ok) {
+          return true;
+        }
+
+        const errText = await res.text().catch(() => '');
+        console.warn('[DISCORD WEBHOOK MULTIPART FAILED]:', res.status, errText);
+      } catch (err) {
+        console.warn('[DISCORD WEBHOOK MULTIPART ERROR]:', err.message);
+      }
+
+      // Si el envío con imagen adjunta falló (ej. imagen muy pesada para Discord),
+      // reintentar de inmediato con JSON puro para que el pedido NUNCA se quede sin notificar
+      delete embedObj.image;
     }
 
     const res = await fetch(String(targetUrl).trim(), {
@@ -248,6 +264,12 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.warn('[DISCORD WEBHOOK JSON FAILED]:', res.status, errText);
+    }
+
     return res.ok;
   } catch (err) {
     console.error('[DISCORD WEBHOOK ERROR]:', err.message);
@@ -273,8 +295,8 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
     (isConfigObj
       ? configOrUrl.discordProofWebhookUrl || configOrUrl.discordWebhookUrl
       : configOrUrl) ||
-    process.env.DISCORD_WEBHOOK_URL ||
-    DEFAULT_DISCORD_WEBHOOK_URL;
+    process.env.DISCORD_PROOF_WEBHOOK_URL ||
+    DEFAULT_DISCORD_PROOF_WEBHOOK_URL;
   const supportWhatsapp =
     (isConfigObj ? configOrUrl.whatsappNumber : null) ||
     process.env.WHATSAPP_NUMBER ||

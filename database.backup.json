@@ -2,25 +2,89 @@
   "settings": {
     "adminOnline": false,
     "maintenanceMode": false,
-    "whatsappNumber": "59170000000",
-    "discordWebhookUrl": "",
-    "lastBackupAt": "2026-10-25T13:51:16.494Z"
+    "autoCloudSync": true,
+    "whatsappNumber": "59174652185",
+    "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
+    "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
+    "lastBackupAt": "2026-10-28T22:56:09.140Z"
   },
   "users": [
     {
       "id": "admin-001",
       "nick": "JoseJhoelAdmin",
       "email": "zjosejhoel@gmail.com",
-      "password": "$2b$10$313QLdtYrEE2LYrMy06bwusWicNzekNKWoUmZXC.iCq2vC83qmoKS",
+      "password": "$2b$10$3ZNQTqaJIGNbTN9uPT8NpeY3cA046e8BwwNEhbh6hlVqZD0sUFdIq",
       "role": "admin",
       "credits": 0,
-      "gamerPoints": 0,
+      "gamerPoints": 2150,
       "isVip": false,
       "dailyStreak": 1,
       "rechargeStreak": 0,
-      "lastWheelSpin": null,
+      "lastWheelSpin": "2026-10-28",
       "blocked": false,
-      "createdAt": "2026-10-25T13:51:16.482Z"
+      "createdAt": "2026-10-25T13:51:16.482Z",
+      "lastLoginDate": "2026-10-28",
+      "dailyWheelCount": 1,
+      "wheelHistory": [
+        {
+          "id": "spin-1793226894885",
+          "userId": "admin-001",
+          "userNick": "JoseJhoelAdmin",
+          "gpWon": 500,
+          "segmentIndex": 6,
+          "totalGpAfter": 500,
+          "date": "2026-10-28",
+          "createdAt": "2026-10-28T22:34:54.885Z"
+        }
+      ],
+      "referralCode": "SQUAD-JOSEJ5735",
+      "savedPlayerIds": {},
+      "claimedMissions": [
+        "mission_spin_wheel"
+      ],
+      "referralsCount": 1,
+      "referralGpEarned": 1500
+    },
+    {
+      "id": "usr-1793226984310",
+      "nick": "marctec",
+      "email": "marcosebastian595@gmail.com",
+      "whatsapp": "marcosebastian595@gmail.com",
+      "password": "$2b$10$CGBleagn24tyNOfv9.6Km.k9ByxbxGqJkx6M1Su3AYGQrj9vVPhqu",
+      "role": "user",
+      "credits": 30,
+      "gamerPoints": 4071,
+      "isVip": false,
+      "dailyStreak": 1,
+      "lastLoginDate": "2026-10-28",
+      "rechargeStreak": 1,
+      "lastWheelSpin": "2026-10-28",
+      "referralCode": "SQUAD-MARCT5C94",
+      "referredBy": "SQUAD-JOSEJ5735",
+      "referredByUserId": "admin-001",
+      "referralRewardClaimed": true,
+      "referralsCount": 0,
+      "referralGpEarned": 0,
+      "savedPlayerIds": {},
+      "claimedMissions": [
+        "mission_first_order",
+        "mission_spin_wheel"
+      ],
+      "blocked": false,
+      "createdAt": "2026-10-28T22:36:24.310Z",
+      "dailyWheelCount": 1,
+      "wheelHistory": [
+        {
+          "id": "spin-1793227004702",
+          "userId": "usr-1793226984310",
+          "userNick": "marctec",
+          "gpWon": 10,
+          "segmentIndex": 0,
+          "totalGpAfter": 510,
+          "date": "2026-10-28",
+          "createdAt": "2026-10-28T22:36:44.702Z"
+        }
+      ]
     }
   ],
   "products": [
@@ -42,7 +106,7 @@
           "type": "currency",
           "priceBs": 10,
           "creditsCost": 10,
-          "gamerPointsEarned": 37
+          "gamerPointsEarned": 25
         },
         {
           "id": "ff-310",
@@ -51,7 +115,7 @@
           "type": "currency",
           "priceBs": 29.5,
           "creditsCost": 29.5,
-          "gamerPointsEarned": 110
+          "gamerPointsEarned": 73
         },
         {
           "id": "ff-520",
@@ -60,7 +124,7 @@
           "type": "currency",
           "priceBs": 48.7,
           "creditsCost": 48.7,
-          "gamerPointsEarned": 182
+          "gamerPointsEarned": 121
         },
         {
           "id": "ff-1060",
@@ -69,7 +133,7 @@
           "type": "currency",
           "priceBs": 90,
           "creditsCost": 90,
-          "gamerPointsEarned": 337
+          "gamerPointsEarned": 225
         },
         {
           "id": "ff-2180",
@@ -78,7 +142,7 @@
           "type": "currency",
           "priceBs": 175,
           "creditsCost": 175,
-          "gamerPointsEarned": 656
+          "gamerPointsEarned": 437
         },
         {
           "id": "ff-5600",
@@ -87,7 +151,7 @@
           "type": "currency",
           "priceBs": 430,
           "creditsCost": 430,
-          "gamerPointsEarned": 1612
+          "gamerPointsEarned": 1075
         },
         {
           "id": "ff-booyah",
@@ -96,7 +160,7 @@
           "type": "pass",
           "priceBs": 24,
           "creditsCost": 24,
-          "gamerPointsEarned": 90
+          "gamerPointsEarned": 60
         },
         {
           "id": "ff-sem-basica",
@@ -105,7 +169,7 @@
           "type": "pass",
           "priceBs": 6.4,
           "creditsCost": 6.4,
-          "gamerPointsEarned": 24
+          "gamerPointsEarned": 16
         },
         {
           "id": "ff-semanal",
@@ -114,7 +178,7 @@
           "type": "pass",
           "priceBs": 20,
           "creditsCost": 20,
-          "gamerPointsEarned": 75
+          "gamerPointsEarned": 50
         },
         {
           "id": "ff-mensual",
@@ -123,7 +187,7 @@
           "type": "pass",
           "priceBs": 81.6,
           "creditsCost": 81.6,
-          "gamerPointsEarned": 306
+          "gamerPointsEarned": 204
         }
       ]
     },
@@ -145,7 +209,7 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 35
+          "gamerPointsEarned": 23
         },
         {
           "id": "bs-300",
@@ -154,7 +218,7 @@
           "type": "currency",
           "priceBs": 27,
           "creditsCost": 27,
-          "gamerPointsEarned": 101
+          "gamerPointsEarned": 67
         },
         {
           "id": "bs-500",
@@ -163,7 +227,7 @@
           "type": "currency",
           "priceBs": 45,
           "creditsCost": 45,
-          "gamerPointsEarned": 168
+          "gamerPointsEarned": 112
         },
         {
           "id": "bs-1000",
@@ -172,7 +236,7 @@
           "type": "currency",
           "priceBs": 88,
           "creditsCost": 88,
-          "gamerPointsEarned": 330
+          "gamerPointsEarned": 220
         },
         {
           "id": "bs-2000",
@@ -181,7 +245,7 @@
           "type": "currency",
           "priceBs": 172,
           "creditsCost": 172,
-          "gamerPointsEarned": 645
+          "gamerPointsEarned": 430
         },
         {
           "id": "bs-pase",
@@ -190,7 +254,7 @@
           "type": "pass",
           "priceBs": 35,
           "creditsCost": 35,
-          "gamerPointsEarned": 131
+          "gamerPointsEarned": 87
         }
       ]
     },
@@ -212,7 +276,7 @@
           "type": "currency",
           "priceBs": 10.5,
           "creditsCost": 10.5,
-          "gamerPointsEarned": 39
+          "gamerPointsEarned": 26
         },
         {
           "id": "pubg-300",
@@ -221,7 +285,7 @@
           "type": "currency",
           "priceBs": 49,
           "creditsCost": 49,
-          "gamerPointsEarned": 183
+          "gamerPointsEarned": 122
         },
         {
           "id": "pubg-600",
@@ -230,7 +294,7 @@
           "type": "currency",
           "priceBs": 96,
           "creditsCost": 96,
-          "gamerPointsEarned": 360
+          "gamerPointsEarned": 240
         },
         {
           "id": "pubg-1500",
@@ -239,7 +303,7 @@
           "type": "currency",
           "priceBs": 235,
           "creditsCost": 235,
-          "gamerPointsEarned": 881
+          "gamerPointsEarned": 587
         },
         {
           "id": "pubg-3000",
@@ -248,7 +312,7 @@
           "type": "currency",
           "priceBs": 460,
           "creditsCost": 460,
-          "gamerPointsEarned": 1725
+          "gamerPointsEarned": 1150
         },
         {
           "id": "pubg-rp",
@@ -257,7 +321,7 @@
           "type": "pass",
           "priceBs": 78,
           "creditsCost": 78,
-          "gamerPointsEarned": 292
+          "gamerPointsEarned": 195
         }
       ]
     },
@@ -279,7 +343,7 @@
           "type": "currency",
           "priceBs": 11,
           "creditsCost": 11,
-          "gamerPointsEarned": 41
+          "gamerPointsEarned": 27
         },
         {
           "id": "ab-310",
@@ -288,7 +352,7 @@
           "type": "currency",
           "priceBs": 52,
           "creditsCost": 52,
-          "gamerPointsEarned": 195
+          "gamerPointsEarned": 130
         },
         {
           "id": "ab-630",
@@ -297,7 +361,7 @@
           "type": "currency",
           "priceBs": 102,
           "creditsCost": 102,
-          "gamerPointsEarned": 382
+          "gamerPointsEarned": 255
         },
         {
           "id": "ab-1580",
@@ -306,7 +370,7 @@
           "type": "currency",
           "priceBs": 245,
           "creditsCost": 245,
-          "gamerPointsEarned": 918
+          "gamerPointsEarned": 612
         },
         {
           "id": "ab-case",
@@ -315,7 +379,7 @@
           "type": "pass",
           "priceBs": 32,
           "creditsCost": 32,
-          "gamerPointsEarned": 120
+          "gamerPointsEarned": 80
         }
       ]
     },
@@ -337,7 +401,7 @@
           "type": "currency",
           "priceBs": 14.5,
           "creditsCost": 14.5,
-          "gamerPointsEarned": 54
+          "gamerPointsEarned": 36
         },
         {
           "id": "ml-172",
@@ -346,7 +410,7 @@
           "type": "currency",
           "priceBs": 28.5,
           "creditsCost": 28.5,
-          "gamerPointsEarned": 106
+          "gamerPointsEarned": 71
         },
         {
           "id": "ml-257",
@@ -355,7 +419,7 @@
           "type": "currency",
           "priceBs": 42,
           "creditsCost": 42,
-          "gamerPointsEarned": 157
+          "gamerPointsEarned": 105
         },
         {
           "id": "ml-706",
@@ -364,7 +428,7 @@
           "type": "currency",
           "priceBs": 112,
           "creditsCost": 112,
-          "gamerPointsEarned": 420
+          "gamerPointsEarned": 280
         },
         {
           "id": "ml-2195",
@@ -373,7 +437,7 @@
           "type": "currency",
           "priceBs": 335,
           "creditsCost": 335,
-          "gamerPointsEarned": 1256
+          "gamerPointsEarned": 837
         },
         {
           "id": "ml-weekly",
@@ -382,7 +446,7 @@
           "type": "pass",
           "priceBs": 18.5,
           "creditsCost": 18.5,
-          "gamerPointsEarned": 69
+          "gamerPointsEarned": 46
         }
       ]
     },
@@ -404,7 +468,7 @@
           "type": "currency",
           "priceBs": 10,
           "creditsCost": 10,
-          "gamerPointsEarned": 37
+          "gamerPointsEarned": 25
         },
         {
           "id": "hok-240",
@@ -413,7 +477,7 @@
           "type": "currency",
           "priceBs": 29,
           "creditsCost": 29,
-          "gamerPointsEarned": 108
+          "gamerPointsEarned": 72
         },
         {
           "id": "hok-400",
@@ -422,7 +486,7 @@
           "type": "currency",
           "priceBs": 48,
           "creditsCost": 48,
-          "gamerPointsEarned": 180
+          "gamerPointsEarned": 120
         },
         {
           "id": "hok-800",
@@ -431,7 +495,7 @@
           "type": "currency",
           "priceBs": 94,
           "creditsCost": 94,
-          "gamerPointsEarned": 352
+          "gamerPointsEarned": 235
         },
         {
           "id": "hok-2400",
@@ -440,7 +504,7 @@
           "type": "currency",
           "priceBs": 275,
           "creditsCost": 275,
-          "gamerPointsEarned": 1031
+          "gamerPointsEarned": 687
         },
         {
           "id": "hok-weekly",
@@ -449,7 +513,7 @@
           "type": "pass",
           "priceBs": 12,
           "creditsCost": 12,
-          "gamerPointsEarned": 45
+          "gamerPointsEarned": 30
         }
       ]
     },
@@ -471,7 +535,7 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 35
+          "gamerPointsEarned": 23
         },
         {
           "id": "gi-300",
@@ -480,7 +544,7 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         },
         {
           "id": "gi-980",
@@ -489,7 +553,7 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 517
+          "gamerPointsEarned": 345
         },
         {
           "id": "gi-1980",
@@ -498,7 +562,7 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 1012
+          "gamerPointsEarned": 675
         },
         {
           "id": "gi-3280",
@@ -507,7 +571,7 @@
           "type": "currency",
           "priceBs": 445,
           "creditsCost": 445,
-          "gamerPointsEarned": 1668
+          "gamerPointsEarned": 1112
         },
         {
           "id": "gi-welkin",
@@ -516,7 +580,7 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         }
       ]
     },
@@ -538,7 +602,7 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 35
+          "gamerPointsEarned": 23
         },
         {
           "id": "zzz-300",
@@ -547,7 +611,7 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         },
         {
           "id": "zzz-980",
@@ -556,7 +620,7 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 517
+          "gamerPointsEarned": 345
         },
         {
           "id": "zzz-1980",
@@ -565,7 +629,7 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 1012
+          "gamerPointsEarned": 675
         },
         {
           "id": "zzz-internot",
@@ -574,7 +638,7 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         }
       ]
     },
@@ -596,7 +660,7 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 35
+          "gamerPointsEarned": 23
         },
         {
           "id": "hsr-300",
@@ -605,7 +669,7 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         },
         {
           "id": "hsr-980",
@@ -614,7 +678,7 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 517
+          "gamerPointsEarned": 345
         },
         {
           "id": "hsr-1980",
@@ -623,7 +687,7 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 1012
+          "gamerPointsEarned": 675
         },
         {
           "id": "hsr-express",
@@ -632,7 +696,7 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 172
+          "gamerPointsEarned": 115
         }
       ]
     },
@@ -654,7 +718,7 @@
           "type": "currency",
           "priceBs": 11,
           "creditsCost": 11,
-          "gamerPointsEarned": 41
+          "gamerPointsEarned": 27
         },
         {
           "id": "rbx-400",
@@ -663,7 +727,7 @@
           "type": "currency",
           "priceBs": 48,
           "creditsCost": 48,
-          "gamerPointsEarned": 180
+          "gamerPointsEarned": 120
         },
         {
           "id": "rbx-800",
@@ -672,7 +736,7 @@
           "type": "currency",
           "priceBs": 95,
           "creditsCost": 95,
-          "gamerPointsEarned": 356
+          "gamerPointsEarned": 237
         },
         {
           "id": "rbx-1700",
@@ -681,7 +745,7 @@
           "type": "currency",
           "priceBs": 192,
           "creditsCost": 192,
-          "gamerPointsEarned": 720
+          "gamerPointsEarned": 480
         },
         {
           "id": "rbx-4500",
@@ -690,7 +754,7 @@
           "type": "currency",
           "priceBs": 475,
           "creditsCost": 475,
-          "gamerPointsEarned": 1781
+          "gamerPointsEarned": 1187
         },
         {
           "id": "rbx-premium",
@@ -699,12 +763,71 @@
           "type": "pass",
           "priceBs": 52,
           "creditsCost": 52,
-          "gamerPointsEarned": 195
+          "gamerPointsEarned": 130
         }
       ]
     }
   ],
-  "orders": [],
+  "orders": [
+    {
+      "id": "ord-1793227044653",
+      "code": "#GR-7910",
+      "userId": "usr-1793226984310",
+      "userNick": "marctec",
+      "userEmail": "marcosebastian595@gmail.com",
+      "whatsapp": "marcosebastian595@gmail.com",
+      "gameSlug": "creditos",
+      "gameName": "Billetera GAMERECHARGES (Créditos Bs)",
+      "packageId": "cred-10",
+      "packageName": "10,00 Créditos (Saldo en Bs)",
+      "modality": "wallet_topup",
+      "recipientName": null,
+      "playerId": "BILLETERA: marcosebastian595@gmail.com",
+      "paymentMethod": "qr",
+      "originalPriceBs": 10,
+      "discountBs": 0,
+      "gpUsed": 0,
+      "amountBs": 10,
+      "creditsToAward": 10,
+      "providerCostBs": 0,
+      "gpEarnedBase": 37,
+      "vipBonusGp": 0,
+      "gpStreakBonus": 1000,
+      "gpEarnedTotal": 1037,
+      "gpAwarded": true,
+      "creditsAwarded": true,
+      "giftCodeGenerated": null,
+      "fraudReview": false,
+      "receiptReference": "28102026/295/398/031/2606",
+      "receiptImage": "/uploads/receipts/comprobante-gr-7910-1793227044651-12e92ecd.jpg",
+      "aiVerification": {
+        "isValid": true,
+        "dateMatchesToday": true,
+        "recipientMatches": true,
+        "amountMatches": true,
+        "normalizedDateIso": "2026-10-28",
+        "expectedDateIso": "2026-10-28",
+        "expectedDateDisplay": "28/10/26",
+        "expectedRecipient": "Hector Zelada Vera",
+        "detectedDateRaw": "28/10/2026",
+        "detectedTime": "12:39",
+        "detectedRecipient": "HECTOR ZELADA VERA",
+        "detectedSender": "HECTOR ZELADA VERA",
+        "detectedAmountBs": 10,
+        "detectedReference": "28102026/295/398/031/2606",
+        "detectedBankOrApp": "Banco Sol",
+        "observations": "Comprobante de pago de Banco Sol (Altoke) por 10.00 Bs, realizado el 28/10/2026. El remitente y el destinatario son la misma persona.",
+        "rejectionReasons": [],
+        "summaryMessage": "✅ Comprobante verificado por IA: Fecha de hoy (28/10/2026) · Destinatario: HECTOR ZELADA VERA · Monto: 10.00 Bs. Listo para enviar al Administrador.",
+        "aiModel": "Gemini Argon (gemini-3.1-flash-lite)"
+      },
+      "adminQrUrl": "/assets/aistudio/qr_1792969528225_455af176.png",
+      "status": "entregado",
+      "createdAt": "2026-10-28T22:37:24.653Z",
+      "deliveredAt": "2026-10-28T22:39:55.662Z",
+      "proofSentAt": "2026-10-28T22:39:55.662Z"
+    }
+  ],
   "giftCodes": [],
   "feedback": [],
   "news": []
