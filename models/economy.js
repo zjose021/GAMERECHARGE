@@ -8,8 +8,25 @@ const crypto = require('crypto');
 const VIP_GOAL_GP = 30000;
 const VIP_MAINTENANCE_GP = 5000;
 const GP_PER_4_BS = 10; // Regla oficial: Por cada 4 Bs gastados = +10 GamerPoints (GP)
-const GP_TO_BS_RATE = 1000; // 1,000 GP = 1 Bs de descuento
+const GP_TO_BS_RATE = 10000; // Regla oficial: 10,000 GP = 1 Bs de descuento
 const ANTI_FRAUD_LIMIT_BS = 1000; // Ventas > 1,000 Bs requieren Revisión Manual Obligatoria
+const USD_EXCHANGE_RATE = 12.11; // Tipo de cambio actual: 1 USD = 12.11 Bs en Bolivia
+
+/**
+ * Convierte Bolivianos a Dólares USD según la tasa oficial configurada (1 USD = 12.11 Bs).
+ */
+function bsToUsd(amountBs, rate = USD_EXCHANGE_RATE) {
+  const numeric = Number(amountBs) || 0;
+  return Number((numeric / (Number(rate) || USD_EXCHANGE_RATE)).toFixed(2));
+}
+
+/**
+ * Convierte Dólares USD a Bolivianos según la tasa oficial configurada (1 USD = 12.11 Bs).
+ */
+function usdToBs(amountUsd, rate = USD_EXCHANGE_RATE) {
+  const numeric = Number(amountUsd) || 0;
+  return Number((numeric * (Number(rate) || USD_EXCHANGE_RATE)).toFixed(2));
+}
 
 const REFERRAL_REWARD_REFERRER_GP = 1500; // +1,500 GP para quien invita cuando su referido completa su 1ra compra
 const REFERRAL_REWARD_FRIEND_GP = 500; // +500 GP de bienvenida para el amigo referido
@@ -99,7 +116,7 @@ function calculateGamerPoints(priceBs) {
 
 /**
  * Convierte GamerPoints a descuento en Bs (Créditos).
- * Regla: 1,000 GamerPoints = 1 Bs de descuento.
+ * Regla: 10,000 GamerPoints = 1 Bs de descuento.
  * @param {number} gamerPoints
  * @returns {number}
  */
@@ -109,34 +126,188 @@ function calculateDiscountFromGP(gamerPoints) {
   return Math.floor(gp / GP_TO_BS_RATE);
 }
 
+// Membresías VIP Mensuales: Gold Rank (20 Bs/mes) y Diamond Rank (35 Bs/mes)
+const MEMBERSHIP_TIERS = {
+  gold: {
+    key: 'gold',
+    name: 'Gold Rank',
+    badge: '👑 Gold Rank',
+    badgeColor: 'amber',
+    priceBs: 20.0,
+    durationDays: 30,
+    defaultDiscountBs: 5.0,
+    freeFireDiamondsDiscountBs: 1.0,
+    gpMultiplier: 1.5,
+    description: '5 Bs de descuento en cualquier producto (1 Bs en Diamantes de Free Fire) y x1.5 GamerPoints en cada compra.'
+  },
+  diamond: {
+    key: 'diamond',
+    name: 'Diamond Rank',
+    badge: '💎 Diamond Rank',
+    badgeColor: 'cyan',
+    priceBs: 35.0,
+    durationDays: 30,
+    defaultDiscountBs: 8.0,
+    freeFireDiamondsDiscountBs: 2.0,
+    gpMultiplier: 2.0,
+    description: '8 Bs de descuento en cualquier producto (2 Bs en Diamantes de Free Fire) y x2.0 GamerPoints en cada compra.'
+  }
+};
+
 /**
- * Calcula el desglose completo de una compra aplicando canje opcional de GamerPoints y bono VIP.
+ * Obtiene el estado detallado de suscripción del usuario (Gold / Diamond)
+ * y si se debe emitir la notificación automática 5 días antes de vencer.
+ * @param {Object} user
+ */
+function getUserSubscriptionStatus(user) {
+  if (!user || !user.subscription || !user.subscription.tier) {
+    return {
+      active: false,
+      tier: null,
+      tierInfo: null,
+      daysLeft: 0,
+      isExpiringSoon: false,
+      isExpired: false,
+      expiresAt: null,
+    };
+  }
+
+  const sub = user.subscription;
+  const tierInfo = MEMBERSHIP_TIERS[sub.tier] || null;
+  if (!tierInfo) {
+    return {
+      active: false,
+      tier: null,
+      tierInfo: null,
+      daysLeft: 0,
+      isExpiringSoon: false,
+      isExpired: false,
+      expiresAt: null,
+    };
+  }
+
+  const expiresTime = new Date(sub.expiresAt).getTime();
+  const now = Date.now();
+  const diffMs = expiresTime - now;
+  const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffMs <= 0) {
+    return {
+      active: false,
+      tier: sub.tier,
+      tierInfo,
+      daysLeft: 0,
+      isExpiringSoon: false,
+      isExpired: true,
+      expiresAt: sub.expiresAt,
+    };
+  }
+
+  return {
+    active: true,
+    tier: sub.tier,
+    tierInfo,
+    daysLeft,
+    // Notificación automática exactamente 5 días antes de que se acabe el rango
+    isExpiringSoon: daysLeft <= 5 && daysLeft >= 0,
+    isExpired: false,
+    expiresAt: sub.expiresAt,
+  };
+}
+
+/**
+ * Calcula el descuento otorgado por la membresía activa:
+ * - Gold Rank: 5 Bs a cualquier producto menos Free Fire (a Free Fire le da 1 Bs en Diamantes / moneda, 0 en pases).
+ * - Diamond Rank: 8 Bs a cualquier producto menos Free Fire (a Free Fire le da 2 Bs en Diamantes / moneda, 0 en pases).
+ * @param {Object} user
+ * @param {string} productSlug
+ * @param {string} packageType
+ * @returns {number}
+ */
+function calculateMembershipDiscount(user, productSlug, packageType) {
+  const subStatus = getUserSubscriptionStatus(user);
+  if (!subStatus.active || !subStatus.tierInfo) return 0;
+
+  const isFreeFire = productSlug === 'free-fire';
+  const isPass =
+    packageType === 'pass' ||
+    (typeof packageType === 'string' && packageType.toLowerCase().includes('pass'));
+  const isCurrency =
+    packageType === 'currency' ||
+    (typeof packageType === 'string' && !isPass);
+
+  if (isFreeFire) {
+    // Los descuentos de Free Fire son para los diamantes (moneda), NO para los pases de nivel ni pases
+    return isCurrency ? subStatus.tierInfo.freeFireDiamondsDiscountBs : 0;
+  }
+
+  return subStatus.tierInfo.defaultDiscountBs;
+}
+
+/**
+ * Comprueba si el Evento Doble GP / Happy Hour está activo y no ha expirado.
+ * @param {Object} settings
+ * @returns {boolean}
+ */
+function isDoubleGpEventActive(settings) {
+  if (!settings || !settings.doubleGpEvent || !settings.doubleGpEvent.active) return false;
+  if (!settings.doubleGpEvent.expiresAt) return false;
+  return new Date(settings.doubleGpEvent.expiresAt).getTime() > Date.now();
+}
+
+/**
+ * Calcula el desglose completo de una compra aplicando descuento de Membresía (Gold/Diamond),
+ * canje opcional de GamerPoints y bono VIP con multiplicador.
  * @param {Object} params
  * @param {number} params.priceBs Precio original del paquete en Bs
  * @param {number} params.userGamerPoints GP actuales del usuario
  * @param {boolean} params.useGpDiscount Si el usuario solicitó usar sus GP como descuento
  * @param {number} [params.flashDiscountPct] Descuento flash opcional del paquete (0-90%)
- * @returns {{ originalPriceBs: number, flashDiscountBs: number, effectivePriceBs: number, discountBs: number, gpUsed: number, finalPriceBs: number, gpEarnedBase: number, vipBonusGp: number, vipTier: Object }}
+ * @param {Object} [params.user] Usuario autenticado (para membresías)
+ * @param {string} [params.productSlug] Slug del producto (para excepciones Free Fire)
+ * @param {string} [params.packageType] Tipo de paquete ('currency' o 'pass')
+ * @param {Object} [params.settings] Configuración global para verificar eventos especiales (ej. Doble GP)
+ * @returns {Object}
  */
 function calculateOrderBreakdown({
   priceBs,
   userGamerPoints = 0,
   useGpDiscount = false,
   flashDiscountPct = 0,
+  user = null,
+  productSlug = '',
+  packageType = 'currency',
+  settings = null,
 }) {
   const originalPriceBs = Math.max(0, Number(priceBs) || 0);
   const cleanFlashPct = Math.min(90, Math.max(0, Number(flashDiscountPct) || 0));
   const flashDiscountBs =
     cleanFlashPct > 0 ? Number(((originalPriceBs * cleanFlashPct) / 100).toFixed(2)) : 0;
-  const effectivePriceBs = Number(Math.max(0.5, originalPriceBs - flashDiscountBs).toFixed(2));
+  let effectivePriceBs = Number(Math.max(0.5, originalPriceBs - flashDiscountBs).toFixed(2));
 
+  // 1. Descuento por Rango Gold (5 Bs / 1 Bs en FF pass) o Diamond (8 Bs / 2 Bs en FF pass)
+  const membershipDiscountBs = calculateMembershipDiscount(user, productSlug, packageType);
+  const applicableMembershipDiscount = Math.min(
+    Math.max(0, effectivePriceBs - 1),
+    membershipDiscountBs
+  );
+  effectivePriceBs = Number(Math.max(0.5, effectivePriceBs - applicableMembershipDiscount).toFixed(2));
+
+  // 2. Descuento por canje de GP
   const maxPossibleDiscountBs = calculateDiscountFromGP(userGamerPoints);
-  // El descuento por GP no puede superar el precio entero del paquete
   const maxApplicableBs = Math.min(Math.floor(effectivePriceBs), maxPossibleDiscountBs);
   const discountBs = useGpDiscount ? maxApplicableBs : 0;
   const gpUsed = discountBs * GP_TO_BS_RATE;
   const finalPriceBs = Number(Math.max(0, effectivePriceBs - discountBs).toFixed(2));
-  const gpEarnedBase = calculateGamerPoints(effectivePriceBs);
+
+  // 3. GamerPoints base y multiplicador de membresía (x1.5 Gold, x2.0 Diamond) + Evento Doble GP (x2)
+  const isDoubleGp = isDoubleGpEventActive(settings);
+  const eventMultiplier = isDoubleGp ? 2.0 : 1.0;
+  const subStatus = getUserSubscriptionStatus(user);
+  const userMultiplier = subStatus.active && subStatus.tierInfo ? subStatus.tierInfo.gpMultiplier : 1.0;
+  const totalMultiplier = Number((userMultiplier * eventMultiplier).toFixed(2));
+  const rawBaseGp = calculateGamerPoints(effectivePriceBs);
+  const gpEarnedBase = Math.floor(rawBaseGp * totalMultiplier);
   const vipBonusGp = calculateVipBonusGp(gpEarnedBase, userGamerPoints);
   const vipTier = getVipTier(userGamerPoints);
 
@@ -144,13 +315,20 @@ function calculateOrderBreakdown({
     originalPriceBs,
     flashDiscountPct: cleanFlashPct,
     flashDiscountBs,
+    membershipDiscountBs: applicableMembershipDiscount,
+    membershipTier: subStatus.active ? subStatus.tier : null,
     effectivePriceBs,
     discountBs,
     gpUsed,
     finalPriceBs,
+    rawBaseGp,
     gpEarnedBase,
+    gpMultiplier: totalMultiplier,
+    isDoubleGpActive: isDoubleGp,
+    gpEarnedTotal: gpEarnedBase + vipBonusGp,
     vipBonusGp,
     vipTier,
+    subscription: subStatus,
   };
 }
 
@@ -373,7 +551,14 @@ module.exports = {
   maskTargetForProof,
   generateReceiptSignature,
   buildRealPurchaseProof,
+  MEMBERSHIP_TIERS,
+  getUserSubscriptionStatus,
+  calculateMembershipDiscount,
   requiresManualFraudReview,
   formatBs,
+  isDoubleGpEventActive,
+  USD_EXCHANGE_RATE,
+  bsToUsd,
+  usdToBs,
 };
 

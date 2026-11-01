@@ -32,6 +32,7 @@
         true
       );
     })();
+    window.USD_EXCHANGE_RATE = <%= (typeof settings !== 'undefined' && settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.11 %>;
   </script>
   <title><%= typeof title !== 'undefined' ? title : 'GAMERECHARGES - Recargas de videojuegos en Bolivia' %></title>
   <meta name="description" content="Plataforma de recargas de videojuegos en Bolivia. Paga con Créditos en Bs y acumula GamerPoints en cada compra." />
@@ -52,73 +53,168 @@
     </div>
   <% } %>
 
+  <!-- AVISO AUTOMÁTICO 5 DÍAS ANTES DE VENCER EL RANGO GOLD O DIAMOND -->
+  <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.isExpiringSoon) { %>
+    <div class="bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-black px-4 py-2 text-center text-xs sm:text-sm font-bold flex flex-wrap items-center justify-center gap-3 shadow-lg border-b border-amber-300/40">
+      <div class="flex items-center gap-1.5">
+        <span class="text-base">⚠️</span>
+        <span>Aviso de Rango: Tu membresía <strong><%= userSubscription.tierInfo ? userSubscription.tierInfo.name : 'VIP' %></strong> vence en <strong><%= userSubscription.daysLeft %> <%= userSubscription.daysLeft === 1 ? 'día' : 'días' %></strong>. ¡Renueva ahora para no perder tus descuentos exclusivos y multiplicador de GP!</span>
+      </div>
+      <a href="/perfil#membresias" class="px-3 py-1 rounded-lg bg-black text-amber-300 hover:bg-neutral-900 border border-amber-400 text-xs font-display font-extrabold uppercase transition-all shadow-sm">
+        ⚡ Renovar Ahora
+      </a>
+    </div>
+  <% } %>
+
   <!-- HEADER & NAVEGACIÓN PRINCIPAL -->
-  <header class="sticky top-0 z-40 w-full bg-[#0d0f12]/90 backdrop-blur-md border-b border-white/[0.07]">
-    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-40 w-full bg-[#0d0f12]/95 backdrop-blur-md border-b border-white/[0.07]">
+    <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       
       <!-- Zona Izquierda: Logo GR GAMERECHARGES + Indicador de Estado del Admin -->
-      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-        <a href="/" class="flex items-center gap-2.5 group shrink-0">
-          <div class="w-9 h-9 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-sm text-black tracking-tighter">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <a href="/" class="flex items-center gap-2 group shrink-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs sm:text-sm text-black tracking-tighter">
             GR
           </div>
-          <span class="font-display font-extrabold text-base sm:text-lg tracking-wider text-white">
+          <span class="font-display font-extrabold text-sm sm:text-lg tracking-wider text-white whitespace-nowrap">
             GAME<span class="text-neon">RECHARGES</span>
           </span>
         </a>
 
-        <!-- Indicador de estado del Admin en tiempo real -->
+        <!-- Indicador de estado del Admin -->
         <% if (settings && settings.adminOnline) { %>
-          <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 shrink-0">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span>Admin En Línea (Entregas de 1 a 10 min)</span>
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 shrink-0" title="Admin En Línea (Entregas de 1 a 10 min)">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="hidden xl:inline">En Línea</span>
           </div>
         <% } else { %>
-          <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 border border-red-500/25 text-red-300 shrink-0">
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] font-medium bg-red-500/10 border border-red-500/25 text-red-300 shrink-0" title="Fuera de Servicio">
             <span class="w-2 h-2 rounded-full bg-red-500"></span>
-            <span>Fuera de Servicio</span>
+            <span class="hidden xl:inline">Fuera de Servicio</span>
           </div>
         <% } %>
       </div>
 
-      <!-- Zona Derecha: Comprar Créditos, Ruleta Diaria, Rastreador Exprés, Selector Neón, Billetera Dual, Barra VIP y Acceso Admin -->
-      <div class="flex items-center gap-2 shrink-0">
+      <!-- Zona Derecha: Herramientas, Moneda, Perfil y Admin (Con flex-wrap para cero colisión en cualquier ancho) -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
 
-        <!-- Enlace directo al apartado Comprar Créditos (/creditos) -->
+        <!-- Enlace directo a Comprar Créditos (Solo visible en >= 1024px en la barra superior; en menores está en la barra de abajo) -->
         <a
           href="/creditos"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-display font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap"
+          class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-display font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap shrink-0"
         >
-          <span>💳 Comprar Créditos</span>
+          <span>💳 Créditos</span>
+        </a>
+
+        <!-- Enlace al Carrito Multi-Compra (/carrito) -->
+        <a
+          href="/carrito"
+          class="inline-flex items-center gap-1 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-display font-bold bg-[#141a24] hover:bg-[#1d2533] text-cyan-300 border border-cyan-400/30 transition-colors whitespace-nowrap shrink-0"
+          title="Ver Carrito Multi-Compra"
+        >
+          <span>🛒</span>
+          <span class="hidden sm:inline">Carrito</span>
+          <span id="header-cart-count" class="px-1.5 py-0.2 rounded-full bg-cyan-400 text-black font-black text-[10px]">0</span>
         </a>
 
         <!-- Enlace a la Ruleta Diaria (/ruleta) -->
         <a
           href="/ruleta"
-          class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-neon border border-white/10 transition-colors whitespace-nowrap"
+          class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-neon border border-white/10 transition-colors whitespace-nowrap shrink-0"
         >
           <span>🎡 Ruleta</span>
         </a>
 
-        <!-- Botón Público: Rastrear Pedido (#GR-XXXX) sin iniciar sesión -->
+        <!-- Enlace a Estado de Servidores en Vivo (/estado) -->
+        <a
+          href="/estado"
+          class="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-[#161b22] hover:bg-[#1f2631] text-emerald-400 border border-emerald-500/30 transition-colors whitespace-nowrap shrink-0"
+          title="Ver estado de servidores en vivo"
+        >
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="hidden sm:inline" data-i18n="nav_status">Estado</span>
+        </a>
+
+        <!-- Conmutador de Moneda Bs / USD -->
+        <div class="inline-flex items-center rounded-lg bg-[#141922] p-0.5 border border-white/10 text-xs font-semibold shrink-0" id="global-currency-toggle" title="Cambiar moneda entre Bolivianos y Dólares">
+          <button
+            type="button"
+            id="currency-btn-bob"
+            class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-bold transition-all bg-emerald-500/25 text-emerald-300 shadow-sm cursor-pointer"
+            onclick="window.switchStoreCurrency('BOB')"
+          >
+            Bs
+          </button>
+          <button
+            type="button"
+            id="currency-btn-usd"
+            class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer"
+            onclick="window.switchStoreCurrency('USD')"
+          >
+            USD
+          </button>
+        </div>
+
+        <!-- Selector de Idioma (Idea 10: Español, Inglés, Portugués, Alemán) -->
+        <div class="relative shrink-0" id="global-lang-dropdown-wrap">
+          <button
+            type="button"
+            id="lang-menu-btn"
+            class="inline-flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-bold bg-[#141922] hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors cursor-pointer"
+            aria-label="Seleccionar idioma"
+            title="Seleccionar idioma / Select language"
+          >
+            <span id="current-lang-flag">🇪🇸</span>
+            <span id="current-lang-code" class="font-mono text-[11px] uppercase">ES</span>
+            <svg class="w-3 h-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+          </button>
+          <div
+            id="lang-dropdown"
+            class="hidden absolute right-0 mt-2 w-44 rounded-xl bg-[#13171f] border border-white/15 shadow-2xl p-1.5 z-50 text-xs"
+          >
+            <button type="button" onclick="window.switchLanguage('es')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-white/10 text-gray-200 cursor-pointer">
+              <span>🇪🇸</span>
+              <span class="font-semibold">Español</span>
+              <span class="ml-auto text-[10px] text-gray-400 font-mono">ES</span>
+            </button>
+            <button type="button" onclick="window.switchLanguage('en')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-white/10 text-gray-200 cursor-pointer">
+              <span>🇺🇸</span>
+              <span class="font-semibold">English</span>
+              <span class="ml-auto text-[10px] text-gray-400 font-mono">EN</span>
+            </button>
+            <button type="button" onclick="window.switchLanguage('pt')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-white/10 text-gray-200 cursor-pointer">
+              <span>🇧🇷</span>
+              <span class="font-semibold">Português</span>
+              <span class="ml-auto text-[10px] text-gray-400 font-mono">PT</span>
+            </button>
+            <button type="button" onclick="window.switchLanguage('de')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-white/10 text-gray-200 cursor-pointer">
+              <span>🇩🇪</span>
+              <span class="font-semibold">Deutsch</span>
+              <span class="ml-auto text-[10px] text-gray-400 font-mono">DE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botón Público: Rastrear Pedido (#GR-XXXX) -->
         <button
           type="button"
           data-open-tracker
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          class="inline-flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           aria-label="Rastrear pedido"
+          title="Rastrear pedido #GR-XXXX"
         >
           <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <span>Rastrear Pedido</span>
+          <span class="hidden xl:inline" data-i18n="nav_track">Rastrear</span>
         </button>
 
-        <!-- Selector de Acento Neón (Cían, Verde Neón, Violeta, Oro VIP) -->
-        <div class="relative">
+        <!-- Selector de Acento Neón -->
+        <div class="relative shrink-0">
           <button
             type="button"
             id="neon-Menu-Btn"
-            class="w-9 h-9 rounded-lg bg-[#161b22] hover:bg-[#1f2631] border border-white/10 flex items-center justify-center text-neon transition-colors cursor-pointer"
+            class="w-8 h-8 rounded-lg bg-[#161b22] hover:bg-[#1f2631] border border-white/10 flex items-center justify-center text-neon transition-colors cursor-pointer"
             aria-label="Color neón"
             title="Personalizar color neón"
           >
@@ -129,26 +225,26 @@
 
           <div
             id="neon-Dropdown"
-            class="hidden absolute right-0 mt-2 w-48 rounded-xl bg-[#13171f] border border-white/15 shadow-2xl p-2 z-50"
+            class="hidden absolute right-0 mt-2 w-44 rounded-xl bg-[#13171f] border border-white/15 shadow-2xl p-2 z-50"
           >
             <p class="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               Acento Neón RGB
             </p>
             <div class="space-y-1 mt-1">
-              <button type="button" data-theme-btn="cyan" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
-                <span class="w-3.5 h-3.5 rounded-full bg-[#00e5ff]"></span>
+              <button type="button" data-theme-btn="cyan" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3 h-3 rounded-full bg-[#00e5ff]"></span>
                 <span>Cían Neón</span>
               </button>
-              <button type="button" data-theme-btn="green" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
-                <span class="w-3.5 h-3.5 rounded-full bg-[#00ff88]"></span>
+              <button type="button" data-theme-btn="green" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3 h-3 rounded-full bg-[#00ff88]"></span>
                 <span>Verde Neón</span>
               </button>
-              <button type="button" data-theme-btn="violet" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
-                <span class="w-3.5 h-3.5 rounded-full bg-[#c084fc]"></span>
+              <button type="button" data-theme-btn="violet" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3 h-3 rounded-full bg-[#c084fc]"></span>
                 <span>Violeta</span>
               </button>
-              <button type="button" data-theme-btn="gold" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
-                <span class="w-3.5 h-3.5 rounded-full bg-[#fbbf24]"></span>
+              <button type="button" data-theme-btn="gold" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left hover:bg-white/5 text-gray-200 cursor-pointer">
+                <span class="w-3 h-3 rounded-full bg-[#fbbf24]"></span>
                 <span>Oro VIP</span>
               </button>
             </div>
@@ -156,84 +252,68 @@
         </div>
 
         <% if (user) { %>
-          <!-- DISTINCIÓN CLARA DE MONEDAS: Créditos (Saldo en Bs) vs GamerPoints (GP) -->
-          <div class="hidden xl:flex items-center gap-2 bg-[#131820] border border-white/10 rounded-lg px-3 py-1.5">
-            <!-- Saldo en Créditos (1 Crédito = 1 Bs) + Botón directo para comprar más -->
-            <div class="flex items-center gap-1.5 pr-2.5 border-r border-white/10" title="Saldo en Billetera: 1 Crédito = 1 Bs">
-              <span class="text-[11px] text-gray-400">Créditos:</span>
-              <span class="font-display font-bold text-xs text-emerald-400 tabular-nums">
-                <%= formatBs(user.credits || 0) %> Bs
-              </span>
-              <a
-                href="/creditos"
-                class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 font-display font-bold text-[10px]"
-                title="Comprar más Créditos (Bs)"
-              >
-                + Recargar
-              </a>
-            </div>
-
-            <!-- GamerPoints Acumulados (1,000 GP = 1 Bs de descuento) -->
-            <div class="flex items-center gap-1.5 pr-2.5 border-r border-white/10" title="Puntos de fidelidad: 1,000 GP = 1 Bs de descuento">
-              <span class="text-[11px] text-gray-400">GP:</span>
-              <span id="header-user-gp" class="font-display font-bold text-xs text-neon tabular-nums">
-                <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP
-              </span>
-            </div>
-
-            <!-- Barra de Progreso VIP (Meta: 30,000 GP) -->
-            <div class="flex items-center gap-2 min-w-[115px]" title="Progreso hacia Rango VIP: <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> / 30,000 GP">
-              <div class="w-16 h-2 vip-progress-track">
-                <div
-                  id="header-vip-bar"
-                  class="h-full vip-progress-bar"
-                  style="width: <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) %>%"
-                ></div>
-              </div>
-              <span id="header-vip-pct" class="text-[10px] font-semibold text-amber-400 tabular-nums whitespace-nowrap">
-                VIP <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(0) %>%
-              </span>
-            </div>
+          <!-- Saldo en pantallas ultra-anchas (2xl: >= 1536px) -->
+          <div class="hidden 2xl:flex items-center gap-2 bg-[#131820] border border-white/10 rounded-lg px-2.5 py-1 text-xs shrink-0">
+            <span class="text-gray-400">Créditos:</span>
+            <span class="font-display font-bold text-emerald-400 tabular-nums">
+              <%= formatBs(user.credits || 0) %> Bs
+            </span>
+            <span class="text-gray-600">|</span>
+            <span class="text-gray-400">GP:</span>
+            <span id="header-user-gp" class="font-display font-bold text-neon tabular-nums">
+              <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP
+            </span>
           </div>
 
-          <!-- REGLA DE ORO CRÍTICA: Enlace directo al Panel Admin SOLO si user.role === 'admin' -->
+          <!-- Acceso al Panel Admin si tiene rol admin -->
           <% if (user && user.role === 'admin') { %>
             <a
               href="/admin"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold bg-amber-500 hover:bg-amber-400 text-black shadow-lg shadow-amber-500/20 transition-all whitespace-nowrap"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-display font-bold bg-amber-500 hover:bg-amber-400 text-black shadow-md shadow-amber-500/20 transition-all whitespace-nowrap shrink-0"
+              title="Panel de Control Administrador"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
-              <span>Panel Admin</span>
+              <span>Admin</span>
             </a>
           <% } %>
 
-          <!-- Perfil y Cerrar Sesión -->
-          <div class="flex items-center gap-2">
+          <!-- Perfil Gamer del Usuario -->
+          <div class="flex items-center gap-1.5 shrink-0">
             <a
               href="/perfil"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#141a24] hover:bg-[#1d2533] text-gray-200 border border-white/10 transition-colors"
-              title="Mi Perfil Gamer, IDs Guardados y Referidos"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#141a24] hover:bg-[#1d2533] text-gray-200 border border-white/10 transition-colors whitespace-nowrap"
+              title="Mi Perfil Gamer, IDs Guardados y Membresía"
             >
-              <span><%= user.vipTier ? user.vipTier.badge.split(' ')[0] : '🥉' %></span>
-              <span class="max-w-[95px] truncate"><%= user.nick %></span>
+              <span><%= (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) ? (userSubscription.tier === 'diamond' ? '💎' : '👑') : (user.vipTier ? user.vipTier.badge.split(' ')[0] : '🥉') %></span>
+              <span class="hidden sm:inline max-w-[85px] md:max-w-[110px] truncate"><%= user.nick %></span>
+              <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) { %>
+                <span class="px-1 py-0.2 rounded text-[9px] font-display font-black tracking-wider <%= userSubscription.tier === 'diamond' ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/40' : 'bg-amber-500/25 text-amber-300 border border-amber-400/40' %>">
+                  <%= userSubscription.tier === 'diamond' ? 'DIA' : 'GOLD' %>
+                </span>
+              <% } %>
             </a>
+
+            <!-- Botón Salir compacto -->
             <a
               href="/logout"
-              class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[#181d25] hover:bg-red-500/20 text-gray-300 hover:text-red-300 border border-white/10 transition-colors"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#181d25] hover:bg-red-500/20 text-gray-300 hover:text-red-300 border border-white/10 transition-colors shrink-0"
               title="Cerrar sesión"
+              aria-label="Cerrar sesión"
             >
-              <span>Salir</span>
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
             </a>
           </div>
         <% } else { %>
           <!-- Usuario No Autenticado: Botón Ingresar -->
           <a
             href="/login"
-            class="btn-neon inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
+            class="btn-neon inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
             </svg>
             <span>Ingresar</span>
@@ -243,30 +323,38 @@
       </div>
     </div>
 
-    <!-- Barra secundaria visible en móviles/tablets para usuarios autenticados (Créditos, GP y Barra VIP 30k) -->
+    <!-- Barra secundaria para usuarios autenticados o móviles (Créditos, GP, Accesos rápidos y Barra VIP) -->
     <% if (user) { %>
-      <div class="xl:hidden border-t border-white/[0.06] bg-[#10141b] px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-3">
+      <div class="2xl:hidden border-t border-white/[0.06] bg-[#10141b] px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <span class="inline-flex items-center gap-1.5">
             <span class="text-gray-400">Créditos:</span>
             <strong class="text-emerald-400 font-display tabular-nums"><%= formatBs(user.credits || 0) %> Bs</strong>
-            <a href="/creditos" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-display font-bold text-[10px]">+ Comprar</a>
+            <a href="/creditos" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-display font-bold text-[10px] transition-colors">+ Comprar</a>
           </span>
-          <span>
+          <span class="inline-flex items-center gap-1">
             <span class="text-gray-400">GP:</span>
-            <strong class="text-neon font-display tabular-nums ml-1"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong>
+            <strong class="text-neon font-display tabular-nums"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong>
           </span>
-          <a href="/ruleta" class="px-2 py-0.5 rounded bg-cyan-500/15 text-neon font-display font-bold text-[10px]">🎡 Ruleta</a>
-          <a href="/perfil" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-display font-bold text-[10px]">👤 Perfil / IDs</a>
+          <a href="/ruleta" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-neon font-display font-bold text-[10px] transition-colors">🎡 Ruleta</a>
+          <a href="/carrito" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 font-display font-bold text-[10px] transition-colors">🛒 Carrito</a>
+          <a href="/perfil" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-display font-bold text-[10px] transition-colors">👤 Perfil / IDs</a>
         </div>
         <div class="flex items-center gap-2">
           <span class="text-[11px] text-amber-400 font-medium">
             Meta VIP: <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> / 30.000 GP
           </span>
-          <div class="w-20 h-1.5 vip-progress-track">
+          <div class="w-16 sm:w-20 h-1.5 vip-progress-track">
             <div class="h-full vip-progress-bar" style="width: <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) %>%"></div>
           </div>
         </div>
+      </div>
+    <% } else { %>
+      <!-- Accesos rápidos en pantallas pequeñas para visitantes sin sesión -->
+      <div class="lg:hidden border-t border-white/[0.06] bg-[#10141b] px-3 sm:px-6 py-1.5 flex items-center justify-center gap-3 text-xs">
+        <a href="/creditos" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 font-display font-bold text-[11px]">💳 Comprar Créditos</a>
+        <a href="/carrito" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#141a24] text-cyan-300 font-display font-bold text-[11px]">🛒 Carrito</a>
+        <a href="/ruleta" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-cyan-500/15 text-neon font-display font-bold text-[11px]">🎡 Ruleta GP</a>
       </div>
     <% } %>
   </header>

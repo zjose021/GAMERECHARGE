@@ -99,24 +99,24 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
           <%
-            const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59170000000').replace(/\D/g, '');
-            const orderWaText = encodeURIComponent(
-              `Hola GAMERECHARGES, acabo de completar el pedido ${createdOrder.code} (${createdOrder.gameName} - ${createdOrder.packageName}) por ${formatBs(createdOrder.amountBs)} Créditos (Bs). Modalidad: ${createdOrder.modality === 'gift' ? 'Código de Créditos ' + (createdOrder.giftCodeGenerated || '') : 'ID Jugador ' + createdOrder.playerId}.`
+            const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+            const avisarWaText = encodeURIComponent(
+              `tengo mi pedido ${createdOrder.code} de ${createdOrder.gameName} importe:${formatBs(createdOrder.amountBs)} pago: QR tengo el recibo confirmado`
             );
           %>
+          <a
+            href="https://wa.me/<%= adminWaClean %>?text=<%= avisarWaText %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-black shadow-lg shadow-emerald-500/25 transition-all hover:scale-105 inline-flex items-center gap-1.5"
+          >
+            <span>📲 Avisar Pedido por WhatsApp</span>
+          </a>
           <a
             href="/orden/recibo/<%= encodeURIComponent(String(createdOrder.code).replace(/^#/, '')) %>"
             class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon text-xs font-display font-bold"
           >
             🧾 Ver Ticket Digital Verificado
-          </a>
-          <a
-            href="https://wa.me/<%= adminWaClean %>?text=<%= orderWaText %>"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-bold"
-          >
-            📲 Enviar Pedido por WhatsApp
           </a>
           <a
             href="/?track=<%= encodeURIComponent(createdOrder.code) %>#catalogo"
@@ -286,6 +286,9 @@
                 · Bono Rango <%= userVipTier.name %>:
                 <strong class="text-emerald-400">+<%= Math.round(userVipTier.bonusGpMultiplier * 100) %>% GP Extra</strong>
               <% } %>
+              <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) { %>
+                · <span class="<%= userSubscription.tier === 'diamond' ? 'text-cyan-300' : 'text-amber-400' %> font-bold"><%= userSubscription.tierInfo.badge %>: Multiplicador x<%= userSubscription.tierInfo.gpMultiplier %> GP</span>
+              <% } %>
             </p>
           </div>
 
@@ -317,117 +320,103 @@
             <input type="hidden" name="paymentMethod" id="form-payment-method-input" value="credits" />
             <input type="hidden" name="receiptImageData" id="product-receipt-data-input" value="" />
 
-            <!-- 1. SELECTOR DE MODALIDAD DUAL -->
-            <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2.5">
-                1. ¿Para quién es la compra? (El modo mediante Código de 8 letras es exclusivo de Créditos de la página)
-              </label>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  data-modality-btn="account"
-                  class="modality-tab p-4 rounded-xl border border-cyan-400 bg-cyan-500/10 text-left transition-all cursor-pointer"
-                >
-                  <p class="font-display font-bold text-sm text-white">
-                    👤 Para mi cuenta (Recarga directa a ID de Jugador)
-                  </p>
-                  <p class="text-xs text-gray-300 mt-1">
-                    Puedes pagar con tus <strong class="text-emerald-400">Créditos de la página (Bs)</strong> o pagar por <strong class="text-neon">QR Oficial / Yape (Hector Zelada Vera)</strong> con verificación IA de comprobante.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  data-modality-btn="gift"
-                  class="modality-tab p-4 rounded-xl border border-white/10 bg-[#0d0f12] text-left transition-all cursor-pointer"
-                >
-                  <p class="font-display font-bold text-sm text-amber-300">
-                    🎁 Para mí u otra persona mediante Código (SOLO Créditos de la página)
-                  </p>
-                  <p class="text-xs text-gray-400 mt-1">
-                    Se descuenta de tus Créditos de la página y genera al instante un código de 8 letras (Ej: GMRXFTPL) válido exclusivamente por <strong class="text-emerald-400">Créditos de la página (1 Crédito = 1 Bs)</strong> para ti o tu amigo.
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            <!-- 2. DATOS DE DESTINO (ID JUGADOR CON AGENDA 1-CLIC O DESTINATARIO DEL CÓDIGO DE CRÉDITOS) + WHATSAPP -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div id="field-account-player" class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="input-player-id" class="block text-xs font-semibold uppercase tracking-wider text-gray-300">
-                    ID de Jugador / UID en <%= game.name %>
-                  </label>
-                  <a href="/perfil" class="text-[11px] text-neon hover:underline font-semibold">
-                    📌 Gestionar mis IDs →
-                  </a>
-                </div>
-                <input
-                  type="text"
-                  id="input-player-id"
-                  name="playerId"
-                  required
-                  value="<%= (savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '' %>"
-                  placeholder="Ej: 1948291042"
-                  class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
-                />
-
-                <!-- Agenda Gamer 1-Clic (#2) -->
-                <% if (savedGamePlayerIds && savedGamePlayerIds.length > 0) { %>
-                  <div class="pt-1">
-                    <span class="text-[11px] text-gray-400 block mb-1.5">⚡ Autocompletar ID guardado en 1 clic:</span>
-                    <div class="flex flex-wrap gap-1.5">
-                      <% savedGamePlayerIds.forEach(function(saved) { %>
-                        <button
-                          type="button"
-                          data-select-saved-id="<%= saved.playerId %>"
-                          class="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-[11px] font-display font-bold text-neon cursor-pointer transition-colors"
-                        >
-                          🎮 <%= saved.label %>: <span class="text-white"><%= saved.playerId %></span>
-                        </button>
-                      <% }); %>
-                    </div>
+            <!-- 1. DATOS DE DESTINO (ID JUGADOR / CORREO / WHATSAPP) CON VERIFICADOR DE NICK EN VIVO -->
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="field-account-player" class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label for="input-player-id" class="block text-xs font-semibold uppercase tracking-wider text-gray-300">
+                      <% if (game.section === 'streaming') { %>
+                        📧 Correo o WhatsApp para entrega de Perfil en <%= game.name %>
+                      <% } else if (game.section === 'services') { %>
+                        🌐 Nombre de Negocio / Contacto para <%= game.name %>
+                      <% } else { %>
+                        🎮 ID de Jugador / UID en <%= game.name %>
+                      <% } %>
+                    </label>
+                    <% if (game.section === 'games') { %>
+                      <a href="/perfil" class="text-[11px] text-neon hover:underline font-semibold">
+                        📌 Mis IDs Guardados →
+                      </a>
+                    <% } %>
                   </div>
-                <% } %>
-              </div>
 
-              <div id="field-gift-recipient" class="hidden space-y-1.5">
-                <label for="input-recipient-name" class="block text-xs font-semibold uppercase tracking-wider text-amber-300">
-                  ¿Para quién es el Código de Créditos de la página? (Tu Nick o el de tu amigo)
-                </label>
-                <input
-                  type="text"
-                  id="input-recipient-name"
-                  name="recipientName"
-                  placeholder="Ej: Para mí o Nick de tu amigo"
-                  class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-amber-500/30 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
-                />
-                <p class="text-[11px] text-gray-400">
-                  El código de 8 letras entregado sólo acredita <strong class="text-emerald-400">Créditos de la página (Bs)</strong> al canjearlo en la portada.
-                </p>
-              </div>
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="text"
+                      id="input-player-id"
+                      name="playerId"
+                      required
+                      value="<%= (savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '' %>"
+                      placeholder="<%= game.section === 'streaming' ? 'Ej: mi_cuenta@gmail.com o WhatsApp 74652185' : game.section === 'services' ? 'Ej: Tienda Digital / +591 74652185' : 'Ej: 1948291042' %>"
+                      class="flex-1 px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 font-mono"
+                    />
+                    <% if (game.section === 'games') { %>
+                      <button
+                        type="button"
+                        id="btn-verify-nick"
+                        data-game-slug="<%= game.slug %>"
+                        class="px-3.5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-neon font-display font-bold text-xs whitespace-nowrap cursor-pointer transition-all"
+                      >
+                        🔍 Verificar Nick
+                      </button>
+                    <% } %>
+                  </div>
 
-              <div>
-                <label for="input-whatsapp" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                  Tu WhatsApp (Para respaldo de tu comprobante)
-                </label>
-                <input
-                  type="tel"
-                  id="input-whatsapp"
-                  name="whatsapp"
-                  value="<%= user.whatsapp || '' %>"
-                  required
-                  placeholder="Ej: 59170000000"
-                  class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
-                />
+                  <!-- Badge de Nick Verificado en Tiempo Real (Feature 1) -->
+                  <div id="verified-nick-badge" class="hidden p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                      <span class="text-gray-300">Jugador:</span>
+                      <strong id="verified-nick-text" class="text-emerald-300 font-display font-bold"></strong>
+                    </div>
+                    <span id="verified-region-text" class="text-[11px] text-gray-400"></span>
+                  </div>
+
+                  <!-- Agenda Gamer 1-Clic (#2) -->
+                  <% if (savedGamePlayerIds && savedGamePlayerIds.length > 0) { %>
+                    <div class="pt-1">
+                      <span class="text-[11px] text-gray-400 block mb-1.5">⚡ Autocompletar ID guardado en 1 clic:</span>
+                      <div class="flex flex-wrap gap-1.5">
+                        <% savedGamePlayerIds.forEach(function(saved) { %>
+                          <button
+                            type="button"
+                            data-select-saved-id="<%= saved.playerId %>"
+                            class="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-[11px] font-display font-bold text-neon cursor-pointer transition-colors"
+                          >
+                            🎮 <%= saved.label %>: <span class="text-white"><%= saved.playerId %></span>
+                          </button>
+                        <% }); %>
+                      </div>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div>
+                  <label for="input-whatsapp" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Tu WhatsApp (Para confirmación y entrega de pedido)
+                  </label>
+                  <input
+                    type="tel"
+                    id="input-whatsapp"
+                    name="whatsapp"
+                    value="<%= user.whatsapp || '' %>"
+                    required
+                    placeholder="Ej: 59170000000"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+                  />
+                  <p class="text-[11px] text-gray-400 mt-1">
+                    Te notificaremos directamente cuando tu recarga o perfil esté listo.
+                  </p>
+                </div>
               </div>
             </div>
 
-            <!-- 3. CANJE DE DESCUENTO CON GAMERPOINTS (1,000 GP = 1 BS) -->
+            <!-- 2. CANJE DE DESCUENTO CON GAMERPOINTS (10,000 GP = 1 BS) -->
             <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <p class="text-xs font-bold text-white">
-                  💎 Canjear GamerPoints por Descuento (1,000 GP = 1 Bs)
+                  💎 Canjear GamerPoints por Descuento (10,000 GP = 1 Bs)
                 </p>
                 <p class="text-xs text-gray-400 mt-0.5">
                   Tienes <strong class="text-neon"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong> disponibles
@@ -446,33 +435,33 @@
                   class="w-4 h-4 rounded accent-cyan-400"
                 />
                 <span class="text-xs font-semibold text-gray-200">
-                  <%= availableDiscountBs > 0 ? 'Aplicar descuento de -' + formatBs(availableDiscountBs) + ' Bs' : 'Requiere mínimo 1,000 GP' %>
+                  <%= availableDiscountBs > 0 ? 'Aplicar descuento de -' + formatBs(availableDiscountBs) + ' Bs' : 'Requiere mínimo 10,000 GP' %>
                 </span>
               </label>
             </div>
 
-            <!-- 4. SELECCIÓN DE MÉTODO DE PAGO (CRÉDITOS DE LA PÁGINA O QR OFICIAL CON VERIFICACIÓN IA) -->
+            <!-- 3. SELECCIÓN DE MÉTODO DE PAGO (CRÉDITOS DE LA PÁGINA O QR OFICIAL CON VERIFICACIÓN IA) -->
             <div class="space-y-4">
               <div id="payment-method-selector-wrap">
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2.5">
                   4. Elige tu Método de Pago
                 </label>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <button
                     type="button"
                     data-payment-method-btn="credits"
                     class="payment-method-tab p-4 rounded-xl border border-emerald-400 bg-emerald-500/10 text-left transition-all cursor-pointer"
                   >
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm text-white">
-                        💳 Pagar con Créditos de la Página (1 Crédito = 1 Bs)
+                      <span class="font-display font-bold text-xs sm:text-sm text-white">
+                        💳 Créditos de la Página
                       </span>
                       <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
                         Instantáneo
                       </span>
                     </div>
                     <p class="text-xs text-gray-300 mt-1">
-                      Tu saldo disponible: <strong class="text-emerald-400"><%= formatBs(user.credits || 0) %> Créditos (Bs)</strong> · Entrega inmediata y Proof automático a Discord.
+                      Saldo: <strong class="text-emerald-400"><%= formatBs(user.credits || 0) %> Bs</strong> · Proof automático a Discord.
                     </p>
                   </button>
 
@@ -483,15 +472,34 @@
                     class="payment-method-tab p-4 rounded-xl border border-white/10 bg-[#0d0f12] text-left transition-all cursor-pointer"
                   >
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-sm text-neon">
-                        📱 Pagar por QR / Yape (Verificación IA + Admin)
+                      <span class="font-display font-bold text-xs sm:text-sm text-neon">
+                        📱 QR / Yape Bolivia
                       </span>
                       <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold uppercase">
                         IA + Revisión
                       </span>
                     </div>
                     <p class="text-xs text-gray-400 mt-1">
-                      Escanea el QR oficial de <strong class="text-white"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></strong>, sube tu comprobante del día de hoy y la IA + el Admin verifican tu recarga.
+                      QR <strong class="text-white"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></strong> con IA de validación.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-select-binance-payment"
+                    data-payment-method-btn="binance"
+                    class="payment-method-tab p-4 rounded-xl border border-amber-500/30 bg-[#0d0f12] text-left transition-all cursor-pointer relative overflow-hidden"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-display font-bold text-xs sm:text-sm text-gray-300">
+                        🪙 Binance Pay (USDT)
+                      </span>
+                      <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase">
+                        🟡 En Mantenimiento
+                      </span>
+                    </div>
+                    <p class="text-xs text-amber-400/90 mt-1 font-semibold">
+                      Temporalmente no disponible mientras se configura la cuenta oficial.
                     </p>
                   </button>
                 </div>
@@ -628,8 +636,100 @@
                           placeholder="Ej: Nro. de transacción Yape / Banco"
                           class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
                         />
+                        <p class="text-[11px] text-cyan-300/80 flex items-center gap-1 mt-1">
+                          <span>💡</span>
+                          <span><strong>Tip Pro:</strong> Puedes presionar <strong>Ctrl + V</strong> para pegar tu comprobante directamente desde el portapapeles.</span>
+                        </p>
                       </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL C: PAGO CON BINANCE PAY / USDT CRIPTO -->
+              <div id="binance-payment-panel" class="hidden rounded-2xl bg-[#0d0f12] border border-amber-500/40 p-5 space-y-4">
+                <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs flex items-center gap-3">
+                  <span class="text-xl">⚠️</span>
+                  <div>
+                    <strong class="block text-white">Método Binance Pay en Mantenimiento</strong>
+                    <span>Estamos terminando de configurar la cuenta oficial. De momento por favor utiliza <strong>📱 QR / Yape Bolivia</strong> o <strong>💳 Créditos</strong>.</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pb-3 border-b border-white/10 opacity-60">
+                  <div class="flex items-center gap-3">
+                    <span class="text-2xl">🪙</span>
+                    <div>
+                      <h4 class="font-display font-extrabold text-base sm:text-lg text-white">
+                        Binance Pay & Cripto (USDT)
+                      </h4>
+                      <p class="text-xs text-gray-400">
+                        Próximamente disponible para pagos internacionales en USDT
+                      </p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[11px] font-bold">
+                    Próximamente
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div class="p-3.5 rounded-xl bg-[#141924] border border-amber-400/30 space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Binance Pay ID</span>
+                    <p class="font-mono font-extrabold text-lg text-amber-300">
+                      <%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %>
+                    </p>
+                    <button
+                      type="button"
+                      data-copy-text="<%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %>"
+                      class="text-[11px] text-cyan-400 hover:text-white font-semibold flex items-center gap-1 cursor-pointer pt-0.5"
+                    >
+                      📋 Copiar Pay ID
+                    </button>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl bg-[#141924] border border-white/10 space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Nombre / Titular Binance</span>
+                    <p class="font-display font-bold text-sm text-white">
+                      <%= (typeof settings !== 'undefined' && settings.binanceAccountName) ? settings.binanceAccountName : 'GAMERECHARGES_BO' %>
+                    </p>
+                    <p class="text-[11px] text-gray-400">Cuenta Verificada Oficial</p>
+                  </div>
+
+                  <div class="p-3.5 rounded-xl bg-[#141924] border border-white/10 space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Red USDT Recomendada</span>
+                    <p class="font-display font-bold text-xs text-emerald-400">
+                      <%= (typeof settings !== 'undefined' && settings.binanceUsdtNetwork) ? settings.binanceUsdtNetwork : 'BNB Smart Chain (BEP20)' %>
+                    </p>
+                    <p class="text-[11px] text-gray-400">Bajas comisiones de red</p>
+                  </div>
+                </div>
+
+                <div class="rounded-xl bg-[#131822] border border-white/10 p-4 space-y-3">
+                  <p class="text-xs text-gray-300 leading-relaxed">
+                    Envía el importe en USDT (aprox. <strong class="text-amber-400" id="binance-equiv-usd-display">...</strong>) a nuestro Binance Pay ID y sube la captura de la transferencia o pega tu comprobante con <strong>Ctrl + V</strong>.
+                  </p>
+
+                  <div class="space-y-2">
+                    <label class="block text-xs font-bold text-gray-300">
+                      📸 Adjuntar captura de transferencia Binance / USDT:
+                    </label>
+                    <input
+                      type="file"
+                      id="binance-receipt-file-input"
+                      accept="image/*"
+                      data-ai-receipt-file
+                      data-target-hidden="product-receipt-data-input"
+                      data-target-status="product-ai-receipt-status"
+                      data-target-preview="product-receipt-preview"
+                      data-target-ref="product-receipt-reference"
+                      data-target-submit="dual-checkout-submit-btn"
+                      class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
+                    />
+                    <p class="text-[11px] text-amber-300/80 flex items-center gap-1">
+                      <span>💡</span>
+                      <span>Puedes presionar <strong>Ctrl + V</strong> en cualquier parte para pegar la captura desde tu portapapeles.</span>
+                    </p>
                   </div>
                 </div>
               </div>
@@ -639,13 +739,22 @@
               <p class="text-xs text-gray-400">
                 🛡️ Las compras por QR son verificadas primero por nuestra <strong class="text-neon">IA (Fecha de hoy + Hector Zelada Vera)</strong> y luego revisadas por el Administrador antes de recargar.
               </p>
-              <button
-                type="submit"
-                id="dual-checkout-submit-btn"
-                class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
-              >
-                ⚡ Pagar con Créditos y Completar Pedido #GR
-              </button>
+              <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  id="btn-add-to-cart-detail"
+                  class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#1b2333] hover:bg-[#253046] border border-cyan-400/40 text-cyan-200 font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
+                >
+                  <span>🛒 Agregar al Carrito</span>
+                </button>
+                <button
+                  type="submit"
+                  id="dual-checkout-submit-btn"
+                  class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+                >
+                  ⚡ Pagar con Créditos y Completar Pedido #GR
+                </button>
+              </div>
             </div>
           </form>
         <% } %>

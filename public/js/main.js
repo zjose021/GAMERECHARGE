@@ -105,9 +105,190 @@
     return (Number(num) || 0).toFixed(2).replace('.', ',');
   }
 
+  // Idea 10: Soporte Multi-Idioma (Español, Inglés, Portugués, Alemán)
+  const LANG_STORAGE_KEY = 'gr_lang';
+  const VALID_LANGS = ['es', 'en', 'pt', 'de'];
+  const LANG_META = {
+    es: { flag: '🇪🇸', code: 'ES', name: 'Español' },
+    en: { flag: '🇺🇸', code: 'EN', name: 'English' },
+    pt: { flag: '🇧🇷', code: 'PT', name: 'Português' },
+    de: { flag: '🇩🇪', code: 'DE', name: 'Deutsch' },
+  };
+
+  const TRANSLATIONS = {
+    es: {
+      nav_credits: '💳 Créditos',
+      nav_cart: 'Carrito',
+      nav_wheel: '🎡 Ruleta',
+      nav_status: 'Estado',
+      nav_track: 'Rastrear',
+      nav_login: 'Ingresar',
+      nav_logout: 'Salir',
+      nav_admin: 'Admin',
+      hero_badge: 'TIENDA GAMER OFICIAL BOLIVIA',
+      hero_title: 'Recargas de Juegos, Streaming y Presencia Digital',
+      hero_sub: 'Paga fácil con QR Yape Bolivia o Créditos de la plataforma. Acumula GamerPoints (GP) en cada compra.',
+      btn_recharge_now: '⚡ Recargar Ahora',
+      btn_spin_wheel: '🎡 Girar Ruleta Diaria',
+      cat_all: '🎮 Todos los Productos',
+      cat_games: '🕹️ Juegos',
+      cat_giftcards: '🎁 Gift Cards',
+      cat_streaming: '📺 Streaming',
+      cat_services: '🌐 Servicios Web',
+      btn_buy: '🛒 Comprar',
+      btn_quote: '💬 Cotizar',
+      status_badge_live: 'Monitoreo de Servidores en Tiempo Real · Bolivia',
+      status_title_main: 'Estado de los Servidores de Recargas',
+      status_subtitle: 'Consulta la disponibilidad operativa, tiempo de entrega estimado y latencia de conexión directa de cada juego y plataforma de streaming.',
+      status_operational_label: 'de Servicios Operativos',
+      status_systems_running: 'sistemas funcionando con entrega automática inmediata',
+      status_delivery_time_label: 'Tiempo Promedio de Entrega',
+      status_super_fast: 'Entrega ultra-rápida',
+      status_last_check_label: 'Última Verificación',
+      status_auto_ping: 'Ping de red activo',
+    },
+    en: {
+      nav_credits: '💳 Credits',
+      nav_cart: 'Cart',
+      nav_wheel: '🎡 Lucky Wheel',
+      nav_status: 'Status',
+      nav_track: 'Track',
+      nav_login: 'Sign In',
+      nav_logout: 'Sign Out',
+      nav_admin: 'Admin',
+      hero_badge: 'OFFICIAL GAMER STORE BOLIVIA',
+      hero_title: 'Game Recharges, Streaming & Web Services',
+      hero_sub: 'Easy payment with QR Yape Bolivia or platform Credits. Earn GamerPoints (GP) on every purchase.',
+      btn_recharge_now: '⚡ Recharge Now',
+      btn_spin_wheel: '🎡 Spin Daily Wheel',
+      cat_all: '🎮 All Products',
+      cat_games: '🕹️ Games',
+      cat_giftcards: '🎁 Gift Cards',
+      cat_streaming: '📺 Streaming',
+      cat_services: '🌐 Web Services',
+      btn_buy: '🛒 Buy',
+      btn_quote: '💬 Get Quote',
+      status_badge_live: 'Real-Time Server Monitoring · Bolivia',
+      status_title_main: 'Game Recharge Server Status',
+      status_subtitle: 'Check operational availability, estimated delivery time, and direct latency for each game and streaming platform.',
+      status_operational_label: 'of Services Operational',
+      status_systems_running: 'systems running with instant automatic delivery',
+      status_delivery_time_label: 'Average Delivery Time',
+      status_super_fast: 'Ultra-fast delivery',
+      status_last_check_label: 'Last Verification',
+      status_auto_ping: 'Active network ping',
+    },
+    pt: {
+      nav_credits: '💳 Créditos',
+      nav_cart: 'Carrinho',
+      nav_wheel: '🎡 Roleta',
+      nav_status: 'Status',
+      nav_track: 'Rastrear',
+      nav_login: 'Entrar',
+      nav_logout: 'Sair',
+      nav_admin: 'Admin',
+      hero_badge: 'LOJA GAMER OFICIAL BOLÍVIA',
+      hero_title: 'Recargas de Jogos, Streaming & Presença Digital',
+      hero_sub: 'Pague fácil com QR Yape Bolívia ou Créditos da plataforma. Acumule GamerPoints (GP) em cada compra.',
+      btn_recharge_now: '⚡ Recarregar Agora',
+      btn_spin_wheel: '🎡 Girar Roleta Diária',
+      cat_all: '🎮 Todos os Produtos',
+      cat_games: '🕹️ Jogos',
+      cat_giftcards: '🎁 Gift Cards',
+      cat_streaming: '📺 Streaming',
+      cat_services: '🌐 Serviços Web',
+      btn_buy: '🛒 Comprar',
+      btn_quote: '💬 Cotar',
+      status_badge_live: 'Monitoramento de Servidores em Tempo Real · Bolívia',
+      status_title_main: 'Status dos Servidores de Recargas',
+      status_subtitle: 'Consulte a disponibilidade operacional, tempo estimado de entrega e latência de cada jogo e plataforma.',
+      status_operational_label: 'de Serviços Operacionais',
+      status_systems_running: 'sistemas operando com entrega automática imediata',
+      status_delivery_time_label: 'Tempo Médio de Entrega',
+      status_super_fast: 'Entrega ultra-rápida',
+      status_last_check_label: 'Última Verificação',
+      status_auto_ping: 'Ping de rede activo',
+    },
+    de: {
+      nav_credits: '💳 Guthaben',
+      nav_cart: 'Warenkorb',
+      nav_wheel: '🎡 Glücksrad',
+      nav_status: 'Serverstatus',
+      nav_track: 'Verfolgen',
+      nav_login: 'Anmelden',
+      nav_logout: 'Abmelden',
+      nav_admin: 'Admin',
+      hero_badge: 'OFFIZIELLER GAMER STORE BOLIVIEN',
+      hero_title: 'Gaming-Aufladungen, Streaming & Digitale Präsenz',
+      hero_sub: 'Einfach bezahlen mit QR Yape Bolivien oder Plattform-Guthaben. Sammeln Sie GamerPoints (GP) bei jedem Kauf.',
+      btn_recharge_now: '⚡ Jetzt aufladen',
+      btn_spin_wheel: '🎡 Glücksrad drehen',
+      cat_all: '🎮 Alle Produkte',
+      cat_games: '🕹️ Spiele',
+      cat_giftcards: '🎁 Geschenkkarten',
+      cat_streaming: '📺 Streaming',
+      cat_services: '🌐 Webdienste',
+      btn_buy: '🛒 Kaufen',
+      btn_quote: '💬 Anfragen',
+      status_badge_live: 'Echtzeit-Serverüberwachung · Bolivien',
+      status_title_main: 'Status der Aufladeserver',
+      status_subtitle: 'Prüfen Sie Verfügbarkeit, geschätzte Lieferzeit und Latenz für alle Spiele und Streaming-Dienste.',
+      status_operational_label: 'der Dienste betriebsbereit',
+      status_systems_running: 'Systeme mit sofortiger automatischer Auslieferung aktiv',
+      status_delivery_time_label: 'Durchschnittliche Lieferzeit',
+      status_super_fast: 'Ultraschnelle Lieferung',
+      status_last_check_label: 'Letzte Überprüfung',
+      status_auto_ping: 'Aktiver Netzwerk-Ping',
+    },
+  };
+
+  window.switchLanguage = function (lang) {
+    const active = VALID_LANGS.includes(lang) ? lang : 'es';
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, active);
+    } catch (e) {}
+
+    document.documentElement.setAttribute('lang', active);
+    const meta = LANG_META[active] || LANG_META.es;
+
+    const flagEl = document.getElementById('current-lang-flag');
+    const codeEl = document.getElementById('current-lang-code');
+    if (flagEl) flagEl.textContent = meta.flag;
+    if (codeEl) codeEl.textContent = meta.code;
+
+    const dict = TRANSLATIONS[active] || TRANSLATIONS.es;
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) {
+        el.textContent = dict[key];
+      }
+    });
+
+    const langDropdown = document.getElementById('lang-dropdown');
+    if (langDropdown) langDropdown.classList.add('hidden');
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     const initialTheme = document.documentElement.getAttribute('data-neon') || 'cyan';
     applyNeonTheme(initialTheme);
+
+    const initialLang = localStorage.getItem(LANG_STORAGE_KEY) || 'es';
+    window.switchLanguage(initialLang);
+
+    // Event listener para abrir y cerrar el dropdown de idiomas
+    const langBtn = document.getElementById('lang-menu-btn');
+    const langDropdown = document.getElementById('lang-dropdown');
+    if (langBtn && langDropdown) {
+      langBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        langDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!langDropdown.contains(e.target) && e.target !== langBtn) {
+          langDropdown.classList.add('hidden');
+        }
+      });
+    }
 
     // Propagar __sid en enlaces internos y formularios para que el iframe nunca pierda la sesión
     const sid = activeSidToken || window.__GR_SID__ || '';
@@ -296,6 +477,13 @@
         : 0;
       const finalPrice = Math.max(0, currentRawPriceBs - applicableDiscount);
       summaryPrice.textContent = `${formatBsClient(finalPrice)} Bs`;
+
+      const binanceUsdDisplay = document.getElementById('binance-equiv-usd-display');
+      if (binanceUsdDisplay) {
+        const rate = Number(window.USD_EXCHANGE_RATE) || 12.11;
+        const usdVal = (finalPrice / rate).toFixed(2);
+        binanceUsdDisplay.textContent = `$${usdVal} USDT ($${usdVal} USD)`;
+      }
     }
 
     if (packageCards.length > 0) {
@@ -335,24 +523,24 @@
     const btnSelectQrPayment = document.getElementById('btn-select-qr-payment');
     const creditsPaymentPanel = document.getElementById('credits-payment-panel');
     const qrPaymentPanel = document.getElementById('qr-payment-panel');
+    const binancePaymentPanel = document.getElementById('binance-payment-panel');
     const dualCheckoutSubmitBtn = document.getElementById('dual-checkout-submit-btn');
 
     function setProductPaymentMethod(method) {
-      const cleanMethod = method === 'qr' ? 'qr' : 'credits';
+      const cleanMethod = method === 'qr' ? 'qr' : method === 'binance' ? 'binance' : 'credits';
       if (formPaymentMethodInput) formPaymentMethodInput.value = cleanMethod;
 
       paymentMethodBtns.forEach((btn) => {
         const isMatch = btn.getAttribute('data-payment-method-btn') === cleanMethod;
-        if (cleanMethod === 'credits') {
-          btn.classList.toggle('border-emerald-400', isMatch);
-          btn.classList.toggle('bg-emerald-500/10', isMatch);
-          btn.classList.toggle('border-cyan-400', false);
-          btn.classList.toggle('bg-cyan-500/10', false);
-        } else {
-          btn.classList.toggle('border-cyan-400', isMatch);
-          btn.classList.toggle('bg-cyan-500/10', isMatch);
-          btn.classList.toggle('border-emerald-400', false);
-          btn.classList.toggle('bg-emerald-500/10', false);
+        btn.classList.remove('border-emerald-400', 'bg-emerald-500/10', 'border-cyan-400', 'bg-cyan-500/10', 'border-amber-400', 'bg-amber-500/10');
+        if (isMatch) {
+          if (cleanMethod === 'credits') {
+            btn.classList.add('border-emerald-400', 'bg-emerald-500/10');
+          } else if (cleanMethod === 'binance') {
+            btn.classList.add('border-amber-400', 'bg-amber-500/10');
+          } else {
+            btn.classList.add('border-cyan-400', 'bg-cyan-500/10');
+          }
         }
         btn.classList.toggle('border-white/10', !isMatch);
         btn.classList.toggle('bg-[#0d0f12]', !isMatch);
@@ -364,10 +552,17 @@
       if (qrPaymentPanel) {
         qrPaymentPanel.classList.toggle('hidden', cleanMethod !== 'qr');
       }
+      if (binancePaymentPanel) {
+        binancePaymentPanel.classList.toggle('hidden', cleanMethod !== 'binance');
+      }
       if (dualCheckoutSubmitBtn) {
         if (cleanMethod === 'qr') {
           dualCheckoutSubmitBtn.textContent =
             '📤 Enviar Comprobante Verificado por IA al Admin (#GR)';
+        } else if (cleanMethod === 'binance') {
+          dualCheckoutSubmitBtn.disabled = false;
+          dualCheckoutSubmitBtn.textContent =
+            '🪙 Enviar Pago Binance Pay al Admin (#GR)';
         } else {
           dualCheckoutSubmitBtn.disabled = false;
           dualCheckoutSubmitBtn.textContent =
@@ -933,5 +1128,358 @@
         })
         .catch(() => {});
     }
+
+    // 10. Conmutador de Moneda Bs / USD
+    window.switchStoreCurrency = function (curr) {
+      const active = curr === 'USD' ? 'USD' : 'BOB';
+      localStorage.setItem('gr_currency', active);
+
+      const bobBtn = document.getElementById('currency-btn-bob');
+      const usdBtn = document.getElementById('currency-btn-usd');
+
+      if (bobBtn && usdBtn) {
+        if (active === 'BOB') {
+          bobBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-emerald-500/25 text-emerald-300 shadow-sm cursor-pointer';
+          usdBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer';
+        } else {
+          usdBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-amber-500/25 text-amber-300 shadow-sm cursor-pointer';
+          bobBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer';
+        }
+      }
+
+      const priceEls = document.querySelectorAll('[data-price-bs]');
+      priceEls.forEach((el) => {
+        const bs = parseFloat(el.getAttribute('data-price-bs')) || 0;
+        const currentRate = Number(window.USD_EXCHANGE_RATE) || 12.11;
+        const usd = usdAttr ? parseFloat(usdAttr) : Number((bs / currentRate).toFixed(2));
+        const prefix = el.getAttribute('data-price-prefix') || '';
+        const suffix = el.getAttribute('data-price-suffix') || '';
+
+        if (active === 'USD') {
+          el.textContent = `${prefix}$${usd.toFixed(usd % 1 === 0 ? 0 : 2)} USD${suffix}`;
+        } else {
+          el.textContent = `${prefix}${formatBsClient(bs)} Bs${suffix}`;
+        }
+      });
+
+      document.dispatchEvent(new CustomEvent('currencychange', { detail: { currency: active } }));
+    };
+
+    // Inicializar moneda guardada
+    const savedCurr = localStorage.getItem('gr_currency') || 'BOB';
+    window.switchStoreCurrency(savedCurr);
+
+    // 11. Selector Interactivo de Plataformas de Streaming
+    const streamTabs = document.querySelectorAll('[data-stream-tab]');
+    const streamCards = document.querySelectorAll('[data-stream-content]');
+    if (streamTabs.length > 0) {
+      streamTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const targetSlug = tab.getAttribute('data-stream-tab');
+          streamTabs.forEach((t) => {
+            t.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-white', 'shadow-lg', 'shadow-amber-500/20');
+            t.classList.add('border-white/10', 'bg-[#12161f]', 'text-gray-300');
+          });
+          tab.classList.remove('border-white/10', 'bg-[#12161f]', 'text-gray-300');
+          tab.classList.add('border-amber-400', 'bg-amber-500/20', 'text-white', 'shadow-lg', 'shadow-amber-500/20');
+
+          streamCards.forEach((c) => {
+            if (c.getAttribute('data-stream-content') === targetSlug) {
+              c.classList.remove('hidden');
+            } else {
+              c.classList.add('hidden');
+            }
+          });
+        });
+      });
+    }
+
+    // 12. Selector Interactivo de Venta de Páginas Web (LE, WN, SC)
+    const webTabs = document.querySelectorAll('[data-web-tab]');
+    const webCards = document.querySelectorAll('[data-web-content]');
+    if (webTabs.length > 0) {
+      webTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const targetId = tab.getAttribute('data-web-tab');
+          webTabs.forEach((t) => {
+            t.classList.remove('border-emerald-400', 'bg-emerald-500/20', 'text-white');
+            t.classList.add('border-white/10', 'bg-[#12161f]', 'text-gray-400');
+          });
+          tab.classList.remove('border-white/10', 'bg-[#12161f]', 'text-gray-400');
+          tab.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-white');
+
+          webCards.forEach((c) => {
+            if (c.getAttribute('data-web-content') === targetId) {
+              c.classList.remove('hidden');
+            } else {
+              c.classList.add('hidden');
+            }
+          });
+        });
+      });
+    }
+
+    // 13. Filtro de Categorías Principales (Todo, Juegos, Streaming, Servicios Web)
+    const categoryFilterBtns = document.querySelectorAll('[data-cat-filter]');
+    if (categoryFilterBtns.length > 0) {
+      categoryFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.getAttribute('data-cat-filter');
+          categoryFilterBtns.forEach((b) => {
+            b.classList.remove('btn-neon', 'bg-cyan-500', 'text-black', 'font-black');
+            b.classList.add('bg-[#141922]', 'text-gray-300', 'border-white/10');
+          });
+          btn.classList.remove('bg-[#141922]', 'text-gray-300', 'border-white/10');
+          btn.classList.add('btn-neon', 'text-black', 'font-black');
+
+          const sections = document.querySelectorAll('[data-section-group]');
+          sections.forEach((sec) => {
+            const secType = sec.getAttribute('data-section-group');
+            if (filter === 'all' || filter === secType) {
+              sec.classList.remove('hidden');
+            } else {
+              sec.classList.add('hidden');
+            }
+          });
+        });
+      });
+    }
+
+    // 14. Actualizador Global del Contador del Carrito en Cabecera (Feature 7)
+    function updateCartCountBadges() {
+      try {
+        const raw = localStorage.getItem('gr_cart');
+        const items = raw ? JSON.parse(raw) : [];
+        const count = Array.isArray(items) ? items.length : 0;
+        document.querySelectorAll('#header-cart-count, #header-cart-count-mobile, .cart-count-badge').forEach((el) => {
+          el.textContent = count;
+        });
+      } catch (e) {}
+    }
+    updateCartCountBadges();
+
+    // 15. Verificador Automático de Nick por ID de Jugador (Feature 1)
+    const btnVerifyNick = document.getElementById('btn-verify-nick');
+    if (btnVerifyNick) {
+      btnVerifyNick.addEventListener('click', async () => {
+        const inputId = document.getElementById('input-player-id');
+        const gameSlug = btnVerifyNick.getAttribute('data-game-slug') || '';
+        const badge = document.getElementById('verified-nick-badge');
+        const nickText = document.getElementById('verified-nick-text');
+        const regionText = document.getElementById('verified-region-text');
+
+        const playerId = inputId ? inputId.value.trim() : '';
+        if (!playerId || playerId.length < 4) {
+          alert('Por favor ingresa un ID de jugador válido (al menos 4 caracteres).');
+          if (inputId) inputId.focus();
+          return;
+        }
+
+        btnVerifyNick.disabled = true;
+        btnVerifyNick.textContent = '⏳ Verificando...';
+
+        try {
+          const res = await fetch(`/api/verify-player-id?gameSlug=${encodeURIComponent(gameSlug)}&playerId=${encodeURIComponent(playerId)}`);
+          const data = await res.json();
+          if (data && data.ok) {
+            if (badge) badge.classList.remove('hidden');
+            if (nickText) nickText.textContent = data.nick;
+            if (regionText) regionText.textContent = `${data.region} · Nivel ${data.level}`;
+            btnVerifyNick.textContent = '✅ Verificado';
+            setTimeout(() => {
+              btnVerifyNick.disabled = false;
+              btnVerifyNick.textContent = '🔍 Verificar Nick';
+            }, 3000);
+          } else {
+            alert(data.error || 'No se pudo verificar el ID en este momento.');
+            btnVerifyNick.disabled = false;
+            btnVerifyNick.textContent = '🔍 Verificar Nick';
+          }
+        } catch (err) {
+          alert('Error de conexión al verificar ID.');
+          btnVerifyNick.disabled = false;
+          btnVerifyNick.textContent = '🔍 Verificar Nick';
+        }
+      });
+    }
+
+    // 16. Botón "Agregar al Carrito" en Vista de Detalle (Feature 7)
+    const btnAddToCartDetail = document.getElementById('btn-add-to-cart-detail');
+    if (btnAddToCartDetail) {
+      btnAddToCartDetail.addEventListener('click', () => {
+        const selectedCard = document.querySelector('[data-package-card].selected') || document.querySelector('[data-package-card]');
+        if (!selectedCard) {
+          alert('Selecciona un paquete primero.');
+          return;
+        }
+
+        const pkgId = selectedCard.getAttribute('data-pkg-id');
+        const pkgName = selectedCard.getAttribute('data-pkg-name');
+        const pkgPrice = parseFloat(selectedCard.getAttribute('data-pkg-raw-price') || '0');
+        const pkgGp = parseInt(selectedCard.getAttribute('data-pkg-gp') || '0', 10);
+
+        const form = document.getElementById('dual-checkout-form');
+        const gameSlugInput = form ? form.querySelector('input[name="gameSlug"]') : null;
+        const gameSlug = gameSlugInput ? gameSlugInput.value : '';
+
+        const gameTitleElem = document.querySelector('h1');
+        const gameName = gameTitleElem ? gameTitleElem.textContent.trim().split('\n')[0] : gameSlug;
+
+        const inputPlayerId = document.getElementById('input-player-id');
+        const playerId = inputPlayerId ? inputPlayerId.value.trim() : 'ID no especificado';
+
+        const verifiedNickElem = document.getElementById('verified-nick-text');
+        const playerNick = verifiedNickElem && !verifiedNickElem.parentElement.parentElement.classList.contains('hidden')
+          ? verifiedNickElem.textContent
+          : '';
+
+        const item = {
+          id: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          gameSlug,
+          gameName,
+          packageId: pkgId,
+          packageName: pkgName,
+          priceBs: pkgPrice,
+          gamerPoints: pkgGp,
+          playerId,
+          playerNick,
+          addedAt: Date.now(),
+        };
+
+        try {
+          const raw = localStorage.getItem('gr_cart');
+          const cart = raw ? JSON.parse(raw) : [];
+          cart.push(item);
+          localStorage.setItem('gr_cart', JSON.stringify(cart));
+          updateCartCountBadges();
+
+          btnAddToCartDetail.textContent = '✅ ¡Agregado al Carrito!';
+          btnAddToCartDetail.classList.add('bg-emerald-500/30', 'text-emerald-300');
+          setTimeout(() => {
+            btnAddToCartDetail.textContent = '🛒 Agregar al Carrito';
+            btnAddToCartDetail.classList.remove('bg-emerald-500/30', 'text-emerald-300');
+          }, 2000);
+        } catch (e) {
+          alert('Error al guardar en el carrito.');
+        }
+      });
+    }
+
+    // 17. Calculadora Gamer Interactiva de Portada (Feature 10)
+    const calcInput = document.getElementById('calc-budget-input');
+    const calcRange = document.getElementById('calc-budget-range');
+    const calcBaseGp = document.getElementById('calc-base-gp');
+    const calcGoldGp = document.getElementById('calc-gold-gp');
+    const calcDiamondGp = document.getElementById('calc-diamond-gp');
+    const calcDiscountEquiv = document.getElementById('calc-discount-equiv');
+
+    function updateCalculatorValues(budget) {
+      const val = Math.max(0, parseFloat(budget) || 0);
+      const basePoints = Math.floor((val / 4) * 10);
+      const goldPoints = Math.floor(basePoints * 1.5);
+      const diamondPoints = basePoints * 2;
+      const discountBs = (basePoints / 10000).toFixed(2);
+
+      if (calcBaseGp) calcBaseGp.textContent = `+${basePoints.toLocaleString('es-BO')} GP`;
+      if (calcGoldGp) calcGoldGp.textContent = `+${goldPoints.toLocaleString('es-BO')} GP`;
+      if (calcDiamondGp) calcDiamondGp.textContent = `+${diamondPoints.toLocaleString('es-BO')} GP`;
+      if (calcDiscountEquiv) calcDiscountEquiv.textContent = `+${discountBs.replace('.', ',')} Bs`;
+    }
+
+    if (calcInput && calcRange) {
+      calcInput.addEventListener('input', () => {
+        const val = calcInput.value;
+        calcRange.value = Math.min(1000, parseFloat(val) || 0);
+        updateCalculatorValues(val);
+      });
+
+      calcRange.addEventListener('input', () => {
+        const val = calcRange.value;
+        calcInput.value = val;
+        updateCalculatorValues(val);
+      });
+
+      document.querySelectorAll('[data-calc-set]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-calc-set');
+          calcInput.value = val;
+          calcRange.value = Math.min(1000, parseFloat(val) || 0);
+          updateCalculatorValues(val);
+        });
+      });
+
+      updateCalculatorValues(calcInput.value);
+    }
+
+    // 18. Feature 5: Comprobante Express con pegado directo desde portapapeles (Ctrl + V)
+    window.addEventListener('paste', async (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      let imageFile = null;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.startsWith('image/')) {
+          imageFile = items[i].getAsFile();
+          break;
+        }
+      }
+      if (!imageFile) return;
+
+      const activeFileInput =
+        document.querySelector('#product-receipt-file-input:not([disabled])') ||
+        document.querySelector('#binance-receipt-file-input:not([disabled])') ||
+        document.querySelector('#cart-receipt-file-input:not([disabled])') ||
+        document.querySelector('#credit-receipt-file-input:not([disabled])') ||
+        document.querySelector('[data-ai-receipt-file]');
+
+      if (activeFileInput) {
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(imageFile);
+          activeFileInput.files = dt.files;
+          activeFileInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+          const uploaderBox = document.getElementById('product-receipt-uploader-box');
+          if (uploaderBox) uploaderBox.classList.remove('hidden');
+
+          const cartPreview = document.getElementById('cart-receipt-preview');
+          if (cartPreview) {
+            cartPreview.classList.remove('hidden');
+            cartPreview.textContent = '✓ Comprobante pegado desde portapapeles (Ctrl + V)';
+          }
+        } catch (err) {
+          console.error('[CLIPBOARD PASTE ERROR]:', err);
+        }
+      }
+    });
+
+    // 19. Evento Doble GP: Contador regresivo en vivo en portada
+    const doubleGpCountdownEl = document.getElementById('live-double-gp-countdown');
+    if (doubleGpCountdownEl) {
+      const expiresAtIso = doubleGpCountdownEl.getAttribute('data-expires-at');
+      if (expiresAtIso) {
+        const targetMs = new Date(expiresAtIso).getTime();
+        function updateDoubleGpCountdown() {
+          const nowMs = Date.now();
+          const diffMs = Math.max(0, targetMs - nowMs);
+          if (diffMs <= 0) {
+            doubleGpCountdownEl.textContent = '00:00 (Finalizado)';
+            return;
+          }
+          const totalSec = Math.floor(diffMs / 1000);
+          const hours = Math.floor(totalSec / 3600);
+          const minutes = Math.floor((totalSec % 3600) / 60);
+          const seconds = totalSec % 60;
+          const pad = (n) => String(n).padStart(2, '0');
+          if (hours > 0) {
+            doubleGpCountdownEl.textContent = `${hours}h ${pad(minutes)}m ${pad(seconds)}s`;
+          } else {
+            doubleGpCountdownEl.textContent = `${pad(minutes)}m ${pad(seconds)}s`;
+          }
+        }
+        updateDoubleGpCountdown();
+        setInterval(updateDoubleGpCountdown, 1000);
+      }
+    }
   });
 })();
+

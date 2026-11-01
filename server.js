@@ -15,7 +15,7 @@ const path = require('path');
 
 const { startAutoBackup, readDB } = require('./models/db');
 const { syncOnStartup, setupGracefulShutdown } = require('./models/cloudPersistence');
-const { formatBs, VIP_GOAL_GP, getVipTier, VIP_TIERS } = require('./models/economy');
+const { formatBs, VIP_GOAL_GP, getVipTier, VIP_TIERS, getUserSubscriptionStatus, MEMBERSHIP_TIERS } = require('./models/economy');
 const authRoutes = require('./routes/authRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -159,6 +159,8 @@ app.use(async (req, res, next) => {
   try {
     const activeUser = req.session && req.session.user ? req.session.user : null;
     res.locals.user = activeUser;
+    res.locals.userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
+    res.locals.MEMBERSHIP_TIERS = MEMBERSHIP_TIERS;
     res.locals.sessionToken = activeUser && req.sessionID ? signSessionId(req.sessionID) : '';
     res.locals.formatBs = formatBs;
     res.locals.VIP_GOAL_GP = VIP_GOAL_GP;
@@ -169,7 +171,10 @@ app.use(async (req, res, next) => {
     return next();
   } catch (err) {
     console.error('[GLOBAL LOCALS MIDDLEWARE ERROR]:', err);
-    res.locals.user = req.session && req.session.user ? req.session.user : null;
+    const activeUser = req.session && req.session.user ? req.session.user : null;
+    res.locals.user = activeUser;
+    res.locals.userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
+    res.locals.MEMBERSHIP_TIERS = MEMBERSHIP_TIERS;
     res.locals.sessionToken = '';
     res.locals.formatBs = formatBs;
     res.locals.VIP_GOAL_GP = VIP_GOAL_GP;

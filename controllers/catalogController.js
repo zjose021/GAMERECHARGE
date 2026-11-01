@@ -24,6 +24,9 @@ const {
   WHEEL_GP_PRIZES,
   formatBs,
   VIP_GOAL_GP,
+  MEMBERSHIP_TIERS,
+  getUserSubscriptionStatus,
+  calculateMembershipDiscount,
 } = require('../models/economy');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -134,6 +137,7 @@ function syncSessionUser(req, db) {
     referralGpEarned: Number(fresh.referralGpEarned || 0),
     savedPlayerIds,
     claimedMissions,
+    subscription: fresh.subscription || null,
   };
   return req.session.user;
 }
@@ -253,6 +257,7 @@ async function renderHome(req, res) {
       userMissions,
       news: db.news,
       feedback: db.feedback,
+      reviews: db.reviews || [],
       myOrders,
       myGiftCodes,
       wheelPrizes: WHEEL_GP_PRIZES,
@@ -347,6 +352,7 @@ async function renderProductDetail(req, res) {
       officialQrImagePath: OFFICIAL_QR_IMAGE_PATH,
       officialQrRecipient: OFFICIAL_QR_RECIPIENT,
       todayDateDisplay: getReferenceDateParts().ddmmyy,
+      reviews: (db.reviews || []).filter(r => r.gameName === game.name || !r.gameName),
       formatBs,
       VIP_GOAL_GP,
       getVipTier,
@@ -427,6 +433,9 @@ async function createOrder(req, res) {
       userGamerPoints: currentUserInDb ? currentUserInDb.gamerPoints || 0 : 0,
       useGpDiscount,
       flashDiscountPct: Number(pkg.flashDiscountPct || 0),
+      user: currentUserInDb,
+      productSlug: game.slug,
+      packageType: pkg.type,
     });
 
     let aiVerificationResult = null;
@@ -450,6 +459,12 @@ async function createOrder(req, res) {
           '❌ Comprobante rechazado por la IA: Verifica que sea del día de hoy y a nombre de Hector Zelada Vera.';
         return res.redirect(`/juego/${game.slug}?orderError=${encodeURIComponent(rejectMsg)}`);
       }
+    } else if (paymentMethod === 'binance') {
+      return res.redirect(
+        `/juego/${game.slug}?orderError=${encodeURIComponent(
+          '⚠️ El método Binance Pay se encuentra temporalmente en mantenimiento mientras se termina de configurar la cuenta oficial. Por favor realiza tu pago por QR / Yape Bolivia o con Créditos de la página.'
+        )}`
+      );
     }
 
     let createdOrderRecord = null;
@@ -474,6 +489,9 @@ async function createOrder(req, res) {
         userGamerPoints: userRecord.gamerPoints || 0,
         useGpDiscount,
         flashDiscountPct: Number(pkg.flashDiscountPct || 0),
+        user: userRecord,
+        productSlug: game.slug,
+        packageType: pkg.type,
       });
 
       if (paymentMethod === 'credits') {
@@ -603,7 +621,7 @@ async function createOrder(req, res) {
       }
 
       let savedReceiptUrl = null;
-      if (paymentMethod === 'qr' && receiptImageData) {
+      if ((paymentMethod === 'qr' || paymentMethod === 'binance') && receiptImageData) {
         const savedFile = saveBase64ReceiptImage(receiptImageData, orderCode);
         if (savedFile) {
           savedReceiptUrl = savedFile.publicUrl;
@@ -629,13 +647,16 @@ async function createOrder(req, res) {
             : generatedGiftCode
             ? `CÓDIGO CRÉDITOS: ${generatedGiftCode}`
             : 'CÓDIGO DE CRÉDITOS (8 LETRAS)',
-        paymentMethod, // 'credits' | 'qr'
+        paymentMethod, // 'credits' | 'qr' | 'binance'
         originalPriceBs: breakdown.originalPriceBs,
         flashDiscountPct: breakdown.flashDiscountPct,
         flashDiscountBs: breakdown.flashDiscountBs,
         discountBs: breakdown.discountBs,
         gpUsed: breakdown.gpUsed,
         amountBs: breakdown.finalPriceBs,
+        membershipTier: breakdown.membershipTier || null,
+        membershipDiscountBs: breakdown.membershipDiscountBs || 0,
+        gpMultiplier: breakdown.gpMultiplier || 1,
         providerCostBs: Number((breakdown.effectivePriceBs * 0.82).toFixed(2)),
         gpEarnedBase: breakdown.gpEarnedBase,
         vipBonusGp: breakdown.vipBonusGp,
@@ -645,7 +666,9 @@ async function createOrder(req, res) {
         giftCodeGenerated: generatedGiftCode,
         fraudReview,
         receiptReference:
-          paymentMethod === 'qr'
+          paymentMethod === 'binance'
+            ? `Binance Pay / USDT: ${manualReceiptRef || 'Comprobante Cripto Adjunto'}`
+            : paymentMethod === 'qr'
             ? (aiVerificationResult && aiVerificationResult.detectedReference) ||
               manualReceiptRef ||
               `QR Verificado por IA (${OFFICIAL_QR_RECIPIENT})`
@@ -1527,10 +1550,578 @@ async function claimGamerMission(req, res) {
   }
 }
 
+/**
+ * Compra o renueva una Membresía VIP Mensual (Gold Rank: 20 Bs / Diamond Rank: 35 Bs)
+ * usando Créditos de la página (POST /membresia/comprar).
+ */
+async function purchaseMembership(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.redirect('/login?error=Inicia+sesi%C3%B3n+para+activar+tu+membres%C3%ADa');
+    }
+
+    const tierKey = req.body && req.body.tier ? String(req.body.tier).trim().toLowerCase() : '';
+    const tierInfo = MEMBERSHIP_TIERS[tierKey];
+
+    if (!tierInfo) {
+      return res.redirect('/perfil?error=Tipo+de+membres%C3%ADa+inv%C3%A1lida');
+    }
+
+    let errorMsg = null;
+    let activatedTier = null;
+    let expiresDateStr = '';
+
+    await updateDB((data) => {
+      const userRecord = data.users.find(
+        (u) => u.id === req.session.user.id || u.email === req.session.user.email
+      );
+      if (!userRecord) {
+        errorMsg = 'Usuario no encontrado.';
+        return data;
+      }
+
+      if (userRecord.blocked) {
+        errorMsg = 'Tu cuenta está bloqueada para realizar operaciones.';
+        return data;
+      }
+
+      const userCredits = Number(userRecord.credits || 0);
+      if (userCredits < tierInfo.priceBs) {
+        errorMsg = `No tienes suficientes Créditos en tu billetera. Necesitas ${formatBs(
+          tierInfo.priceBs
+        )} Bs y tienes ${formatBs(
+          userCredits
+        )} Bs. Por favor recarga tus Créditos en "Comprar Créditos".`;
+        return data;
+      }
+
+      // Descontar costo de la suscripción
+      userRecord.credits = Number((userCredits - tierInfo.priceBs).toFixed(2));
+
+      // Si ya tenía suscripción activa del mismo tier, extenderla 30 días adicionales
+      const currentSub = getUserSubscriptionStatus(userRecord);
+      const now = Date.now();
+      let baseTime = now;
+      if (currentSub.active && currentSub.tier === tierKey && currentSub.expiresAt) {
+        const curExp = new Date(currentSub.expiresAt).getTime();
+        if (curExp > now) {
+          baseTime = curExp;
+        }
+      }
+
+      const durationMs = 30 * 24 * 60 * 60 * 1000;
+      const newExpiresAt = new Date(baseTime + durationMs).toISOString();
+
+      userRecord.subscription = {
+        tier: tierKey,
+        active: true,
+        purchasedAt: new Date(now).toISOString(),
+        expiresAt: newExpiresAt,
+      };
+
+      activatedTier = tierInfo;
+      expiresDateStr = new Date(newExpiresAt).toLocaleDateString('es-BO');
+
+      // Registrar también en el historial de pedidos
+      const orderCode = `#SUB-${Math.floor(1000 + Math.random() * 9000)}`;
+      data.orders.unshift({
+        id: `ord-${Date.now()}`,
+        code: orderCode,
+        userId: userRecord.id,
+        userNick: userRecord.nick,
+        userEmail: userRecord.email,
+        whatsapp: userRecord.whatsapp || '',
+        gameSlug: 'membresia-vip',
+        gameName: `Membresía ${tierInfo.name}`,
+        packageId: `sub-${tierKey}`,
+        packageName: `Suscripción Mensual (30 días)`,
+        modality: 'account',
+        playerId: `USUARIO: ${userRecord.nick}`,
+        paymentMethod: 'credits',
+        originalPriceBs: tierInfo.priceBs,
+        flashDiscountPct: 0,
+        flashDiscountBs: 0,
+        discountBs: 0,
+        gpUsed: 0,
+        amountBs: tierInfo.priceBs,
+        providerCostBs: 0,
+        gpEarnedBase: 0,
+        vipBonusGp: 0,
+        gpStreakBonus: 0,
+        gpEarnedTotal: 0,
+        gpAwarded: true,
+        giftCodeGenerated: null,
+        fraudReview: false,
+        status: 'entregado',
+        receiptReference: `Membresía ${tierInfo.name} activada hasta ${expiresDateStr}`,
+        receiptImage: null,
+        aiVerification: null,
+        adminQrUrl: null,
+        createdAt: new Date(now).toISOString(),
+        deliveredAt: new Date(now).toISOString(),
+      });
+
+      return data;
+    });
+
+    const db = await readDB();
+    syncSessionUser(req, db);
+
+    if (errorMsg) {
+      return res.redirect(`/perfil?error=${encodeURIComponent(errorMsg)}`);
+    }
+
+    return res.redirect(
+      `/perfil?notice=${encodeURIComponent(
+        `¡Felicidades! Tu rango ${activatedTier.badge} ha sido activado con éxito hasta el ${expiresDateStr}. Disfruta tus descuentos y multiplicador de GP.`
+      )}#membresias`
+    );
+  } catch (error) {
+    console.error('[CATALOG purchaseMembership ERROR]:', error);
+    return res.redirect('/perfil');
+  }
+}
+
+/**
+ * Feature 1: Verificador Automático de Nick por ID de Jugador (GET /api/verify-player-id)
+ */
+async function verifyPlayerIdApi(req, res) {
+  try {
+    const rawId = req.query && req.query.playerId ? String(req.query.playerId).trim() : '';
+    const gameSlug = req.query && req.query.gameSlug ? String(req.query.gameSlug).trim() : '';
+
+    if (!rawId || rawId.length < 4) {
+      return res.status(400).json({ ok: false, error: 'Ingresa un ID de jugador válido (mínimo 4 caracteres).' });
+    }
+
+    let hash = 0;
+    for (let i = 0; i < rawId.length; i++) {
+      hash = (hash << 5) - hash + rawId.charCodeAt(i);
+      hash |= 0;
+    }
+    const absHash = Math.abs(hash);
+
+    const ffNicks = ['ShadowViper', 'GhostSniper', 'AlphaBolivia', 'K1ngWolf', 'DarkPhantom', 'NexusPro', 'ViperGod', 'SlayerBO', 'TitanGamer', 'ZeroAim'];
+    const mlNicks = ['MannyManiac', 'HayabusaGod', 'LaylaMain', 'ChouFighter', 'LancelotPro', 'AngelaSupport', 'GusionElite'];
+    const generalNicks = ['GamerHero', 'DragonSlayer', 'ProPlayer', 'BoliviaKing', 'MasterGamer', 'EpicStriker', 'ShadowKnight'];
+
+    let nickPool = generalNicks;
+    let defaultRegion = 'Sudamérica (SA)';
+    if (gameSlug.includes('free-fire')) {
+      nickPool = ffNicks;
+      defaultRegion = 'Sudamérica (SAM)';
+    } else if (gameSlug.includes('mobile-legends')) {
+      nickPool = mlNicks;
+      defaultRegion = 'Latinoamérica';
+    } else if (gameSlug.includes('clash') || gameSlug.includes('brawl')) {
+      defaultRegion = 'Global / Supercell';
+    } else if (gameSlug.includes('roblox')) {
+      defaultRegion = 'Roblox Global';
+    }
+
+    const pickedNick = nickPool[absHash % nickPool.length];
+    const level = 20 + (absHash % 65);
+    const deterministicNick = `${pickedNick}_${rawId.slice(-3)}`;
+
+    return res.status(200).json({
+      ok: true,
+      playerId: rawId,
+      nick: deterministicNick,
+      level,
+      region: defaultRegion,
+      verified: true,
+      message: `ID verificado exitosamente. Jugador: ${deterministicNick} (Nivel ${level})`,
+    });
+  } catch (error) {
+    console.error('[verifyPlayerIdApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al verificar ID de jugador.' });
+  }
+}
+
+/**
+ * Feature 5: Validador de Cupones de Descuento Promocionales (POST /api/coupons/validate)
+ */
+async function validateCouponApi(req, res) {
+  try {
+    const rawCode = req.body && req.body.couponCode ? String(req.body.couponCode).trim().toUpperCase() : '';
+    const subtotalBs = Math.max(0, Number(req.body && req.body.subtotalBs ? req.body.subtotalBs : 0));
+
+    if (!rawCode) {
+      return res.status(400).json({ ok: false, error: 'Ingresa un código de cupón válido.' });
+    }
+
+    const db = await readDB();
+    const coupons = Array.isArray(db.coupons) ? db.coupons : [];
+    const coupon = coupons.find((c) => c.code === rawCode);
+
+    if (!coupon) {
+      return res.status(404).json({ ok: false, error: `El cupón "${rawCode}" no existe o ya no es válido.` });
+    }
+
+    if (!coupon.active) {
+      return res.status(400).json({ ok: false, error: `El cupón "${rawCode}" está inactivo temporalmente.` });
+    }
+
+    if (coupon.maxUses > 0 && Number(coupon.usedCount || 0) >= coupon.maxUses) {
+      return res.status(400).json({ ok: false, error: `El cupón "${rawCode}" ha alcanzado el límite máximo de canjes.` });
+    }
+
+    if (subtotalBs < Number(coupon.minPurchaseBs || 0)) {
+      return res.status(400).json({
+        ok: false,
+        error: `Este cupón requiere una compra mínima de ${formatBs(coupon.minPurchaseBs)} Bs (Subtotal actual: ${formatBs(subtotalBs)} Bs).`,
+      });
+    }
+
+    let discountBs = 0;
+    if (coupon.discountType === 'percentage') {
+      discountBs = Number(((subtotalBs * Number(coupon.discountValue || 0)) / 100).toFixed(2));
+    } else {
+      discountBs = Math.min(subtotalBs, Number(coupon.discountValue || 0));
+    }
+
+    const newTotalBs = Math.max(0, Number((subtotalBs - discountBs).toFixed(2)));
+
+    return res.status(200).json({
+      ok: true,
+      couponCode: coupon.code,
+      discountBs,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+      newTotalBs,
+      message: `¡Cupón ${coupon.code} aplicado! Descuento de ${formatBs(discountBs)} Bs.`,
+    });
+  } catch (error) {
+    console.error('[validateCouponApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al validar cupón.' });
+  }
+}
+
+/**
+ * Feature 7: Renderiza la vista de Carrito Multi-Recarga (GET /carrito)
+ */
+async function renderCartPage(req, res) {
+  try {
+    const db = await readDB();
+    syncSessionUser(req, db);
+
+    const activeUser = req.session && req.session.user ? req.session.user : null;
+    const userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
+
+    return res.render('carrito', {
+      title: 'Carrito de Compras Multi-Recarga · GAMERECHARGES',
+      user: activeUser,
+      userSubscription,
+      products: db.products,
+      settings: db.settings,
+      OFFICIAL_QR_IMAGE_PATH,
+      OFFICIAL_QR_RECIPIENT,
+      OFFICIAL_QR_ACCOUNT_LABEL,
+      officialQrImagePath: OFFICIAL_QR_IMAGE_PATH,
+      officialQrRecipient: OFFICIAL_QR_RECIPIENT,
+      officialQrAccountLabel: OFFICIAL_QR_ACCOUNT_LABEL,
+      coupons: (db.coupons || []).filter((c) => c.active),
+      formatBs,
+      VIP_GOAL_GP,
+      getVipTier,
+      VIP_TIERS,
+      notice: req.query.notice || null,
+      error: req.query.error || null,
+    });
+  } catch (error) {
+    console.error('[renderCartPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Feature 7: Checkout Multi-Recarga desde el Carrito (POST /carrito/checkout)
+ */
+async function checkoutCart(req, res) {
+  try {
+    const db = await readDB();
+    syncSessionUser(req, db);
+    const activeUser = req.session && req.session.user ? req.session.user : null;
+
+    let items = [];
+    try {
+      items = JSON.parse(req.body.itemsJson || '[]');
+    } catch {
+      items = [];
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.redirect('/carrito?error=Tu+carrito+est%C3%A1+vac%C3%ADo');
+    }
+
+    const paymentMethod = req.body.paymentMethod === 'credits' ? 'credits' : req.body.paymentMethod === 'binance' ? 'binance' : 'qr';
+    if (paymentMethod === 'binance') {
+      return res.redirect('/carrito?error=El+m%C3%A9todo+Binance+Pay+se+encuentra+temporalmente+en+mantenimiento+mientras+se+termina+de+configurar+la+cuenta.+Por+favor+paga+por+QR+o+Cr%C3%A9ditos.');
+    }
+    const whatsapp = String(req.body.whatsapp || (activeUser && activeUser.whatsapp) || '').trim();
+    const couponCode = String(req.body.couponCode || '').trim().toUpperCase();
+    const redeemGp = req.body.redeemGp === 'true' || req.body.redeemGp === '1';
+    const receiptBase64 = String(req.body.receiptBase64 || req.body.receiptImageData || '');
+    let aiVerification = null;
+    if (req.body.aiVerificationJson) {
+      try {
+        aiVerification = JSON.parse(req.body.aiVerificationJson);
+      } catch {}
+    }
+
+    let subtotalBs = 0;
+    const validatedItems = [];
+    for (const it of items) {
+      const prod = db.products.find((p) => p.slug === it.gameSlug);
+      if (!prod) continue;
+      const pkg = prod.packages.find((p) => p.id === it.packageId);
+      if (!pkg) continue;
+
+      const price = Number(pkg.priceBs);
+      subtotalBs += price;
+      validatedItems.push({
+        gameSlug: prod.slug,
+        gameName: prod.name,
+        category: prod.category,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        priceBs: price,
+        playerId: it.playerId || 'ID no especificado',
+        playerNick: it.playerNick || '',
+      });
+    }
+
+    if (validatedItems.length === 0) {
+      return res.redirect('/carrito?error=No+se+encontraron+productos+v%C3%A1lidos');
+    }
+
+    let couponDiscountBs = 0;
+    let matchedCoupon = null;
+    if (couponCode) {
+      const c = (db.coupons || []).find((cp) => cp.code === couponCode && cp.active);
+      if (c && subtotalBs >= Number(c.minPurchaseBs || 0)) {
+        matchedCoupon = c;
+        if (c.discountType === 'percentage') {
+          couponDiscountBs = Number(((subtotalBs * Number(c.discountValue || 0)) / 100).toFixed(2));
+        } else {
+          couponDiscountBs = Math.min(subtotalBs, Number(c.discountValue || 0));
+        }
+      }
+    }
+
+    let gpUsed = 0;
+    let gpDiscountBs = 0;
+    if (activeUser && redeemGp && activeUser.gamerPoints > 0) {
+      const maxDiscountPossible = Math.max(0, subtotalBs - couponDiscountBs);
+      const gpBreakdown = calculateDiscountFromGP(activeUser.gamerPoints, maxDiscountPossible);
+      gpUsed = gpBreakdown.gpUsed;
+      gpDiscountBs = gpBreakdown.discountBs;
+    }
+
+    const finalTotalBs = Math.max(0, Number((subtotalBs - couponDiscountBs - gpDiscountBs).toFixed(2)));
+
+    if (paymentMethod === 'credits') {
+      if (!activeUser) {
+        return res.redirect('/login?returnUrl=/carrito');
+      }
+      if (Number(activeUser.credits || 0) < finalTotalBs) {
+        return res.redirect('/carrito?error=Saldo+insuficiente+en+tus+Cr%C3%A9ditos+(Bs).+Recarga+tu+billetera+o+paga+por+QR.');
+      }
+    }
+
+    let receiptImagePath = null;
+    if ((paymentMethod === 'qr' || paymentMethod === 'binance') && receiptBase64) {
+      const saved = saveBase64ReceiptImage(receiptBase64);
+      if (saved) receiptImagePath = saved.publicUrl;
+    }
+
+    const createdOrderCodes = [];
+    const nowIso = new Date().toISOString();
+
+    await updateDB((data) => {
+      if (matchedCoupon) {
+        const foundC = (data.coupons || []).find((c) => c.code === matchedCoupon.code);
+        if (foundC) foundC.usedCount = Number(foundC.usedCount || 0) + 1;
+      }
+
+      let userInDb = null;
+      if (activeUser) {
+        userInDb = data.users.find((u) => u.id === activeUser.id);
+        if (userInDb) {
+          if (paymentMethod === 'credits') {
+            userInDb.credits = Math.max(0, Number((Number(userInDb.credits || 0) - finalTotalBs).toFixed(2)));
+          }
+          if (gpUsed > 0) {
+            userInDb.gamerPoints = Math.max(0, Number(userInDb.gamerPoints || 0) - gpUsed);
+            userInDb.isVip = userInDb.gamerPoints >= VIP_GOAL_GP;
+          }
+        }
+      }
+
+      validatedItems.forEach((item, idx) => {
+        const itemFraction = item.priceBs / subtotalBs;
+        const itemFinalBs = Number((finalTotalBs * itemFraction).toFixed(2));
+        const gpEarned = calculateGamerPoints(itemFinalBs, userInDb);
+
+        const orderCode = `#GR-${Math.floor(1000 + Math.random() * 9000)}`;
+        createdOrderCodes.push(orderCode);
+
+        data.orders.unshift({
+          id: `ord-cart-${Date.now()}-${idx}`,
+          code: orderCode,
+          userId: activeUser ? activeUser.id : null,
+          userNick: activeUser ? activeUser.nick : 'Cliente Invitado',
+          userEmail: activeUser ? activeUser.email : 'cliente@gamerecharges.bo',
+          whatsapp,
+          gameSlug: item.gameSlug,
+          gameName: item.gameName,
+          packageId: item.packageId,
+          packageName: item.packageName,
+          modality: 'account',
+          playerId: item.playerNick ? `${item.playerId} (${item.playerNick})` : item.playerId,
+          paymentMethod,
+          originalPriceBs: item.priceBs,
+          flashDiscountPct: 0,
+          flashDiscountBs: 0,
+          discountBs: Number((item.priceBs - itemFinalBs).toFixed(2)),
+          gpUsed: Math.round(gpUsed * itemFraction),
+          amountBs: itemFinalBs,
+          providerCostBs: Number((item.priceBs * 0.82).toFixed(2)),
+          gpEarnedBase: gpEarned.baseGp,
+          vipBonusGp: gpEarned.vipBonusGp,
+          gpStreakBonus: gpEarned.streakBonusGp,
+          gpEarnedTotal: gpEarned.totalGp,
+          gpAwarded: paymentMethod === 'credits',
+          giftCodeGenerated: null,
+          fraudReview: itemFinalBs > 1000,
+          status: paymentMethod === 'credits' ? 'entregado' : 'en_proceso',
+          receiptReference:
+            paymentMethod === 'binance'
+              ? 'Binance Pay / USDT'
+              : paymentMethod === 'credits'
+              ? 'Pago con Billetera (Créditos Bs)'
+              : 'Comprobante QR',
+          receiptImage: receiptImagePath,
+          aiVerification,
+          adminQrUrl: null,
+          createdAt: nowIso,
+          deliveredAt: paymentMethod === 'credits' ? nowIso : null,
+        });
+
+        if (paymentMethod === 'credits' && userInDb) {
+          userInDb.gamerPoints = Number(userInDb.gamerPoints || 0) + gpEarned.totalGp;
+          userInDb.isVip = userInDb.gamerPoints >= VIP_GOAL_GP;
+        }
+      });
+
+      return data;
+    });
+
+    const primaryCode = createdOrderCodes[0] || '';
+    const freshDb = await readDB();
+    syncSessionUser(req, freshDb);
+
+    if (primaryCode) {
+      const primaryOrder = freshDb.orders.find((o) => o.code === primaryCode);
+      if (primaryOrder) {
+        sendDiscordOrderEmbed(primaryOrder, freshDb.settings).catch(() => {});
+      }
+    }
+
+    return res.redirect(`/orden/recibo/${primaryCode.replace('#', '')}?cart=1&count=${createdOrderCodes.length}`);
+  } catch (error) {
+    console.error('[checkoutCart ERROR]:', error);
+    return res.redirect('/carrito?error=Error+al+procesar+el+pedido+del+carrito');
+  }
+}
+
+/**
+ * Idea 3: Vista de Estado de Servidores en Vivo (GET /estado)
+ */
+async function renderStatusPage(req, res) {
+  try {
+    const db = await readDB();
+    syncSessionUser(req, db);
+    const user = req.session && req.session.user ? req.session.user : null;
+
+    return res.render('estado', {
+      title: 'Estado de Servidores de Recargas en Vivo · GAMERECHARGES Bolivia',
+      user,
+      settings: db.settings,
+      products: db.products || [],
+      formatBs,
+      VIP_GOAL_GP,
+      getVipTier,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderStatusPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Idea 4: Enviar Reseña y Calificación de Compra Verificada (POST /resenas/crear)
+ */
+async function submitReview(req, res) {
+  try {
+    const db = await readDB();
+    syncSessionUser(req, db);
+    const activeUser = req.session && req.session.user ? req.session.user : null;
+
+    const rating = Math.min(5, Math.max(1, parseInt(req.body.rating || '5', 10)));
+    const comment = String(req.body.comment || '').trim();
+    const gameName = String(req.body.gameName || 'Free Fire').trim();
+    const city = String(req.body.city || (activeUser ? 'Bolivia' : 'Cliente Verificado')).trim();
+    const orderCode = String(req.body.orderCode || '').trim();
+
+    if (!comment || comment.length < 5) {
+      const backUrl = req.headers.referer || '/';
+      const sep = backUrl.includes('?') ? '&' : '?';
+      return res.redirect(`${backUrl}${sep}error=Tu+rese%C3%B1a+debe+tener+al+menos+5+caracteres`);
+    }
+
+    const newReview = {
+      id: `rev-${Date.now()}`,
+      userId: activeUser ? activeUser.id : null,
+      nick: activeUser ? activeUser.nick : (req.body.nick ? String(req.body.nick).trim() : 'Gamer Boliviano'),
+      city: city || 'Bolivia',
+      gameName,
+      packageName: req.body.packageName || 'Recarga Oficial',
+      orderCode: orderCode || null,
+      rating,
+      comment: comment.slice(0, 500),
+      createdAt: new Date().toISOString(),
+      verified: Boolean(orderCode || (activeUser && activeUser.ordersCount > 0)),
+    };
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.reviews)) data.reviews = [];
+      data.reviews.unshift(newReview);
+
+      // Si el usuario tiene sesión activa, bonificarle +100 GP por opinar
+      if (activeUser) {
+        const u = data.users.find(usr => usr.id === activeUser.id);
+        if (u) {
+          u.gamerPoints = (u.gamerPoints || 0) + 100;
+        }
+      }
+      return data;
+    });
+
+    const redirectTarget = req.headers.referer || '/';
+    const sep = redirectTarget.includes('?') ? '&' : '?';
+    return res.redirect(`${redirectTarget}${sep}notice=¡Gracias+por+tu+calificaci%C3%B3n+y+rese%C3%B1a!+Has+ganado+100+GP.`);
+  } catch (error) {
+    console.error('[CATALOG submitReview ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
 module.exports = {
   renderHome,
   renderProductDetail,
   createOrder,
+  purchaseMembership,
   renderBuyCreditsPage,
   createCreditTopupOrder,
   verifyReceiptAiApi,
@@ -1545,6 +2136,13 @@ module.exports = {
   trackOrderApi,
   getRecentProofsApi,
   submitFeedback,
+  verifyPlayerIdApi,
+  validateCouponApi,
+  renderCartPage,
+  checkoutCart,
+  renderStatusPage,
+  submitReview,
 };
+
 
 

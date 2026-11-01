@@ -65,6 +65,156 @@
       </div>
     <% } %>
 
+    <!-- GESTIÓN DE MEMBRESÍAS VIP MENSUALES (GOLD RANK & DIAMOND RANK) -->
+    <div id="membresias" class="rounded-2xl bg-[#11151c] border border-amber-500/30 p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-amber-400 font-bold block">
+            👑 Suscripción Mensual VIP
+          </span>
+          <h2 class="font-display font-black text-xl sm:text-2xl text-white mt-0.5">
+            Mi Membresía Gamer (Gold Rank & Diamond Rank)
+          </h2>
+          <p class="text-xs text-gray-400 mt-1">
+            Descuentos exclusivos de hasta 8 Bs por compra, multiplicador de GamerPoints y avisos automáticos 5 días antes de vencer.
+          </p>
+        </div>
+
+        <div>
+          <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) { %>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-display font-extrabold border <%= userSubscription.tier === 'diamond' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40' : 'bg-amber-500/20 text-amber-300 border-amber-400/40' %>">
+              <span><%= userSubscription.tier === 'diamond' ? '💎' : '👑' %></span>
+              <span><%= userSubscription.tierInfo.name %> · <%= userSubscription.daysLeft %> días restantes</span>
+            </div>
+          <% } else { %>
+            <span class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/5 border border-white/10 text-gray-400">
+              Sin Membresía Activa
+            </span>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Estado actual de la membresía -->
+      <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) { %>
+        <div class="rounded-xl <%= userSubscription.tier === 'diamond' ? 'bg-cyan-950/30 border-cyan-400/40' : 'bg-amber-950/30 border-amber-500/40' %> border p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs text-gray-400">Rango Vigente:</span>
+              <h3 class="font-display font-black text-2xl <%= userSubscription.tier === 'diamond' ? 'text-cyan-300' : 'text-amber-400' %>">
+                <%= userSubscription.tierInfo.badge %>
+              </h3>
+              <p class="text-xs text-gray-300 mt-1">
+                Vence el: <strong class="text-white"><%= new Date(userSubscription.expiresAt).toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' }) %></strong> (<strong class="<%= userSubscription.isExpiringSoon ? 'text-red-400 font-bold' : 'text-emerald-400' %>"><%= userSubscription.daysLeft %> <%= userSubscription.daysLeft === 1 ? 'día restante' : 'días restantes' %></strong>)
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <form action="/membresia/comprar" method="POST" class="inline">
+                <input type="hidden" name="tier" value="<%= userSubscription.tier %>" />
+                <button
+                  type="submit"
+                  class="px-4 py-2.5 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider <%= userSubscription.tier === 'diamond' ? 'btn-neon' : 'bg-amber-500 hover:bg-amber-400 text-black' %> transition-all cursor-pointer shadow-md"
+                >
+                  ⚡ Renovar 30 días (+<%= userSubscription.tierInfo.priceBs %> Bs)
+                </button>
+              </form>
+              <% if (userSubscription.tier === 'gold') { %>
+                <form action="/membresia/comprar" method="POST" class="inline">
+                  <input type="hidden" name="tier" value="diamond" />
+                  <button
+                    type="submit"
+                    class="btn-neon px-4 py-2.5 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                  >
+                    💎 Mejorar a Diamond Rank (35 Bs)
+                  </button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+
+          <% if (userSubscription.isExpiringSoon) { %>
+            <div class="rounded-lg bg-amber-500/20 border border-amber-400/50 p-3 text-xs text-amber-200 flex items-center gap-2">
+              <span class="text-base">⚠️</span>
+              <span><strong>¡Aviso de Vencimiento Próximo!</strong> Tu membresía vencerá en <strong><%= userSubscription.daysLeft %> <%= userSubscription.daysLeft === 1 ? 'día' : 'días' %></strong>. Renueva ahora con 1 clic para no perder tus beneficios.</span>
+            </div>
+          <% } %>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs text-gray-300">
+            <div class="rounded-lg bg-[#0d0f12] p-3 border border-white/5">
+              <span class="text-gray-400 block text-[11px]">Descuento por Pedido:</span>
+              <strong class="text-white font-display text-sm">
+                <%= userSubscription.tier === 'diamond' ? '8 Bs menos' : '5 Bs menos' %>
+                <span class="text-xs text-gray-400">(FF Pase: <%= userSubscription.tier === 'diamond' ? '-2 Bs' : '-1 Bs' %>)</span>
+              </strong>
+            </div>
+            <div class="rounded-lg bg-[#0d0f12] p-3 border border-white/5">
+              <span class="text-gray-400 block text-[11px]">Multiplicador de GP:</span>
+              <strong class="text-neon font-display text-sm">
+                <%= userSubscription.tier === 'diamond' ? 'x2.0 GamerPoints' : 'x1.5 GamerPoints' %>
+              </strong>
+            </div>
+            <div class="rounded-lg bg-[#0d0f12] p-3 border border-white/5">
+              <span class="text-gray-400 block text-[11px]">Avisos Automáticos:</span>
+              <strong class="text-amber-400 font-display text-sm">5 días antes de vencer</strong>
+            </div>
+          </div>
+        </div>
+      <% } else { %>
+        <!-- Tarjetas para comprar Gold o Diamond si no tiene membresía activa -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Gold Rank -->
+          <div class="rounded-xl bg-[#0d0f12] border border-amber-500/35 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-black text-amber-400 text-lg">👑 Gold Rank</span>
+                <span class="font-display font-extrabold text-white text-lg tabular-nums">20,00 Bs <span class="text-xs text-gray-400 font-normal">/ mes</span></span>
+              </div>
+              <ul class="text-xs text-gray-300 space-y-1.5 pt-2 border-t border-white/10">
+                <li class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">✓</span> <strong>5 Bs de descuento</strong> en cualquier producto</li>
+                <li class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">✓</span> <strong>1 Bs de descuento</strong> en pases de nivel Free Fire</li>
+                <li class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">✓</span> Multiplicador <strong class="text-neon">x1.5 GP</strong> por compra</li>
+                <li class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">✓</span> Alerta automática 5 días antes de vencer</li>
+              </ul>
+            </div>
+            <form action="/membresia/comprar" method="POST">
+              <input type="hidden" name="tier" value="gold" />
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md"
+              >
+                ⚡ Activar Gold Rank (20 Bs)
+              </button>
+            </form>
+          </div>
+
+          <!-- Diamond Rank -->
+          <div class="rounded-xl bg-[#0d0f12] border-2 border-cyan-400/80 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-black text-cyan-300 text-lg">💎 Diamond Rank</span>
+                <span class="font-display font-extrabold text-white text-lg tabular-nums">35,00 Bs <span class="text-xs text-gray-400 font-normal">/ mes</span></span>
+              </div>
+              <ul class="text-xs text-gray-300 space-y-1.5 pt-2 border-t border-white/10">
+                <li class="flex items-center gap-1.5"><span class="text-cyan-400 font-bold">✓</span> <strong>8 Bs de descuento</strong> en cualquier producto</li>
+                <li class="flex items-center gap-1.5"><span class="text-cyan-400 font-bold">✓</span> <strong>2 Bs de descuento</strong> en pases de nivel Free Fire</li>
+                <li class="flex items-center gap-1.5"><span class="text-cyan-400 font-bold">✓</span> Multiplicador <strong class="text-neon">x2.0 GP</strong> por compra</li>
+                <li class="flex items-center gap-1.5"><span class="text-cyan-400 font-bold">✓</span> Alerta automática 5 días antes de vencer</li>
+              </ul>
+            </div>
+            <form action="/membresia/comprar" method="POST">
+              <input type="hidden" name="tier" value="diamond" />
+              <button
+                type="submit"
+                class="btn-neon w-full py-2.5 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider cursor-pointer"
+              >
+                ⚡ Activar Diamond Rank (35 Bs)
+              </button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+    </div>
+
     <!-- GRILLA PRINCIPAL: 1. AGENDA DE IDS FRECUENTES (#2) | 2. SISTEMA DE REFERIDOS SQUAD & MISIONES (#4) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -213,10 +363,18 @@
             <button
               type="button"
               data-copy-text="<%= user.referralCode %>"
-              class="btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
+              class="btn-neon px-4 py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
             >
-              📋 Copiar Código Squad
+              📋 Copiar Código
             </button>
+            <a
+              href="https://wa.me/?text=<%= encodeURIComponent('¡Hola! Usa mi código SQUAD ' + user.referralCode + ' en GAMERECHARGES para ganar +500 GP y descuentos en recargas: https://' + (typeof req !== 'undefined' && req.headers ? req.headers.host : 'gamerecharges.bo') + '/perfil') %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+            >
+              <span>📲 Compartir WhatsApp</span>
+            </a>
           </div>
 
           <% if (!user.referredBy) { %>
@@ -241,6 +399,56 @@
               ✓ Cuenta vinculada al código de invitación: <strong><%= user.referredBy %></strong>
             </p>
           <% } %>
+        </div>
+
+        <!-- Feature 9: Sistema de Logros y Medallas Gamer Coleccionables -->
+        <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Colección de Trofeos</p>
+              <h3 class="font-display font-bold text-base sm:text-lg text-white">
+                🎖️ Logros y Medallas Gamer
+              </h3>
+            </div>
+            <%
+              const totalSavedCount = Object.values(user.savedPlayerIds || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+              const achievements = [
+                { id: 'ach_uid', icon: '🎯', name: 'Primer Disparo', desc: 'Guardó su primer ID en la agenda', unlocked: totalSavedCount >= 1 },
+                { id: 'ach_wheel', icon: '🎡', name: 'Suerte de la Casa', desc: 'Giró la ruleta GamerWheel', unlocked: Boolean(user.lastWheelSpin) },
+                { id: 'ach_order', icon: '⚡', name: 'Paso Firme', desc: 'Completó al menos 1 pedido real', unlocked: (userOrders && userOrders.length > 0) },
+                { id: 'ach_squad', icon: '🤝', name: 'Líder Squad', desc: 'Invitó a 1 o más amigos', unlocked: Number(user.referralsCount || 0) >= 1 },
+                { id: 'ach_gp', icon: '💎', name: 'Ahorrador Pro', desc: 'Alcanzó más de 1,000 GamerPoints', unlocked: Number(user.gamerPoints || 0) >= 1000 },
+                { id: 'ach_vip', icon: '👑', name: 'Gamer VIP', desc: 'Posee rango VIP o membresía mensual', unlocked: Boolean(user.isVip || (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active)) },
+              ];
+              const unlockedCount = achievements.filter(a => a.unlocked).length;
+            %>
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono font-bold text-xs">
+              <%= unlockedCount %> / <%= achievements.length %> Desbloqueados
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <% achievements.forEach(function(ach) { %>
+              <div class="p-3 rounded-xl border <%= ach.unlocked ? 'bg-[#151c27] border-amber-500/35 shadow-sm' : 'bg-[#0d0f12] border-white/5 opacity-40' %> text-center space-y-1">
+                <span class="text-2xl block"><%= ach.icon %></span>
+                <p class="font-display font-bold text-xs <%= ach.unlocked ? 'text-amber-300' : 'text-gray-400' %>">
+                  <%= ach.name %>
+                </p>
+                <p class="text-[10px] text-gray-400 leading-tight">
+                  <%= ach.desc %>
+                </p>
+                <% if (ach.unlocked) { %>
+                  <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300">
+                    DESBLOQUEADO
+                  </span>
+                <% } else { %>
+                  <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/5 text-gray-500">
+                    BLOQUEADO
+                  </span>
+                <% } %>
+              </div>
+            <% }); %>
+          </div>
         </div>
 
         <!-- Misiones Gamer GP -->
@@ -309,24 +517,57 @@
       <% } else { %>
         <div class="space-y-3">
           <% myOrders.forEach(function(o) { %>
-            <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-display font-black text-sm text-neon"><%= o.code %></span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= o.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' %>">
-                    <%= o.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡' %>
-                  </span>
-                  <span class="text-xs text-white font-semibold"><%= o.gameName %> · <%= o.packageName %></span>
-                </div>
-                <p class="text-xs text-gray-400">
-                  Destino: <strong class="text-gray-200"><%= o.playerId %></strong>
-                  <% if (o.giftCodeGenerated) { %>
-                    · Código 8 Letras (Créditos): <strong class="text-amber-400 font-display"><%= o.giftCodeGenerated %></strong>
+            <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-start sm:items-center gap-3.5">
+                <% if (o.receiptImage) { %>
+                  <a
+                    href="<%= o.receiptImage %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Ver comprobante original cargado"
+                    class="block shrink-0 relative group rounded-lg overflow-hidden border border-emerald-500/40 bg-black/50"
+                  >
+                    <img
+                      src="<%= o.receiptImage %>"
+                      alt="Comprobante <%= o.code %>"
+                      class="w-14 h-14 object-cover group-hover:scale-105 transition-transform"
+                      loading="lazy"
+                    />
+                    <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[10px] text-white font-bold transition-opacity">
+                      🔍 Ver
+                    </span>
+                  </a>
+                <% } else { %>
+                  <div class="w-14 h-14 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0 text-xl">
+                    🧾
+                  </div>
+                <% } %>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-display font-black text-sm text-neon"><%= o.code %></span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= o.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' %>">
+                      <%= o.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡' %>
+                    </span>
+                    <span class="text-xs text-white font-semibold"><%= o.gameName %> · <%= o.packageName %></span>
+                  </div>
+                  <p class="text-xs text-gray-400">
+                    Destino: <strong class="text-gray-200"><%= o.playerId %></strong>
+                    <% if (o.giftCodeGenerated) { %>
+                      · Código 8 Letras (Créditos): <strong class="text-amber-400 font-display"><%= o.giftCodeGenerated %></strong>
+                    <% } %>
+                    · Monto: <strong class="text-emerald-400"><%= formatBs(o.amountBs) %> Bs</strong> (+<%= o.gpEarnedTotal || 0 %> GP)
+                  </p>
+                  <% if (o.receiptImage) { %>
+                    <p class="text-[11px] text-emerald-400/90 flex items-center gap-1">
+                      <span>📸 Comprobante verificado por IA</span>
+                      <a href="<%= o.receiptImage %>" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300 hover:text-white">
+                        (Abrir imagen original)
+                      </a>
+                    </p>
                   <% } %>
-                  · Monto: <strong class="text-emerald-400"><%= formatBs(o.amountBs) %> Bs</strong> (+<%= o.gpEarnedTotal || 0 %> GP)
-                </p>
+                </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0 self-end md:self-center">
                 <a
                   href="/orden/recibo/<%= encodeURIComponent(o.code.replace(/^#/, '')) %>"
                   class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-display font-bold text-neon"

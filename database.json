@@ -6,14 +6,27 @@
     "whatsappNumber": "59174652185",
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
-    "lastBackupAt": "2026-10-28T22:56:09.140Z"
+    "lastBackupAt": "2026-11-01T19:20:25.904Z",
+    "doubleGpEvent": {
+      "active": false,
+      "expiresAt": null,
+      "durationMinutes": 60,
+      "startedAt": null,
+      "label": "Evento Happy Hour 2x GP"
+    },
+    "binanceAvailable": false,
+    "binancePayId": "591746521",
+    "binanceAccountName": "Hector Zelada Vera",
+    "binanceUsdtNetwork": "USDT (Binance Pay / TRC-20)",
+    "usdExchangeRate": 12.11,
+    "lastUpdated": 1793561059908
   },
   "users": [
     {
       "id": "admin-001",
       "nick": "JoseJhoelAdmin",
       "email": "zjosejhoel@gmail.com",
-      "password": "$2b$10$3ZNQTqaJIGNbTN9uPT8NpeY3cA046e8BwwNEhbh6hlVqZD0sUFdIq",
+      "password": "$2b$10$eoFKcXoCPwf3/5vy83L0pOvEIWFba95oGaNLrbkq1XJmBFln96H.y",
       "role": "admin",
       "credits": 0,
       "gamerPoints": 2150,
@@ -23,7 +36,7 @@
       "lastWheelSpin": "2026-10-28",
       "blocked": false,
       "createdAt": "2026-10-25T13:51:16.482Z",
-      "lastLoginDate": "2026-10-28",
+      "lastLoginDate": "2026-11-01",
       "dailyWheelCount": 1,
       "wheelHistory": [
         {
@@ -52,8 +65,8 @@
       "whatsapp": "marcosebastian595@gmail.com",
       "password": "$2b$10$CGBleagn24tyNOfv9.6Km.k9ByxbxGqJkx6M1Su3AYGQrj9vVPhqu",
       "role": "user",
-      "credits": 30,
-      "gamerPoints": 4071,
+      "credits": 0,
+      "gamerPoints": 0,
       "isVip": false,
       "dailyStreak": 1,
       "lastLoginDate": "2026-10-28",
@@ -106,7 +119,10 @@
           "type": "currency",
           "priceBs": 10,
           "creditsCost": 10,
-          "gamerPointsEarned": 25
+          "gamerPointsEarned": 25,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
         },
         {
           "id": "ff-310",
@@ -115,7 +131,10 @@
           "type": "currency",
           "priceBs": 29.5,
           "creditsCost": 29.5,
-          "gamerPointsEarned": 73
+          "gamerPointsEarned": 73,
+          "providerCostBs": 23.6,
+          "providerCostUsd": 1.95,
+          "usdPrice": 2.44
         },
         {
           "id": "ff-520",
@@ -124,7 +143,10 @@
           "type": "currency",
           "priceBs": 48.7,
           "creditsCost": 48.7,
-          "gamerPointsEarned": 121
+          "gamerPointsEarned": 121,
+          "providerCostBs": 38.96,
+          "providerCostUsd": 3.22,
+          "usdPrice": 4.02
         },
         {
           "id": "ff-1060",
@@ -133,7 +155,10 @@
           "type": "currency",
           "priceBs": 90,
           "creditsCost": 90,
-          "gamerPointsEarned": 225
+          "gamerPointsEarned": 225,
+          "providerCostBs": 72,
+          "providerCostUsd": 5.95,
+          "usdPrice": 7.43
         },
         {
           "id": "ff-2180",
@@ -142,7 +167,10 @@
           "type": "currency",
           "priceBs": 175,
           "creditsCost": 175,
-          "gamerPointsEarned": 437
+          "gamerPointsEarned": 437,
+          "providerCostBs": 140,
+          "providerCostUsd": 11.56,
+          "usdPrice": 14.45
         },
         {
           "id": "ff-5600",
@@ -151,7 +179,10 @@
           "type": "currency",
           "priceBs": 430,
           "creditsCost": 430,
-          "gamerPointsEarned": 1075
+          "gamerPointsEarned": 1075,
+          "providerCostBs": 344,
+          "providerCostUsd": 28.41,
+          "usdPrice": 35.51
         },
         {
           "id": "ff-booyah",
@@ -160,7 +191,22 @@
           "type": "pass",
           "priceBs": 24,
           "creditsCost": 24,
-          "gamerPointsEarned": 60
+          "gamerPointsEarned": 60,
+          "providerCostBs": 19.2,
+          "providerCostUsd": 1.59,
+          "usdPrice": 1.98
+        },
+        {
+          "id": "ff-pase-nivel",
+          "name": "Pase de Nivel (Level Up Pass)",
+          "bonus": "Hasta 1.000 💎",
+          "type": "pass",
+          "priceBs": 26.5,
+          "creditsCost": 26.5,
+          "gamerPointsEarned": 66,
+          "providerCostBs": 21.2,
+          "providerCostUsd": 1.75,
+          "usdPrice": 2.19
         },
         {
           "id": "ff-sem-basica",
@@ -169,7 +215,10 @@
           "type": "pass",
           "priceBs": 6.4,
           "creditsCost": 6.4,
-          "gamerPointsEarned": 16
+          "gamerPointsEarned": 16,
+          "providerCostBs": 5.12,
+          "providerCostUsd": 0.42,
+          "usdPrice": 0.53
         },
         {
           "id": "ff-semanal",
@@ -178,7 +227,10 @@
           "type": "pass",
           "priceBs": 20,
           "creditsCost": 20,
-          "gamerPointsEarned": 50
+          "gamerPointsEarned": 50,
+          "providerCostBs": 16,
+          "providerCostUsd": 1.32,
+          "usdPrice": 1.65
         },
         {
           "id": "ff-mensual",
@@ -187,9 +239,13 @@
           "type": "pass",
           "priceBs": 81.6,
           "creditsCost": 81.6,
-          "gamerPointsEarned": 204
+          "gamerPointsEarned": 204,
+          "providerCostBs": 65.28,
+          "providerCostUsd": 5.39,
+          "usdPrice": 6.74
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-blood-strike",
@@ -209,7 +265,10 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 23
+          "gamerPointsEarned": 23,
+          "providerCostBs": 7.6,
+          "providerCostUsd": 0.63,
+          "usdPrice": 0.78
         },
         {
           "id": "bs-300",
@@ -218,7 +277,10 @@
           "type": "currency",
           "priceBs": 27,
           "creditsCost": 27,
-          "gamerPointsEarned": 67
+          "gamerPointsEarned": 67,
+          "providerCostBs": 21.6,
+          "providerCostUsd": 1.78,
+          "usdPrice": 2.23
         },
         {
           "id": "bs-500",
@@ -227,7 +289,10 @@
           "type": "currency",
           "priceBs": 45,
           "creditsCost": 45,
-          "gamerPointsEarned": 112
+          "gamerPointsEarned": 112,
+          "providerCostBs": 36,
+          "providerCostUsd": 2.97,
+          "usdPrice": 3.72
         },
         {
           "id": "bs-1000",
@@ -236,7 +301,10 @@
           "type": "currency",
           "priceBs": 88,
           "creditsCost": 88,
-          "gamerPointsEarned": 220
+          "gamerPointsEarned": 220,
+          "providerCostBs": 70.4,
+          "providerCostUsd": 5.81,
+          "usdPrice": 7.27
         },
         {
           "id": "bs-2000",
@@ -245,7 +313,10 @@
           "type": "currency",
           "priceBs": 172,
           "creditsCost": 172,
-          "gamerPointsEarned": 430
+          "gamerPointsEarned": 430,
+          "providerCostBs": 137.6,
+          "providerCostUsd": 11.36,
+          "usdPrice": 14.2
         },
         {
           "id": "bs-pase",
@@ -254,9 +325,13 @@
           "type": "pass",
           "priceBs": 35,
           "creditsCost": 35,
-          "gamerPointsEarned": 87
+          "gamerPointsEarned": 87,
+          "providerCostBs": 28,
+          "providerCostUsd": 2.31,
+          "usdPrice": 2.89
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-pubg-mobile",
@@ -276,7 +351,10 @@
           "type": "currency",
           "priceBs": 10.5,
           "creditsCost": 10.5,
-          "gamerPointsEarned": 26
+          "gamerPointsEarned": 26,
+          "providerCostBs": 8.4,
+          "providerCostUsd": 0.69,
+          "usdPrice": 0.87
         },
         {
           "id": "pubg-300",
@@ -285,7 +363,10 @@
           "type": "currency",
           "priceBs": 49,
           "creditsCost": 49,
-          "gamerPointsEarned": 122
+          "gamerPointsEarned": 122,
+          "providerCostBs": 39.2,
+          "providerCostUsd": 3.24,
+          "usdPrice": 4.05
         },
         {
           "id": "pubg-600",
@@ -294,7 +375,10 @@
           "type": "currency",
           "priceBs": 96,
           "creditsCost": 96,
-          "gamerPointsEarned": 240
+          "gamerPointsEarned": 240,
+          "providerCostBs": 76.8,
+          "providerCostUsd": 6.34,
+          "usdPrice": 7.93
         },
         {
           "id": "pubg-1500",
@@ -303,7 +387,10 @@
           "type": "currency",
           "priceBs": 235,
           "creditsCost": 235,
-          "gamerPointsEarned": 587
+          "gamerPointsEarned": 587,
+          "providerCostBs": 188,
+          "providerCostUsd": 15.52,
+          "usdPrice": 19.41
         },
         {
           "id": "pubg-3000",
@@ -312,7 +399,10 @@
           "type": "currency",
           "priceBs": 460,
           "creditsCost": 460,
-          "gamerPointsEarned": 1150
+          "gamerPointsEarned": 1150,
+          "providerCostBs": 368,
+          "providerCostUsd": 30.39,
+          "usdPrice": 37.99
         },
         {
           "id": "pubg-rp",
@@ -321,9 +411,13 @@
           "type": "pass",
           "priceBs": 78,
           "creditsCost": 78,
-          "gamerPointsEarned": 195
+          "gamerPointsEarned": 195,
+          "providerCostBs": 62.4,
+          "providerCostUsd": 5.15,
+          "usdPrice": 6.44
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-arena-breakout",
@@ -343,7 +437,10 @@
           "type": "currency",
           "priceBs": 11,
           "creditsCost": 11,
-          "gamerPointsEarned": 27
+          "gamerPointsEarned": 27,
+          "providerCostBs": 8.8,
+          "providerCostUsd": 0.73,
+          "usdPrice": 0.91
         },
         {
           "id": "ab-310",
@@ -352,7 +449,10 @@
           "type": "currency",
           "priceBs": 52,
           "creditsCost": 52,
-          "gamerPointsEarned": 130
+          "gamerPointsEarned": 130,
+          "providerCostBs": 41.6,
+          "providerCostUsd": 3.44,
+          "usdPrice": 4.29
         },
         {
           "id": "ab-630",
@@ -361,7 +461,10 @@
           "type": "currency",
           "priceBs": 102,
           "creditsCost": 102,
-          "gamerPointsEarned": 255
+          "gamerPointsEarned": 255,
+          "providerCostBs": 81.6,
+          "providerCostUsd": 6.74,
+          "usdPrice": 8.42
         },
         {
           "id": "ab-1580",
@@ -370,7 +473,10 @@
           "type": "currency",
           "priceBs": 245,
           "creditsCost": 245,
-          "gamerPointsEarned": 612
+          "gamerPointsEarned": 612,
+          "providerCostBs": 196,
+          "providerCostUsd": 16.18,
+          "usdPrice": 20.23
         },
         {
           "id": "ab-case",
@@ -379,9 +485,13 @@
           "type": "pass",
           "priceBs": 32,
           "creditsCost": 32,
-          "gamerPointsEarned": 80
+          "gamerPointsEarned": 80,
+          "providerCostBs": 25.6,
+          "providerCostUsd": 2.11,
+          "usdPrice": 2.64
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-mobile-legends",
@@ -401,7 +511,10 @@
           "type": "currency",
           "priceBs": 14.5,
           "creditsCost": 14.5,
-          "gamerPointsEarned": 36
+          "gamerPointsEarned": 36,
+          "providerCostBs": 11.6,
+          "providerCostUsd": 0.96,
+          "usdPrice": 1.2
         },
         {
           "id": "ml-172",
@@ -410,7 +523,10 @@
           "type": "currency",
           "priceBs": 28.5,
           "creditsCost": 28.5,
-          "gamerPointsEarned": 71
+          "gamerPointsEarned": 71,
+          "providerCostBs": 22.8,
+          "providerCostUsd": 1.88,
+          "usdPrice": 2.35
         },
         {
           "id": "ml-257",
@@ -419,7 +535,10 @@
           "type": "currency",
           "priceBs": 42,
           "creditsCost": 42,
-          "gamerPointsEarned": 105
+          "gamerPointsEarned": 105,
+          "providerCostBs": 33.6,
+          "providerCostUsd": 2.77,
+          "usdPrice": 3.47
         },
         {
           "id": "ml-706",
@@ -428,7 +547,10 @@
           "type": "currency",
           "priceBs": 112,
           "creditsCost": 112,
-          "gamerPointsEarned": 280
+          "gamerPointsEarned": 280,
+          "providerCostBs": 89.6,
+          "providerCostUsd": 7.4,
+          "usdPrice": 9.25
         },
         {
           "id": "ml-2195",
@@ -437,7 +559,10 @@
           "type": "currency",
           "priceBs": 335,
           "creditsCost": 335,
-          "gamerPointsEarned": 837
+          "gamerPointsEarned": 837,
+          "providerCostBs": 268,
+          "providerCostUsd": 22.13,
+          "usdPrice": 27.66
         },
         {
           "id": "ml-weekly",
@@ -446,9 +571,13 @@
           "type": "pass",
           "priceBs": 18.5,
           "creditsCost": 18.5,
-          "gamerPointsEarned": 46
+          "gamerPointsEarned": 46,
+          "providerCostBs": 14.8,
+          "providerCostUsd": 1.22,
+          "usdPrice": 1.53
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-honor-of-kings",
@@ -468,7 +597,10 @@
           "type": "currency",
           "priceBs": 10,
           "creditsCost": 10,
-          "gamerPointsEarned": 25
+          "gamerPointsEarned": 25,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
         },
         {
           "id": "hok-240",
@@ -477,7 +609,10 @@
           "type": "currency",
           "priceBs": 29,
           "creditsCost": 29,
-          "gamerPointsEarned": 72
+          "gamerPointsEarned": 72,
+          "providerCostBs": 23.2,
+          "providerCostUsd": 1.92,
+          "usdPrice": 2.39
         },
         {
           "id": "hok-400",
@@ -486,7 +621,10 @@
           "type": "currency",
           "priceBs": 48,
           "creditsCost": 48,
-          "gamerPointsEarned": 120
+          "gamerPointsEarned": 120,
+          "providerCostBs": 38.4,
+          "providerCostUsd": 3.17,
+          "usdPrice": 3.96
         },
         {
           "id": "hok-800",
@@ -495,7 +633,10 @@
           "type": "currency",
           "priceBs": 94,
           "creditsCost": 94,
-          "gamerPointsEarned": 235
+          "gamerPointsEarned": 235,
+          "providerCostBs": 75.2,
+          "providerCostUsd": 6.21,
+          "usdPrice": 7.76
         },
         {
           "id": "hok-2400",
@@ -504,7 +645,10 @@
           "type": "currency",
           "priceBs": 275,
           "creditsCost": 275,
-          "gamerPointsEarned": 687
+          "gamerPointsEarned": 687,
+          "providerCostBs": 220,
+          "providerCostUsd": 18.17,
+          "usdPrice": 22.71
         },
         {
           "id": "hok-weekly",
@@ -513,9 +657,13 @@
           "type": "pass",
           "priceBs": 12,
           "creditsCost": 12,
-          "gamerPointsEarned": 30
+          "gamerPointsEarned": 30,
+          "providerCostBs": 9.6,
+          "providerCostUsd": 0.79,
+          "usdPrice": 0.99
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-genshin-impact",
@@ -535,7 +683,10 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 23
+          "gamerPointsEarned": 23,
+          "providerCostBs": 7.6,
+          "providerCostUsd": 0.63,
+          "usdPrice": 0.78
         },
         {
           "id": "gi-300",
@@ -544,7 +695,10 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         },
         {
           "id": "gi-980",
@@ -553,7 +707,10 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 345
+          "gamerPointsEarned": 345,
+          "providerCostBs": 110.4,
+          "providerCostUsd": 9.12,
+          "usdPrice": 11.4
         },
         {
           "id": "gi-1980",
@@ -562,7 +719,10 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 675
+          "gamerPointsEarned": 675,
+          "providerCostBs": 216,
+          "providerCostUsd": 17.84,
+          "usdPrice": 22.3
         },
         {
           "id": "gi-3280",
@@ -571,7 +731,10 @@
           "type": "currency",
           "priceBs": 445,
           "creditsCost": 445,
-          "gamerPointsEarned": 1112
+          "gamerPointsEarned": 1112,
+          "providerCostBs": 356,
+          "providerCostUsd": 29.4,
+          "usdPrice": 36.75
         },
         {
           "id": "gi-welkin",
@@ -580,9 +743,13 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-zzz",
@@ -602,7 +769,10 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 23
+          "gamerPointsEarned": 23,
+          "providerCostBs": 7.6,
+          "providerCostUsd": 0.63,
+          "usdPrice": 0.78
         },
         {
           "id": "zzz-300",
@@ -611,7 +781,10 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         },
         {
           "id": "zzz-980",
@@ -620,7 +793,10 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 345
+          "gamerPointsEarned": 345,
+          "providerCostBs": 110.4,
+          "providerCostUsd": 9.12,
+          "usdPrice": 11.4
         },
         {
           "id": "zzz-1980",
@@ -629,7 +805,10 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 675
+          "gamerPointsEarned": 675,
+          "providerCostBs": 216,
+          "providerCostUsd": 17.84,
+          "usdPrice": 22.3
         },
         {
           "id": "zzz-internot",
@@ -638,9 +817,13 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-honkai-star-rail",
@@ -660,7 +843,10 @@
           "type": "currency",
           "priceBs": 9.5,
           "creditsCost": 9.5,
-          "gamerPointsEarned": 23
+          "gamerPointsEarned": 23,
+          "providerCostBs": 7.6,
+          "providerCostUsd": 0.63,
+          "usdPrice": 0.78
         },
         {
           "id": "hsr-300",
@@ -669,7 +855,10 @@
           "type": "currency",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         },
         {
           "id": "hsr-980",
@@ -678,7 +867,10 @@
           "type": "currency",
           "priceBs": 138,
           "creditsCost": 138,
-          "gamerPointsEarned": 345
+          "gamerPointsEarned": 345,
+          "providerCostBs": 110.4,
+          "providerCostUsd": 9.12,
+          "usdPrice": 11.4
         },
         {
           "id": "hsr-1980",
@@ -687,7 +879,10 @@
           "type": "currency",
           "priceBs": 270,
           "creditsCost": 270,
-          "gamerPointsEarned": 675
+          "gamerPointsEarned": 675,
+          "providerCostBs": 216,
+          "providerCostUsd": 17.84,
+          "usdPrice": 22.3
         },
         {
           "id": "hsr-express",
@@ -696,9 +891,13 @@
           "type": "pass",
           "priceBs": 46,
           "creditsCost": 46,
-          "gamerPointsEarned": 115
+          "gamerPointsEarned": 115,
+          "providerCostBs": 36.8,
+          "providerCostUsd": 3.04,
+          "usdPrice": 3.8
         }
-      ]
+      ],
+      "section": "games"
     },
     {
       "id": "game-roblox",
@@ -718,7 +917,10 @@
           "type": "currency",
           "priceBs": 11,
           "creditsCost": 11,
-          "gamerPointsEarned": 27
+          "gamerPointsEarned": 27,
+          "providerCostBs": 8.8,
+          "providerCostUsd": 0.73,
+          "usdPrice": 0.91
         },
         {
           "id": "rbx-400",
@@ -727,7 +929,10 @@
           "type": "currency",
           "priceBs": 48,
           "creditsCost": 48,
-          "gamerPointsEarned": 120
+          "gamerPointsEarned": 120,
+          "providerCostBs": 38.4,
+          "providerCostUsd": 3.17,
+          "usdPrice": 3.96
         },
         {
           "id": "rbx-800",
@@ -736,7 +941,10 @@
           "type": "currency",
           "priceBs": 95,
           "creditsCost": 95,
-          "gamerPointsEarned": 237
+          "gamerPointsEarned": 237,
+          "providerCostBs": 76,
+          "providerCostUsd": 6.28,
+          "usdPrice": 7.84
         },
         {
           "id": "rbx-1700",
@@ -745,7 +953,10 @@
           "type": "currency",
           "priceBs": 192,
           "creditsCost": 192,
-          "gamerPointsEarned": 480
+          "gamerPointsEarned": 480,
+          "providerCostBs": 153.6,
+          "providerCostUsd": 12.68,
+          "usdPrice": 15.85
         },
         {
           "id": "rbx-4500",
@@ -754,7 +965,10 @@
           "type": "currency",
           "priceBs": 475,
           "creditsCost": 475,
-          "gamerPointsEarned": 1187
+          "gamerPointsEarned": 1187,
+          "providerCostBs": 380,
+          "providerCostUsd": 31.38,
+          "usdPrice": 39.22
         },
         {
           "id": "rbx-premium",
@@ -763,7 +977,1328 @@
           "type": "pass",
           "priceBs": 52,
           "creditsCost": 52,
-          "gamerPointsEarned": 130
+          "gamerPointsEarned": 130,
+          "providerCostBs": 41.6,
+          "providerCostUsd": 3.44,
+          "usdPrice": 4.29
+        }
+      ],
+      "section": "games"
+    },
+    {
+      "id": "stream-crunchyroll",
+      "slug": "crunchyroll",
+      "name": "Crunchyroll",
+      "badgeCode": "CR",
+      "category": "Streaming",
+      "categoryColor": "amber",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/crunchyroll.jpg",
+      "description": "Series, anime en emisión simultánea y música sin anuncios en Full HD y 4K.",
+      "packages": [
+        {
+          "id": "crunchyroll-1-perfil",
+          "name": "1 Perfil Crunchyroll",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 24,
+          "usdPrice": 3.45,
+          "creditsCost": 24,
+          "gamerPointsEarned": 60,
+          "providerCostBs": 19.2,
+          "providerCostUsd": 1.59
+        }
+      ]
+    },
+    {
+      "id": "stream-disney-plus",
+      "slug": "disney-plus",
+      "name": "Disney+ Premium",
+      "badgeCode": "DISNEY+",
+      "category": "Streaming",
+      "categoryColor": "blue",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/disney-plus.jpg",
+      "description": "Disney, Pixar, Marvel, Star Wars y ESPN en vivo con deportes exclusivos.",
+      "packages": [
+        {
+          "id": "disney-plus-1-perfil",
+          "name": "1 Perfil Disney+",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 45,
+          "usdPrice": 6.47,
+          "creditsCost": 45,
+          "gamerPointsEarned": 112,
+          "providerCostBs": 36,
+          "providerCostUsd": 2.97
+        }
+      ]
+    },
+    {
+      "id": "stream-netflix",
+      "slug": "netflix",
+      "name": "Netflix Ultra HD",
+      "badgeCode": "NETFLIX",
+      "category": "Streaming",
+      "categoryColor": "red",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/netflix.jpg",
+      "description": "Películas, series y documentales ilimitados en Ultra HD 4K con pin privado.",
+      "packages": [
+        {
+          "id": "netflix-1-perfil",
+          "name": "1 Perfil Netflix Ultra HD",
+          "bonus": "1 Perfil PIN",
+          "type": "currency",
+          "priceBs": 45,
+          "usdPrice": 6.47,
+          "creditsCost": 45,
+          "gamerPointsEarned": 112,
+          "providerCostBs": 36,
+          "providerCostUsd": 2.97
+        }
+      ]
+    },
+    {
+      "id": "stream-prime-video",
+      "slug": "prime-video",
+      "name": "Prime Video",
+      "badgeCode": "PRIME",
+      "category": "Streaming",
+      "categoryColor": "cyan",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/prime-video.jpg",
+      "description": "Series exclusivas Amazon Originals, películas y fútbol en vivo.",
+      "packages": [
+        {
+          "id": "prime-video-1-perfil",
+          "name": "1 Perfil Prime Video",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 35,
+          "usdPrice": 5.03,
+          "creditsCost": 35,
+          "gamerPointsEarned": 87,
+          "providerCostBs": 28,
+          "providerCostUsd": 2.31
+        }
+      ]
+    },
+    {
+      "id": "stream-max",
+      "slug": "max",
+      "name": "HBO Max (Max)",
+      "badgeCode": "MAX",
+      "category": "Streaming",
+      "categoryColor": "purple",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/hbo-max.jpg",
+      "description": "Warner Bros, HBO, DC Universe, Cartoon Network y Discovery en 4K UHD.",
+      "packages": [
+        {
+          "id": "max-1-perfil",
+          "name": "1 Perfil HBO Max",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 26,
+          "usdPrice": 3.74,
+          "creditsCost": 26,
+          "gamerPointsEarned": 65,
+          "providerCostBs": 20.8,
+          "providerCostUsd": 1.72
+        }
+      ]
+    },
+    {
+      "id": "stream-spotify",
+      "slug": "spotify",
+      "name": "Spotify Premium",
+      "badgeCode": "SPOTIFY",
+      "category": "Streaming",
+      "categoryColor": "emerald",
+      "section": "streaming",
+      "currencyName": "Membresías",
+      "status": "operativo",
+      "image": "/images/games/spotify.jpg",
+      "description": "Música ilimitada sin anuncios, descargas offline y calidad muy alta.",
+      "packages": [
+        {
+          "id": "spotify-1-perfil",
+          "name": "1 Perfil Spotify Premium",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 50,
+          "usdPrice": 7.18,
+          "creditsCost": 50,
+          "gamerPointsEarned": 125,
+          "providerCostBs": 40,
+          "providerCostUsd": 3.3
+        }
+      ]
+    },
+    {
+      "id": "stream-magis-tv",
+      "slug": "magis-tv",
+      "name": "Magis TV Pro",
+      "badgeCode": "MAGIS",
+      "category": "Streaming",
+      "categoryColor": "blue",
+      "section": "streaming",
+      "currencyName": "Cuentas / Pantallas",
+      "status": "operativo",
+      "image": "/images/games/magis-tv.jpg",
+      "description": "Más de 1,200 canales en vivo, eventos deportivos exclusivos y películas.",
+      "packages": [
+        {
+          "id": "magis-tv-1-perfil",
+          "name": "1 Perfil Magis TV Pro",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 35,
+          "usdPrice": 5.03,
+          "creditsCost": 35,
+          "gamerPointsEarned": 87,
+          "providerCostBs": 28,
+          "providerCostUsd": 2.31
+        }
+      ]
+    },
+    {
+      "id": "stream-flujo-tv",
+      "slug": "flujo-tv",
+      "name": "Flujo TV",
+      "badgeCode": "FLUJO",
+      "category": "Streaming",
+      "categoryColor": "cyan",
+      "section": "streaming",
+      "currencyName": "Cuentas / Dispositivos",
+      "status": "operativo",
+      "image": "/images/games/flujo-tv.jpg",
+      "description": "Televisión premium en vivo, canales latinoamericanos y deportes sin cortes.",
+      "packages": [
+        {
+          "id": "flujo-tv-1-perfil",
+          "name": "1 Perfil Flujo TV",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 45,
+          "usdPrice": 6.47,
+          "creditsCost": 45,
+          "gamerPointsEarned": 112,
+          "providerCostBs": 36,
+          "providerCostUsd": 2.97
+        }
+      ]
+    },
+    {
+      "id": "stream-vix-plus",
+      "slug": "vix-plus",
+      "name": "ViX Plus",
+      "badgeCode": "VIX",
+      "category": "Streaming",
+      "categoryColor": "amber",
+      "section": "streaming",
+      "currencyName": "Perfiles / Cuentas",
+      "status": "operativo",
+      "image": "/images/games/vix-plus.jpg",
+      "description": "El mayor streaming en español con fútbol en vivo, telenovelas y películas.",
+      "packages": [
+        {
+          "id": "vix-plus-1-perfil",
+          "name": "1 Perfil ViX Plus",
+          "bonus": "1 Perfil",
+          "type": "currency",
+          "priceBs": 20,
+          "usdPrice": 2.87,
+          "creditsCost": 20,
+          "gamerPointsEarned": 50,
+          "providerCostBs": 16,
+          "providerCostUsd": 1.32
+        }
+      ]
+    },
+    {
+      "id": "stream-gemini-pro",
+      "slug": "gemini-pro",
+      "name": "Gemini Pro (Google AI)",
+      "badgeCode": "Gemini",
+      "category": "Streaming",
+      "categoryColor": "amber",
+      "section": "streaming",
+      "currencyName": "Cuentas AI",
+      "status": "operativo",
+      "image": "/images/games/gemini-pro.jpg",
+      "description": "Gemini Advanced + 2TB Google One en Docs, Gmail, Drive y Fotos.",
+      "packages": [
+        {
+          "id": "gemini-pro-1-perfil",
+          "name": "1 Perfil Gemini Pro (1 Mes)",
+          "bonus": "1 Mes AI",
+          "type": "currency",
+          "priceBs": 80,
+          "usdPrice": 11.49,
+          "creditsCost": 80,
+          "gamerPointsEarned": 200,
+          "providerCostBs": 64,
+          "providerCostUsd": 5.28
+        }
+      ]
+    },
+    {
+      "id": "service-paginas-web",
+      "slug": "paginas-web",
+      "name": "Venta de Páginas Web",
+      "badgeCode": "WEB",
+      "category": "Servicios Web",
+      "categoryColor": "emerald",
+      "section": "services",
+      "currencyName": "Planes",
+      "status": "operativo",
+      "image": "/images/games/paginas-web.jpg",
+      "description": "Tu presencia digital profesional: Landing Pages, Sitios de Negocio y Sistemas completos.",
+      "packages": [
+        {
+          "id": "web-le",
+          "name": "Landing Esencial",
+          "bonus": "desde 9 USD",
+          "type": "currency",
+          "priceBs": 690,
+          "usdPrice": 99,
+          "badgeCode": "LE",
+          "description": "Una página clara y rápida para presentar tu negocio y llevar al cliente directamente a WhatsApp.",
+          "gamerPointsEarned": 1725,
+          "creditsCost": 690,
+          "providerCostBs": 552,
+          "providerCostUsd": 45.58
+        },
+        {
+          "id": "web-wn",
+          "name": "Web Negocio",
+          "bonus": "desde 99 USD",
+          "type": "currency",
+          "priceBs": 2090,
+          "usdPrice": 299,
+          "badgeCode": "WN",
+          "description": "Sitio multi-páginas con catálogo interactivo, galería de productos y posicionamiento SEO.",
+          "gamerPointsEarned": 5225,
+          "creditsCost": 2090,
+          "providerCostBs": 1672,
+          "providerCostUsd": 138.07
+        },
+        {
+          "id": "web-sc",
+          "name": "Sistema Completo",
+          "bonus": "desde 99 USD",
+          "type": "currency",
+          "priceBs": 5590,
+          "usdPrice": 799,
+          "badgeCode": "SC",
+          "description": "Plataforma web a medida con panel de control administrador, base de datos y pagos online.",
+          "gamerPointsEarned": 13975,
+          "creditsCost": 5590,
+          "providerCostBs": 4472,
+          "providerCostUsd": 369.28
+        }
+      ]
+    },
+    {
+      "id": "gift-minecraft",
+      "slug": "minecraft-gift-cards",
+      "name": "Minecraft (Gift Cards)",
+      "badgeCode": "MC",
+      "category": "Gift Cards",
+      "categoryColor": "green",
+      "section": "giftcards",
+      "currencyName": "Minecoins",
+      "status": "operativo",
+      "image": "/images/games/minecraft.jpg",
+      "description": "Códigos digitales y Gift Cards de Minecoins oficiales para Minecraft.",
+      "packages": [
+        {
+          "id": "mc-1720",
+          "name": "1720 Minecoins",
+          "bonus": "Código Digital",
+          "type": "currency",
+          "priceBs": 110.15,
+          "usdPrice": 15.8,
+          "gamerPointsEarned": 275,
+          "creditsCost": 110.15,
+          "providerCostBs": 88.12,
+          "providerCostUsd": 7.28
+        },
+        {
+          "id": "mc-3500",
+          "name": "3500 Minecoins",
+          "bonus": "Código Digital",
+          "type": "currency",
+          "priceBs": 210.91,
+          "usdPrice": 30.3,
+          "gamerPointsEarned": 527,
+          "creditsCost": 210.91,
+          "providerCostBs": 168.73,
+          "providerCostUsd": 13.93
+        }
+      ]
+    },
+    {
+      "id": "gift-roblox",
+      "slug": "roblox-gift-cards",
+      "name": "Roblox (Gift Cards)",
+      "badgeCode": "RBX",
+      "category": "Gift Cards",
+      "categoryColor": "amber",
+      "section": "giftcards",
+      "currencyName": "Robux",
+      "status": "operativo",
+      "image": "/images/games/roblox-giftcards.jpg",
+      "description": "Códigos oficiales de Robux para canje directo en Roblox (+15 Bs ajustado).",
+      "packages": [
+        {
+          "id": "rbx-50",
+          "name": "50 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 22.31,
+          "gamerPointsEarned": 55,
+          "creditsCost": 22.31,
+          "providerCostBs": 17.85,
+          "providerCostUsd": 1.47,
+          "usdPrice": 1.84
+        },
+        {
+          "id": "rbx-100",
+          "name": "100 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 28.7,
+          "gamerPointsEarned": 71,
+          "creditsCost": 28.7,
+          "providerCostBs": 22.96,
+          "providerCostUsd": 1.9,
+          "usdPrice": 2.37
+        },
+        {
+          "id": "rbx-150",
+          "name": "150 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 35.39,
+          "gamerPointsEarned": 88,
+          "creditsCost": 35.39,
+          "providerCostBs": 28.31,
+          "providerCostUsd": 2.34,
+          "usdPrice": 2.92
+        },
+        {
+          "id": "rbx-200",
+          "name": "200 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 42.93,
+          "gamerPointsEarned": 107,
+          "creditsCost": 42.93,
+          "providerCostBs": 34.34,
+          "providerCostUsd": 2.84,
+          "usdPrice": 3.55
+        },
+        {
+          "id": "rbx-300",
+          "name": "300 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 54.27,
+          "gamerPointsEarned": 135,
+          "creditsCost": 54.27,
+          "providerCostBs": 43.42,
+          "providerCostUsd": 3.59,
+          "usdPrice": 4.48
+        },
+        {
+          "id": "rbx-400",
+          "name": "400 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 67.57,
+          "gamerPointsEarned": 168,
+          "creditsCost": 67.57,
+          "providerCostBs": 54.06,
+          "providerCostUsd": 4.46,
+          "usdPrice": 5.58
+        },
+        {
+          "id": "rbx-500",
+          "name": "500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 78.34,
+          "gamerPointsEarned": 195,
+          "creditsCost": 78.34,
+          "providerCostBs": 62.67,
+          "providerCostUsd": 5.18,
+          "usdPrice": 6.47
+        },
+        {
+          "id": "rbx-600",
+          "name": "600 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 91.64,
+          "gamerPointsEarned": 229,
+          "creditsCost": 91.64,
+          "providerCostBs": 73.31,
+          "providerCostUsd": 6.05,
+          "usdPrice": 7.57
+        },
+        {
+          "id": "rbx-800",
+          "name": "800 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 117.6,
+          "gamerPointsEarned": 294,
+          "creditsCost": 117.6,
+          "providerCostBs": 94.08,
+          "providerCostUsd": 7.77,
+          "usdPrice": 9.71
+        },
+        {
+          "id": "rbx-1000",
+          "name": "1000 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 141.67,
+          "gamerPointsEarned": 354,
+          "creditsCost": 141.67,
+          "providerCostBs": 113.34,
+          "providerCostUsd": 9.36,
+          "usdPrice": 11.7
+        },
+        {
+          "id": "rbx-1200",
+          "name": "1200 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 175.94,
+          "gamerPointsEarned": 439,
+          "creditsCost": 175.94,
+          "providerCostBs": 140.75,
+          "providerCostUsd": 11.62,
+          "usdPrice": 14.53
+        },
+        {
+          "id": "rbx-1300",
+          "name": "1300 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 180.94,
+          "gamerPointsEarned": 452,
+          "creditsCost": 180.94,
+          "providerCostBs": 144.75,
+          "providerCostUsd": 11.95,
+          "usdPrice": 14.94
+        },
+        {
+          "id": "rbx-1500",
+          "name": "1500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 205.01,
+          "gamerPointsEarned": 512,
+          "creditsCost": 205.01,
+          "providerCostBs": 164.01,
+          "providerCostUsd": 13.54,
+          "usdPrice": 16.93
+        },
+        {
+          "id": "rbx-1700",
+          "name": "1700 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 231.61,
+          "gamerPointsEarned": 579,
+          "creditsCost": 231.61,
+          "providerCostBs": 185.29,
+          "providerCostUsd": 15.3,
+          "usdPrice": 19.13
+        },
+        {
+          "id": "rbx-2000",
+          "name": "2000 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 268.34,
+          "gamerPointsEarned": 670,
+          "creditsCost": 268.34,
+          "providerCostBs": 214.67,
+          "providerCostUsd": 17.73,
+          "usdPrice": 22.16
+        },
+        {
+          "id": "rbx-2500",
+          "name": "2500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 331.68,
+          "gamerPointsEarned": 829,
+          "creditsCost": 331.68,
+          "providerCostBs": 265.34,
+          "providerCostUsd": 21.91,
+          "usdPrice": 27.39
+        },
+        {
+          "id": "rbx-2800",
+          "name": "2800 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 370.95,
+          "gamerPointsEarned": 927,
+          "creditsCost": 370.95,
+          "providerCostBs": 296.76,
+          "providerCostUsd": 24.51,
+          "usdPrice": 30.63
+        },
+        {
+          "id": "rbx-3000",
+          "name": "3000 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 395.02,
+          "gamerPointsEarned": 987,
+          "creditsCost": 395.02,
+          "providerCostBs": 316.02,
+          "providerCostUsd": 26.1,
+          "usdPrice": 32.62
+        },
+        {
+          "id": "rbx-3500",
+          "name": "3500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 458.35,
+          "gamerPointsEarned": 1145,
+          "creditsCost": 458.35,
+          "providerCostBs": 366.68,
+          "providerCostUsd": 30.28,
+          "usdPrice": 37.85
+        },
+        {
+          "id": "rbx-4000",
+          "name": "4000 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 521.69,
+          "gamerPointsEarned": 1304,
+          "creditsCost": 521.69,
+          "providerCostBs": 417.35,
+          "providerCostUsd": 34.46,
+          "usdPrice": 43.08
+        },
+        {
+          "id": "rbx-4500",
+          "name": "4500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 585.02,
+          "gamerPointsEarned": 1462,
+          "creditsCost": 585.02,
+          "providerCostBs": 468.02,
+          "providerCostUsd": 38.65,
+          "usdPrice": 48.31
+        },
+        {
+          "id": "rbx-5000",
+          "name": "5000 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 648.36,
+          "gamerPointsEarned": 1620,
+          "creditsCost": 648.36,
+          "providerCostBs": 518.69,
+          "providerCostUsd": 42.83,
+          "usdPrice": 53.54
+        },
+        {
+          "id": "rbx-7500",
+          "name": "7500 Robux",
+          "bonus": "+15 Bs inc.",
+          "type": "currency",
+          "priceBs": 965.04,
+          "gamerPointsEarned": 2412,
+          "creditsCost": 965.04,
+          "providerCostBs": 772.03,
+          "providerCostUsd": 63.75,
+          "usdPrice": 79.69
+        }
+      ]
+    },
+    {
+      "id": "gift-steam",
+      "slug": "steam-gift-cards",
+      "name": "Steam (Gift Cards USD)",
+      "badgeCode": "STEAM",
+      "category": "Gift Cards",
+      "categoryColor": "blue",
+      "section": "giftcards",
+      "currencyName": "Steam USD",
+      "status": "operativo",
+      "image": "/images/games/steam.jpg",
+      "description": "Tarjetas de regalo oficiales de Steam Wallet para recargar tu saldo en dólares.",
+      "packages": [
+        {
+          "id": "steam-9-6",
+          "name": "Steam .60 USD",
+          "bonus": "Código Digital",
+          "type": "currency",
+          "priceBs": 150.5,
+          "usdPrice": 9.6,
+          "gamerPointsEarned": 376,
+          "creditsCost": 150.5,
+          "providerCostBs": 120.4,
+          "providerCostUsd": 9.94
+        },
+        {
+          "id": "steam-19-35",
+          "name": "Steam 9.35 USD",
+          "bonus": "Código Digital",
+          "type": "currency",
+          "priceBs": 300,
+          "usdPrice": 19.35,
+          "gamerPointsEarned": 750,
+          "creditsCost": 300,
+          "providerCostBs": 240,
+          "providerCostUsd": 19.82
+        },
+        {
+          "id": "steam-38-7",
+          "name": "Steam 8.70 USD",
+          "bonus": "Código Digital",
+          "type": "currency",
+          "priceBs": 598,
+          "usdPrice": 38.7,
+          "gamerPointsEarned": 1495,
+          "creditsCost": 598,
+          "providerCostBs": 478.4,
+          "providerCostUsd": 39.5
+        }
+      ]
+    },
+    {
+      "id": "rec-coc-bonus",
+      "slug": "clash-of-clans",
+      "name": "Clash of Clans (Con Bonus)",
+      "badgeCode": "COC",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "amber",
+      "section": "account_recharge",
+      "currencyName": "Gemas",
+      "status": "operativo",
+      "image": "/images/games/clash-of-clans.jpg",
+      "description": "Gemas y Pase de Oro con bonus oficial para Clash of Clans con Player Tag / Supercell ID.",
+      "packages": [
+        {
+          "id": "coc-80",
+          "name": "80 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        },
+        {
+          "id": "coc-500",
+          "name": "500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 44.5,
+          "gamerPointsEarned": 111,
+          "creditsCost": 44.5,
+          "providerCostBs": 35.6,
+          "providerCostUsd": 2.94,
+          "usdPrice": 3.67
+        },
+        {
+          "id": "coc-1200",
+          "name": "1200 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 77.5,
+          "gamerPointsEarned": 193,
+          "creditsCost": 77.5,
+          "providerCostBs": 62,
+          "providerCostUsd": 5.12,
+          "usdPrice": 6.4
+        },
+        {
+          "id": "coc-pass",
+          "name": "Pase de Oro (Con Bonus)",
+          "bonus": "Pase Oro",
+          "type": "pass",
+          "priceBs": 78,
+          "gamerPointsEarned": 195,
+          "creditsCost": 78,
+          "providerCostBs": 62.4,
+          "providerCostUsd": 5.15,
+          "usdPrice": 6.44
+        },
+        {
+          "id": "coc-2500",
+          "name": "2500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 142,
+          "gamerPointsEarned": 355,
+          "creditsCost": 142,
+          "providerCostBs": 113.6,
+          "providerCostUsd": 9.38,
+          "usdPrice": 11.73
+        },
+        {
+          "id": "coc-6500",
+          "name": "6500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 344.5,
+          "gamerPointsEarned": 861,
+          "creditsCost": 344.5,
+          "providerCostBs": 275.6,
+          "providerCostUsd": 22.76,
+          "usdPrice": 28.45
+        },
+        {
+          "id": "coc-14000",
+          "name": "14000 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 670.5,
+          "gamerPointsEarned": 1676,
+          "creditsCost": 670.5,
+          "providerCostBs": 536.4,
+          "providerCostUsd": 44.29,
+          "usdPrice": 55.37
+        }
+      ]
+    },
+    {
+      "id": "rec-coc-nobonus",
+      "slug": "clash-of-clans-sin-bonus",
+      "name": "Clash of Clans (Sin Bonus)",
+      "badgeCode": "COC-SB",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "amber",
+      "section": "account_recharge",
+      "currencyName": "Gemas",
+      "status": "mantenimiento",
+      "image": "/images/games/clash-of-clans.jpg",
+      "description": "De momento en mantenimiento.",
+      "packages": [
+        {
+          "id": "coc-sb-maint",
+          "name": "Servicio en Mantenimiento",
+          "bonus": null,
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        }
+      ]
+    },
+    {
+      "id": "rec-cr-bonus",
+      "slug": "clash-royale",
+      "name": "Clash Royale (Con Bonus)",
+      "badgeCode": "CR-G",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "blue",
+      "section": "account_recharge",
+      "currencyName": "Gemas",
+      "status": "operativo",
+      "image": "/images/games/clash-royale.jpg",
+      "description": "Gemas y Pass Royale con bonus oficial para Clash Royale con Player Tag.",
+      "packages": [
+        {
+          "id": "cr-80",
+          "name": "80 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        },
+        {
+          "id": "cr-500",
+          "name": "500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 44.5,
+          "gamerPointsEarned": 111,
+          "creditsCost": 44.5,
+          "providerCostBs": 35.6,
+          "providerCostUsd": 2.94,
+          "usdPrice": 3.67
+        },
+        {
+          "id": "cr-1200",
+          "name": "1200 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 77.5,
+          "gamerPointsEarned": 193,
+          "creditsCost": 77.5,
+          "providerCostBs": 62,
+          "providerCostUsd": 5.12,
+          "usdPrice": 6.4
+        },
+        {
+          "id": "cr-pass",
+          "name": "Pass Royale (Con Bonus)",
+          "bonus": "Pass Royale",
+          "type": "pass",
+          "priceBs": 136.5,
+          "gamerPointsEarned": 341,
+          "creditsCost": 136.5,
+          "providerCostBs": 109.2,
+          "providerCostUsd": 9.02,
+          "usdPrice": 11.27
+        },
+        {
+          "id": "cr-2500",
+          "name": "2500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 142.5,
+          "gamerPointsEarned": 356,
+          "creditsCost": 142.5,
+          "providerCostBs": 114,
+          "providerCostUsd": 9.41,
+          "usdPrice": 11.77
+        },
+        {
+          "id": "cr-6500",
+          "name": "6500 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 344.5,
+          "gamerPointsEarned": 861,
+          "creditsCost": 344.5,
+          "providerCostBs": 275.6,
+          "providerCostUsd": 22.76,
+          "usdPrice": 28.45
+        },
+        {
+          "id": "cr-14000",
+          "name": "14000 Gemas (Con Bonus)",
+          "bonus": "Con Bonus",
+          "type": "currency",
+          "priceBs": 670.5,
+          "gamerPointsEarned": 1676,
+          "creditsCost": 670.5,
+          "providerCostBs": 536.4,
+          "providerCostUsd": 44.29,
+          "usdPrice": 55.37
+        }
+      ]
+    },
+    {
+      "id": "rec-cr-nobonus",
+      "slug": "clash-royale-sin-bonus",
+      "name": "Clash Royale (Sin Bonus)",
+      "badgeCode": "CR-SB",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "blue",
+      "section": "account_recharge",
+      "currencyName": "Gemas",
+      "status": "mantenimiento",
+      "image": "/images/games/clash-royale.jpg",
+      "description": "De momento en mantenimiento.",
+      "packages": [
+        {
+          "id": "cr-sb-maint",
+          "name": "Servicio en Mantenimiento",
+          "bonus": null,
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        }
+      ]
+    },
+    {
+      "id": "rec-brawl-stars",
+      "slug": "brawl-stars",
+      "name": "Brawl Stars",
+      "badgeCode": "BS-G",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "yellow",
+      "section": "account_recharge",
+      "currencyName": "Gemas",
+      "status": "mantenimiento",
+      "image": "/images/games/brawl-stars.jpg",
+      "description": "De momento en mantenimiento.",
+      "packages": [
+        {
+          "id": "brawl-maint",
+          "name": "Servicio en Mantenimiento",
+          "bonus": null,
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        }
+      ]
+    },
+    {
+      "id": "rec-fortnite",
+      "slug": "fortnite",
+      "name": "Fortnite (Pavos)",
+      "badgeCode": "FN",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "purple",
+      "section": "account_recharge",
+      "currencyName": "V-Bucks (Pavos)",
+      "status": "operativo",
+      "image": "/images/games/fortnite.jpg",
+      "description": "Recarga directa de Pavos (V-Bucks) para Fortnite en tu cuenta de Epic Games.",
+      "packages": [
+        {
+          "id": "fn-800",
+          "name": "800 Pavos",
+          "bonus": "V-Bucks",
+          "type": "currency",
+          "priceBs": 130.5,
+          "gamerPointsEarned": 326,
+          "creditsCost": 130.5,
+          "providerCostBs": 104.4,
+          "providerCostUsd": 8.62,
+          "usdPrice": 10.78
+        },
+        {
+          "id": "fn-2400",
+          "name": "2400 Pavos",
+          "bonus": "V-Bucks",
+          "type": "currency",
+          "priceBs": 316.5,
+          "gamerPointsEarned": 791,
+          "creditsCost": 316.5,
+          "providerCostBs": 253.2,
+          "providerCostUsd": 20.91,
+          "usdPrice": 26.14
+        },
+        {
+          "id": "fn-4500",
+          "name": "4500 Pavos",
+          "bonus": "V-Bucks",
+          "type": "currency",
+          "priceBs": 508.5,
+          "gamerPointsEarned": 1271,
+          "creditsCost": 508.5,
+          "providerCostBs": 406.8,
+          "providerCostUsd": 33.59,
+          "usdPrice": 41.99
+        },
+        {
+          "id": "fn-12500",
+          "name": "12500 Pavos",
+          "bonus": "V-Bucks",
+          "type": "currency",
+          "priceBs": 1158.5,
+          "gamerPointsEarned": 2896,
+          "creditsCost": 1158.5,
+          "providerCostBs": 926.8,
+          "providerCostUsd": 76.53,
+          "usdPrice": 95.66
+        }
+      ]
+    },
+    {
+      "id": "rec-roblox-cuenta",
+      "slug": "roblox-cuenta",
+      "name": "Roblox (Recarga por Cuenta)",
+      "badgeCode": "RBX-C",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "amber",
+      "section": "account_recharge",
+      "currencyName": "Robux",
+      "status": "operativo",
+      "image": "/images/games/roblox-cuenta.jpg",
+      "description": "Recarga directa de Robux a tu usuario de Roblox con entrega rápida.",
+      "packages": [
+        {
+          "id": "rbxc-500",
+          "name": "500 Robux",
+          "bonus": "Recarga Directa",
+          "type": "currency",
+          "priceBs": 78,
+          "gamerPointsEarned": 195,
+          "creditsCost": 78,
+          "providerCostBs": 62.4,
+          "providerCostUsd": 5.15,
+          "usdPrice": 6.44
+        },
+        {
+          "id": "rbxc-1000",
+          "name": "1000 Robux",
+          "bonus": "Recarga Directa",
+          "type": "currency",
+          "priceBs": 143,
+          "gamerPointsEarned": 357,
+          "creditsCost": 143,
+          "providerCostBs": 114.4,
+          "providerCostUsd": 9.45,
+          "usdPrice": 11.81
+        },
+        {
+          "id": "rbxc-2000",
+          "name": "2000 Robux",
+          "bonus": "Recarga Directa",
+          "type": "currency",
+          "priceBs": 276,
+          "gamerPointsEarned": 690,
+          "creditsCost": 276,
+          "providerCostBs": 220.8,
+          "providerCostUsd": 18.23,
+          "usdPrice": 22.79
+        },
+        {
+          "id": "rbxc-5250",
+          "name": "5250 Robux",
+          "bonus": "Recarga Directa",
+          "type": "currency",
+          "priceBs": 670.5,
+          "gamerPointsEarned": 1676,
+          "creditsCost": 670.5,
+          "providerCostBs": 536.4,
+          "providerCostUsd": 44.29,
+          "usdPrice": 55.37
+        }
+      ]
+    },
+    {
+      "id": "rec-tiktok",
+      "slug": "tiktok-monedas",
+      "name": "TikTok (Monedas)",
+      "badgeCode": "TT",
+      "category": "Recargas por Cuenta",
+      "categoryColor": "cyan",
+      "section": "account_recharge",
+      "currencyName": "Monedas TikTok",
+      "status": "operativo",
+      "image": "/images/games/tiktok.jpg",
+      "description": "Recarga oficial de Monedas para directos, regalos y creadores en TikTok con tu @usuario.",
+      "packages": [
+        {
+          "id": "tt-30",
+          "name": "30 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 10,
+          "gamerPointsEarned": 25,
+          "creditsCost": 10,
+          "providerCostBs": 8,
+          "providerCostUsd": 0.66,
+          "usdPrice": 0.83
+        },
+        {
+          "id": "tt-350",
+          "name": "350 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 60,
+          "gamerPointsEarned": 150,
+          "creditsCost": 60,
+          "providerCostBs": 48,
+          "providerCostUsd": 3.96,
+          "usdPrice": 4.95
+        },
+        {
+          "id": "tt-700",
+          "name": "700 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 108,
+          "gamerPointsEarned": 270,
+          "creditsCost": 108,
+          "providerCostBs": 86.4,
+          "providerCostUsd": 7.13,
+          "usdPrice": 8.92
+        },
+        {
+          "id": "tt-1400",
+          "name": "1400 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 204,
+          "gamerPointsEarned": 510,
+          "creditsCost": 204,
+          "providerCostBs": 163.2,
+          "providerCostUsd": 13.48,
+          "usdPrice": 16.85
+        },
+        {
+          "id": "tt-3500",
+          "name": "3500 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 496,
+          "gamerPointsEarned": 1240,
+          "creditsCost": 496,
+          "providerCostBs": 396.8,
+          "providerCostUsd": 32.77,
+          "usdPrice": 40.96
+        },
+        {
+          "id": "tt-5000",
+          "name": "5000 Monedas",
+          "bonus": "TikTok Coins",
+          "type": "currency",
+          "priceBs": 696,
+          "gamerPointsEarned": 1740,
+          "creditsCost": 696,
+          "providerCostBs": 556.8,
+          "providerCostUsd": 45.98,
+          "usdPrice": 57.47
+        }
+      ]
+    },
+    {
+      "id": "soft-autodesk",
+      "slug": "autodesk-suite",
+      "name": "Autodesk Suite 2026",
+      "badgeCode": "AD",
+      "category": "Software & Licencias",
+      "categoryColor": "cyan",
+      "section": "software",
+      "currencyName": "Licencias a tu Correo",
+      "status": "operativo",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "description": "Licencia oficial educativa / anual Autodesk para AutoCAD, Revit, Civil 3D, 3ds Max, Maya e Inventor con activación directa a tu correo.",
+      "packages": [
+        {
+          "id": "autodesk-6-meses",
+          "name": "Autodesk Original 6 Meses (A tu Correo)",
+          "bonus": "AutoCAD + Revit + Maya (6 Meses)",
+          "type": "currency",
+          "priceBs": 84.77,
+          "usdPrice": 7,
+          "providerCostBs": 21.19,
+          "providerCostUsd": 1.75,
+          "creditsCost": 84.77,
+          "gamerPointsEarned": 210
+        },
+        {
+          "id": "autodesk-1-ano",
+          "name": "Autodesk Suite 1 Año (EDU o Anual a tu Correo)",
+          "bonus": "Suite Completa 12 Meses",
+          "type": "currency",
+          "priceBs": 145.32,
+          "usdPrice": 12,
+          "providerCostBs": 48.44,
+          "providerCostUsd": 4,
+          "creditsCost": 145.32,
+          "gamerPointsEarned": 360
+        }
+      ]
+    },
+    {
+      "id": "soft-s10",
+      "slug": "s10-presupuestos",
+      "name": "S10 Presupuestos (Software)",
+      "badgeCode": "S10",
+      "category": "Software & Licencias",
+      "categoryColor": "emerald",
+      "section": "software",
+      "currencyName": "Instalador + Licencia",
+      "status": "operativo",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "description": "Software profesional de presupuestos y costos para ingeniería y construcción. Descarga directa desde Google Drive con guía paso a paso.",
+      "packages": [
+        {
+          "id": "s10-presupuestos-full",
+          "name": "S10 Presupuestos (Descarga Google Drive + Guía)",
+          "bonus": "Instalador Completo + Licencia Permanente",
+          "type": "currency",
+          "priceBs": 121.1,
+          "usdPrice": 10,
+          "providerCostBs": 42.63,
+          "providerCostUsd": 3.52,
+          "creditsCost": 121.1,
+          "gamerPointsEarned": 300
+        }
+      ]
+    },
+    {
+      "id": "soft-windows",
+      "slug": "windows-licencias",
+      "name": "Windows 10 / 11 Pro (Licencias)",
+      "badgeCode": "WIN",
+      "category": "Software & Licencias",
+      "categoryColor": "indigo",
+      "section": "software",
+      "currencyName": "Clave Digital Permanente",
+      "status": "operativo",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "description": "Licencias digitales originales de activación directa permanente para Windows 11 Pro y Windows 10 Pro OEM/Retail.",
+      "packages": [
+        {
+          "id": "win11-pro-permanente",
+          "name": "Windows 11 Pro (Activación Directa Permanente)",
+          "bonus": "Activación Online Oficial",
+          "type": "currency",
+          "priceBs": 60.55,
+          "usdPrice": 5,
+          "providerCostBs": 18.17,
+          "providerCostUsd": 1.5,
+          "creditsCost": 60.55,
+          "gamerPointsEarned": 150
+        },
+        {
+          "id": "win10-pro-oem",
+          "name": "Windows 10 Pro OEM (Licencia Permanente)",
+          "bonus": "Clave Digital Permanente",
+          "type": "currency",
+          "priceBs": 60.55,
+          "usdPrice": 5,
+          "providerCostBs": 18.17,
+          "providerCostUsd": 1.5,
+          "creditsCost": 60.55,
+          "gamerPointsEarned": 150
+        },
+        {
+          "id": "win10-11-retail",
+          "name": "Win10/11 Pro/Home OEM/Retail",
+          "bonus": "Licencia Retail / OEM",
+          "type": "currency",
+          "priceBs": 60.55,
+          "usdPrice": 5,
+          "providerCostBs": 18.17,
+          "providerCostUsd": 1.5,
+          "creditsCost": 60.55,
+          "gamerPointsEarned": 150
         }
       ]
     }
@@ -829,6 +2364,57 @@
     }
   ],
   "giftCodes": [],
+  "coupons": [],
   "feedback": [],
-  "news": []
+  "news": [],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "nick": "Carlos_LP",
+      "city": "La Paz",
+      "gameName": "Free Fire",
+      "packageName": "1060 Diamantes (+106 bono)",
+      "orderCode": "#GR-9182",
+      "rating": 5,
+      "comment": "¡Súper rápido! Pagué por QR Yape y en menos de 3 minutos ya tenía los diamantes en mi cuenta. Recomendado 100%.",
+      "createdAt": "2026-10-29T14:20:00.000Z",
+      "verified": true
+    },
+    {
+      "id": "rev-2",
+      "nick": "Valeria_Cochala",
+      "city": "Cochabamba",
+      "gameName": "Roblox",
+      "packageName": "1000 Robux",
+      "orderCode": "#GR-6721",
+      "rating": 5,
+      "comment": "La mejor tienda gamer de Bolivia. Compré con mis créditos acumulados de la ruleta y me salió baratísimo.",
+      "createdAt": "2026-10-30T18:45:00.000Z",
+      "verified": true
+    },
+    {
+      "id": "rev-3",
+      "nick": "Alex_SCZ",
+      "city": "Santa Cruz",
+      "gameName": "Steam",
+      "packageName": "19.35 USD (Gift Card)",
+      "orderCode": "#GR-4410",
+      "rating": 5,
+      "comment": "El código de Steam funcionó a la primera en mi cuenta de Bolivia. La atención por WhatsApp es de 10.",
+      "createdAt": "2026-10-31T20:10:00.000Z",
+      "verified": true
+    },
+    {
+      "id": "rev-4",
+      "nick": "Mauricio_TJA",
+      "city": "Tarija",
+      "gameName": "Crunchyroll",
+      "packageName": "1 Perfil (1 Mes)",
+      "orderCode": "#GR-3819",
+      "rating": 5,
+      "comment": "Streaming funcionando sin caídas. Me mandaron el comprobante digital y la cuenta al instante por WhatsApp.",
+      "createdAt": "2026-11-01T02:15:00.000Z",
+      "verified": true
+    }
+  ]
 }

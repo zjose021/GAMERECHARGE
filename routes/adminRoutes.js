@@ -16,6 +16,7 @@ router.get('/export-csv', adminController.exportFinancialCsv);
 router.post('/toggle-status', adminController.toggleAdminStatus);
 router.post('/toggle-maintenance', adminController.toggleMaintenance);
 router.post('/toggle-game-status', adminController.toggleGameStatus);
+router.post('/toggle-double-gp', adminController.toggleDoubleGpEvent);
 
 // Gestor de Pedidos y Clientes (Fase 2)
 router.post('/aprobar-pedido', adminController.approveOrder);
@@ -35,9 +36,16 @@ router.post('/catalogo/eliminar-paquete', adminController.deletePackage);
 router.post('/catalogo/editar-juego', adminController.updateGameInfo);
 router.post('/catalogo/agregar-juego', adminController.addGame);
 
+// Gestor de Cupones Promocionales (Feature 5)
+router.post('/cupones/crear', adminController.createCoupon);
+router.post('/cupones/toggle', adminController.toggleCoupon);
+router.post('/cupones/eliminar', adminController.deleteCoupon);
+
 // Centro de Doble Respaldo: Firebase Firestore (Opción B) + Google Drive & JSON (Opción A)
 router.get('/backup-json', adminController.downloadJsonBackup);
 router.post('/restore-json', adminController.restoreJsonBackup);
 router.post('/sync-metadata', adminController.updateCloudSyncMetadata);
+router.post('/cloud-sync-now', adminController.forceCloudSyncNow);
 
 module.exports = router;
+

@@ -3,9 +3,9 @@
  * GAMERECHARGES - Bolivia
  *
  * Funcionalidades clave:
- * 1. AL ARRANCAR (Boot / Wake up en Render): Descarga la última copia de seguridad desde Firestore y la restaura en database.json.
- * 2. EN CADA CAMBIO (Registro de usuario, pedidos, ruleta GP, etc.): Sube una copia espejo a Firestore en tiempo real.
- * 3. ANTES DE APAGARSE (SIGTERM / SIGINT de Render): Guarda el estado final antes de que el contenedor se cierre.
+ * 1. AL ARRANCAR (Boot / Wake up en Render): Descarga la última copia de seguridad desde Firestore y la compara por timestamp con la local.
+ * 2. EN CADA CAMBIO: Sube una copia espejo a Firestore en tiempo real usando una cola no bloqueante pero con la garantía de que siempre se sube el estado más reciente.
+ * 3. ANTES DE APAGARSE (SIGTERM / SIGINT de Render): Guarda el estado final con timestamp antes de que el contenedor se cierre.
  */
 
 const fs = require('fs').promises;
@@ -23,26 +23,21 @@ const API_KEY = config.apiKey;
 const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/system/live_database?key=${API_KEY}`;
 
 let isSaving = false;
-let pendingSave = false;
+let pendingData = null;
+let saveQueuePromise = null;
 
-/**
- * Guarda el contenido completo de database.json en Firestore
- */
-async function saveDatabaseToCloud(dbData) {
+async function doUpload(dbData) {
   if (!API_KEY || !PROJECT_ID) return false;
-
-  if (isSaving) {
-    pendingSave = true;
-    return;
-  }
-
-  isSaving = true;
   try {
     const rawJson = JSON.stringify(dbData || {});
+    const nowIso = new Date().toISOString();
+    const epoch = Number(dbData.settings?.lastUpdated || Date.now());
+
     const payload = {
       fields: {
         payloadJson: { stringValue: rawJson },
-        updatedAt: { stringValue: new Date().toISOString() },
+        updatedAt: { stringValue: nowIso },
+        lastUpdatedEpoch: { integerValue: String(epoch) },
         usersCount: { integerValue: String(dbData.users ? dbData.users.length : 0) },
         ordersCount: { integerValue: String(dbData.orders ? dbData.orders.length : 0) },
       },
@@ -60,19 +55,41 @@ async function saveDatabaseToCloud(dbData) {
       return false;
     }
 
-    console.log(`[CLOUD PERSISTENCE] ✅ Respaldo en Firestore actualizado con éxito (${dbData.users?.length || 0} usuarios).`);
+    console.log(`[CLOUD PERSISTENCE] ✅ Respaldo en Firestore actualizado con éxito (${dbData.users?.length || 0} usuarios | ${epoch}).`);
     return true;
   } catch (error) {
     console.warn('[CLOUD PERSISTENCE] Fallo de red temporal al sincronizar con Firestore:', error.message);
     return false;
-  } finally {
-    isSaving = false;
-    if (pendingSave) {
-      pendingSave = false;
-      // Si hubo otro cambio mientras guardaba, ejecutar el último
-      saveDatabaseToCloud(dbData).catch(() => {});
-    }
   }
+}
+
+/**
+ * Guarda el contenido completo de database.json en Firestore.
+ * Si ya hay una operación en curso, almacena el estado más reciente en pendingData
+ * y continúa ejecutando hasta que no queden cambios pendientes.
+ */
+async function saveDatabaseToCloud(dbData) {
+  pendingData = dbData;
+  if (isSaving) {
+    return saveQueuePromise;
+  }
+
+  isSaving = true;
+  saveQueuePromise = (async () => {
+    try {
+      while (pendingData) {
+        const dataToUpload = pendingData;
+        pendingData = null;
+        await doUpload(dataToUpload);
+      }
+      return true;
+    } finally {
+      isSaving = false;
+      saveQueuePromise = null;
+    }
+  })();
+
+  return saveQueuePromise;
 }
 
 /**
@@ -105,7 +122,7 @@ async function loadDatabaseFromCloud() {
 
 /**
  * Sincronización inicial al prender Render:
- * Compara database.json local con el de Firestore. Si en Firestore hay más usuarios o pedidos, restaura Firestore.
+ * Compara database.json local con el de Firestore por timestamp y cantidad de usuarios.
  */
 async function syncOnStartup() {
   console.log('[CLOUD PERSISTENCE] 🔄 Verificando respaldo persistente en Firebase Firestore...');
@@ -120,26 +137,37 @@ async function syncOnStartup() {
       localData = null;
     }
 
-    if (cloudData) {
+    if (cloudData && localData) {
+      const cloudTime = Number(cloudData.settings?.lastUpdated || 0);
+      const localTime = Number(localData.settings?.lastUpdated || 0);
       const cloudUsers = cloudData.users ? cloudData.users.length : 0;
-      const localUsers = localData && localData.users ? localData.users.length : 0;
+      const localUsers = localData.users ? localData.users.length : 0;
 
-      // Si la nube tiene más o igual información, o si el disco local solo tiene el admin inicial (1 usuario)
-      if (cloudUsers > localUsers || (localUsers <= 1 && cloudUsers >= 1)) {
-        console.log(`[CLOUD PERSISTENCE] ⚡ Restaurando base de datos desde Firestore (${cloudUsers} usuarios, ${cloudData.orders?.length || 0} pedidos)...`);
+      // Si la nube tiene una versión con timestamp estrictamente posterior
+      if (cloudTime > localTime) {
+        console.log(`[CLOUD PERSISTENCE] ⚡ Respaldo en la nube más reciente (${cloudTime} > ${localTime}). Restaurando desde Firestore...`);
         const payload = JSON.stringify(cloudData, null, 2);
         await fs.writeFile(DB_PATH, payload, 'utf-8');
         await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
-        console.log('[CLOUD PERSISTENCE] ✅ ¡Base de datos restaurada al encender el servidor! Cero pérdida de datos.');
         return cloudData;
-      } else if (localData) {
-        // Si el local tiene datos nuevos que no estaban en la nube, subirlos a la nube
-        console.log('[CLOUD PERSISTENCE] Subiendo estado actual de la tienda a Firestore...');
+      } else if (localTime > cloudTime) {
+        console.log(`[CLOUD PERSISTENCE] ⚡ Disco local más reciente (${localTime} > ${cloudTime}). Subiendo a Firestore...`);
         await saveDatabaseToCloud(localData);
         return localData;
+      } else if (cloudUsers > localUsers) {
+        console.log(`[CLOUD PERSISTENCE] ⚡ Nube tiene más usuarios (${cloudUsers} > ${localUsers}). Restaurando...`);
+        const payload = JSON.stringify(cloudData, null, 2);
+        await fs.writeFile(DB_PATH, payload, 'utf-8');
+        await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
+        return cloudData;
       }
-    } else if (localData) {
-      console.log('[CLOUD PERSISTENCE] Inicializando respaldo maestro en Firestore por primera vez...');
+      return localData;
+    } else if (cloudData && !localData) {
+      const payload = JSON.stringify(cloudData, null, 2);
+      await fs.writeFile(DB_PATH, payload, 'utf-8');
+      await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
+      return cloudData;
+    } else if (localData && !cloudData) {
       await saveDatabaseToCloud(localData);
       return localData;
     }
@@ -150,7 +178,7 @@ async function syncOnStartup() {
 }
 
 /**
- * Configura los manejadores de cierre de proceso (SIGTERM, SIGINT) para guardar antes de apagarse
+ * Configura los manejadores de cierre de proceso (SIGTERM, SIGINT) para guardar antes de apagarse en Render
  */
 function setupGracefulShutdown() {
   const handleExit = async (signal) => {
@@ -158,6 +186,8 @@ function setupGracefulShutdown() {
     try {
       const raw = await fs.readFile(DB_PATH, 'utf-8');
       const data = JSON.parse(raw);
+      if (!data.settings) data.settings = {};
+      data.settings.lastUpdated = Date.now();
       await saveDatabaseToCloud(data);
       console.log('[CLOUD PERSISTENCE] ✅ Copia final guardada en Firestore antes de apagar.');
     } catch (err) {

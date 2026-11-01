@@ -25,11 +25,24 @@ router.post('/api/wheel/spin', gamerWheelController.spinWheel);
 router.get('/creditos', catalogController.renderBuyCreditsPage);
 router.post('/creditos/comprar', catalogController.createCreditTopupOrder);
 
+// Membresías VIP Mensuales (Gold Rank: 20 Bs / Diamond Rank: 35 Bs)
+router.post('/membresia/comprar', catalogController.purchaseMembership);
+
 // Sistema Dual de Compra (Modalidad A: Recargar a mi cuenta | Modalidad B: Generar Código para un amigo)
 router.post('/orden/crear', catalogController.createOrder);
 
 // Canje de Código de Regalo de 8 letras ("🎟️ Canjear Código")
 router.post('/canjear-codigo', catalogController.redeemGiftCode);
+
+// Carrito de Compras Multi-Producto (Feature 7)
+router.get('/carrito', catalogController.renderCartPage);
+router.post('/carrito/checkout', catalogController.checkoutCart);
+
+// Verificador Automático de Nick por ID de Jugador (Feature 1)
+router.get('/api/verify-player-id', catalogController.verifyPlayerIdApi);
+
+// Validador de Cupones de Descuento Promocionales (Feature 5)
+router.post('/api/coupons/validate', catalogController.validateCouponApi);
 
 // API pública del Rastreador Exprés de Pedidos (#GR-XXXX)
 router.get('/api/track/:code', catalogController.trackOrderApi);
@@ -57,5 +70,12 @@ router.post('/api/support-ai', aiSupportController.askSupportAi);
 // Buzón de Feedback
 router.post('/feedback', catalogController.submitFeedback);
 
+// Idea 3: Estado de Servidores en Vivo
+router.get('/estado', catalogController.renderStatusPage);
+
+// Idea 4: Reseñas y Calificaciones con Estrellas
+router.post('/resenas/crear', catalogController.submitReview);
+
 module.exports = router;
+
 

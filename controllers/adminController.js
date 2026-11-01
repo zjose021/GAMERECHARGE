@@ -19,6 +19,7 @@ const {
   VIP_GOAL_GP,
 } = require('../models/economy');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
+const { saveDatabaseToCloud } = require('../models/cloudPersistence');
 
 /**
  * Middleware de protección de ruta Admin
@@ -112,6 +113,7 @@ async function renderDashboard(req, res) {
       orders: filteredOrders,
       users: db.users,
       giftCodes: db.giftCodes,
+      coupons: db.coupons || [],
       feedback: db.feedback,
       news: db.news,
       formatBs,
@@ -262,6 +264,50 @@ async function toggleGameStatus(req, res) {
   } catch (error) {
     console.error('[ADMIN toggleGameStatus ERROR]:', error);
     return res.redirect('/admin');
+  }
+}
+
+/**
+ * Conmuta o configura el Evento Doble GP / Happy Hour (POST /admin/toggle-double-gp)
+ */
+async function toggleDoubleGpEvent(req, res) {
+  try {
+    const action = req.body && req.body.action === 'stop' ? 'stop' : 'start';
+    const durationMinutes = Math.max(5, Number(req.body && req.body.durationMinutes ? req.body.durationMinutes : 60));
+    const label = String(req.body && req.body.label ? req.body.label : 'Evento Happy Hour 2x GP').trim();
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      if (action === 'stop') {
+        data.settings.doubleGpEvent = {
+          active: false,
+          expiresAt: null,
+          durationMinutes,
+          startedAt: null,
+          label,
+        };
+      } else {
+        const now = Date.now();
+        const expiresAt = new Date(now + durationMinutes * 60 * 1000).toISOString();
+        data.settings.doubleGpEvent = {
+          active: true,
+          expiresAt,
+          durationMinutes,
+          startedAt: new Date(now).toISOString(),
+          label,
+        };
+      }
+      return data;
+    });
+
+    const msg = action === 'stop'
+      ? 'Evento Doble GP desactivado.'
+      : `¡Evento Doble GP activado por ${durationMinutes} minutos! Todas las compras recibirán x2 GamerPoints.`;
+
+    return res.redirect(`/admin?notice=${encodeURIComponent(msg)}#evento-doble-gp`);
+  } catch (error) {
+    console.error('[ADMIN toggleDoubleGpEvent ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+modificar+evento+Doble+GP');
   }
 }
 
@@ -549,6 +595,15 @@ async function updateAdminConfig(req, res) {
       }
       data.settings.discordWebhookUrl = discordWebhookUrl;
       data.settings.discordProofWebhookUrl = discordProofWebhookUrl || discordWebhookUrl;
+      if (req.body.binancePayId !== undefined) {
+        data.settings.binancePayId = String(req.body.binancePayId).trim();
+      }
+      if (req.body.binanceAccountName !== undefined) {
+        data.settings.binanceAccountName = String(req.body.binanceAccountName).trim();
+      }
+      if (req.body.binanceUsdtNetwork !== undefined) {
+        data.settings.binanceUsdtNetwork = String(req.body.binanceUsdtNetwork).trim();
+      }
       return data;
     });
 
@@ -1135,6 +1190,107 @@ async function updateCloudSyncMetadata(req, res) {
   }
 }
 
+/**
+ * Crea un cupón promocional de descuento (POST /admin/cupones/crear)
+ */
+async function createCoupon(req, res) {
+  try {
+    const rawCode = req.body && req.body.code ? String(req.body.code).trim().toUpperCase() : '';
+    const discountType = req.body && req.body.discountType === 'percentage' ? 'percentage' : 'fixed_bs';
+    const discountValue = Math.max(0.5, Number(req.body && req.body.discountValue ? req.body.discountValue : 5));
+    const minPurchaseBs = Math.max(0, Number(req.body && req.body.minPurchaseBs ? req.body.minPurchaseBs : 0));
+    const maxUses = Math.max(0, Number(req.body && req.body.maxUses ? req.body.maxUses : 0));
+
+    if (!rawCode || rawCode.length < 3) {
+      return res.redirect('/admin?error=El+c%C3%B3digo+del+cup%C3%B3n+debe+tener+al+menos+3+caracteres#cupones');
+    }
+
+    let created = false;
+    await updateDB((data) => {
+      if (!Array.isArray(data.coupons)) data.coupons = [];
+      const exists = data.coupons.some((c) => c.code === rawCode);
+      if (exists) return data;
+
+      data.coupons.unshift({
+        id: `cpn-${Date.now()}`,
+        code: rawCode,
+        discountType,
+        discountValue,
+        minPurchaseBs,
+        maxUses,
+        usedCount: 0,
+        active: true,
+        createdAt: new Date().toISOString(),
+      });
+      created = true;
+      return data;
+    });
+
+    if (!created) {
+      return res.redirect(`/admin?error=El+cup%C3%B3n+${encodeURIComponent(rawCode)}+ya+existe#cupones`);
+    }
+
+    return res.redirect(`/admin?notice=Cup%C3%B3n+${encodeURIComponent(rawCode)}+creado+exitosamente#cupones`);
+  } catch (error) {
+    console.error('[ADMIN createCoupon ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+crear+cup%C3%B3n#cupones');
+  }
+}
+
+/**
+ * Activa o pausa un cupón (POST /admin/cupones/toggle)
+ */
+async function toggleCoupon(req, res) {
+  try {
+    const couponId = req.body && req.body.id ? String(req.body.id) : '';
+    await updateDB((data) => {
+      if (!Array.isArray(data.coupons)) data.coupons = [];
+      const c = data.coupons.find((cp) => cp.id === couponId);
+      if (c) {
+        c.active = !c.active;
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Estado+del+cup%C3%B3n+actualizado#cupones');
+  } catch (error) {
+    console.error('[ADMIN toggleCoupon ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+actualizar+cup%C3%B3n#cupones');
+  }
+}
+
+/**
+ * Elimina un cupón (POST /admin/cupones/eliminar)
+ */
+async function deleteCoupon(req, res) {
+  try {
+    const couponId = req.body && req.body.id ? String(req.body.id) : '';
+    await updateDB((data) => {
+      if (!Array.isArray(data.coupons)) data.coupons = [];
+      data.coupons = data.coupons.filter((c) => c.id !== couponId);
+      return data;
+    });
+    return res.redirect('/admin?notice=Cup%C3%B3n+eliminado+correctamente#cupones');
+  } catch (error) {
+    console.error('[ADMIN deleteCoupon ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+eliminar+cup%C3%B3n#cupones');
+  }
+}
+
+/**
+ * Fuerza la subida y sincronización inmediata a Firebase Firestore (POST /admin/cloud-sync-now)
+ */
+async function forceCloudSyncNow(req, res) {
+  try {
+    const db = await readDB();
+    db.settings.lastUpdated = Date.now();
+    await saveDatabaseToCloud(db);
+    return res.redirect('/admin?notice=Copia+de+seguridad+subida+a+Firestore+con+%C3%A9xito#respaldos');
+  } catch (error) {
+    console.error('[ADMIN forceCloudSyncNow ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+sincronizar+con+Firestore#respaldos');
+  }
+}
+
 module.exports = {
   requireAdmin,
   renderDashboard,
@@ -1159,4 +1315,10 @@ module.exports = {
   downloadJsonBackup,
   restoreJsonBackup,
   updateCloudSyncMetadata,
+  createCoupon,
+  toggleCoupon,
+  deleteCoupon,
+  forceCloudSyncNow,
+  toggleDoubleGpEvent,
 };
+

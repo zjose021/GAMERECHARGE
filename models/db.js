@@ -26,13 +26,27 @@ const DEFAULT_SCHEMA = {
     discordProofWebhookUrl:
       'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7',
     lastBackupAt: null,
+    doubleGpEvent: {
+      active: false,
+      expiresAt: null,
+      durationMinutes: 60,
+      startedAt: null,
+      label: 'Evento Happy Hour 2x GP',
+    },
+    binanceAvailable: false, // Temporalmente deshabilitado hasta configurar la cuenta oficial
+    binancePayId: '591746521',
+    binanceAccountName: 'Hector Zelada Vera',
+    binanceUsdtNetwork: 'USDT (Binance Pay / TRC-20)',
+    usdExchangeRate: 12.11, // Tipo de cambio actual: 1 USD = 12.11 Bs en Bolivia
   },
   users: [],
   products: [],
   orders: [],
   giftCodes: [],
+  coupons: [],
   feedback: [],
   news: [],
+  reviews: [],
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
@@ -79,8 +93,10 @@ async function readDB() {
       products: Array.isArray(parsed.products) ? parsed.products : [],
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       giftCodes: Array.isArray(parsed.giftCodes) ? parsed.giftCodes : [],
+      coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
       feedback: Array.isArray(parsed.feedback) ? parsed.feedback : [],
       news: Array.isArray(parsed.news) ? parsed.news : [],
+      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
     };
   } catch (err) {
     console.error('[DB PARSE ERROR] Intentando recuperar desde backup:', err.message);
@@ -100,12 +116,16 @@ async function readDB() {
  */
 function writeDB(newData) {
   return enqueueLock(async () => {
+    if (!newData.settings) newData.settings = {};
+    newData.settings.lastUpdated = Date.now();
     const tempPath = `${DB_PATH}.tmp`;
     const payload = JSON.stringify(newData, null, 2);
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(newData).catch(() => {});
+    await saveDatabaseToCloud(newData).catch((err) => {
+      console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
+    });
     return newData;
   });
 }
@@ -120,12 +140,16 @@ function updateDB(mutatorFn) {
   return enqueueLock(async () => {
     const currentData = await readDB();
     const updatedData = (await mutatorFn(currentData)) || currentData;
+    if (!updatedData.settings) updatedData.settings = {};
+    updatedData.settings.lastUpdated = Date.now();
     const tempPath = `${DB_PATH}.tmp`;
     const payload = JSON.stringify(updatedData, null, 2);
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(updatedData).catch(() => {});
+    await saveDatabaseToCloud(updatedData).catch((err) => {
+      console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
+    });
     return updatedData;
   });
 }

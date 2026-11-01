@@ -2,6 +2,18 @@
 
 <main class="flex-1">
 
+  <!-- BANNER EVENTO DOBLE GP EN VIVO (HAPPY HOUR) -->
+  <% if (settings && settings.doubleGpEvent && settings.doubleGpEvent.active && new Date(settings.doubleGpEvent.expiresAt).getTime() > Date.now()) { %>
+    <div class="relative z-30 bg-gradient-to-r from-amber-500 via-rose-500 to-amber-500 text-black py-2.5 px-4 font-display font-extrabold text-xs sm:text-sm text-center shadow-lg shadow-amber-500/20 flex flex-wrap items-center justify-center gap-2">
+      <span class="animate-bounce text-base">🔥</span>
+      <span class="uppercase tracking-wider">¡<%= settings.doubleGpEvent.label || 'EVENTO DOBLE GP ACTIVO' %>!</span>
+      <span class="font-sans font-bold text-black/90">Todas las compras otorgan x2 GamerPoints.</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-black/25 text-black text-xs font-mono font-bold" id="live-double-gp-countdown" data-expires="<%= settings.doubleGpEvent.expiresAt %>">
+        Termina pronto
+      </span>
+    </div>
+  <% } %>
+
   <!-- SECCIÓN HERO (IDÉNTICA AL DISEÑO DE REFERENCIA GAMERECHARGES) -->
   <section class="relative overflow-hidden border-b border-white/[0.06]">
     <div class="absolute inset-0 z-0">
@@ -126,7 +138,7 @@
           </div>
           <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
           <div>
-            <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Fidelidad GamerPoints (1,000 GP = 1 Bs dto.)</span>
+            <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Fidelidad GamerPoints (10,000 GP = 1 Bs dto.)</span>
             <span id="hero-user-gp" class="font-display font-bold text-lg text-neon tabular-nums">
               <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> GP
             </span>
@@ -163,31 +175,221 @@
     </div>
   </section>
 
-  <!-- CATÁLOGO PRINCIPAL DE JUEGOS (10 JUEGOS OFICIALES) -->
-  <section id="catalogo" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-neon mb-1">
-          CATÁLOGO
+  <!-- SEPARACIÓN Y PORTALES DE ACCESO (Inspirado en French Store: Videojuegos, Streaming y Servicios) -->
+  <%
+    const gameProducts = products.filter(p => !p.section || p.section === 'games');
+    const streamingProducts = products.filter(p => p.section === 'streaming');
+    const serviceProducts = products.filter(p => p.section === 'services');
+    const giftCardProducts = products.filter(p => p.section === 'giftcards');
+    const accountRechargeProducts = products.filter(p => p.section === 'account_recharge');
+  %>
+
+  <!-- CENTRO DE ACCESO: "Elige tu próxima experiencia" (Inspirado en Imagen 3) -->
+  <section class="max-w-[1400px] mx-auto px-4 sm:px-6 pt-10 pb-6">
+    <div class="relative rounded-3xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#151a24]/90 via-[#0e1219]/90 to-[#0a0d12] p-6 sm:p-10 shadow-2xl">
+      <!-- Glow superior sutil -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-28 bg-gradient-to-b from-cyan-500/10 via-amber-500/5 to-transparent blur-2xl pointer-events-none"></div>
+
+      <!-- Barra superior de Rank & Moneda -->
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-lg text-white">
+            👤
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-display font-bold text-white">Hola, <%= user ? user.nick : 'Cliente' %></span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold">
+                <%= user ? getVipTier(user.gamerPoints).badge : 'Rank Base' %>
+              </span>
+            </div>
+            <a href="/perfil" class="text-xs text-gray-400 hover:text-white transition-colors">
+              <%= user ? 'Ver mis beneficios VIP y puntos' : 'Iniciar sesión para acumular GP' %> →
+            </a>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Billetera rápida -->
+          <div class="px-3.5 py-1.5 rounded-xl bg-[#0d0f12] border border-white/10 text-xs flex items-center gap-2">
+            <span class="text-gray-400 font-medium">Billetera:</span>
+            <strong class="text-emerald-400 font-display tabular-nums" data-price-bs="<%= user ? (user.credits || 0) : 0 %>" data-price-usd="<%= user ? ((user.credits || 0) / 6.96).toFixed(2) : '0.00' %>">
+              <%= formatBs(user ? (user.credits || 0) : 0) %> Bs
+            </strong>
+          </div>
+
+          <!-- Selector Bs / USD en el portal -->
+          <div class="inline-flex items-center rounded-xl bg-[#0d0f12] p-1 border border-white/10 text-xs font-semibold">
+            <button
+              type="button"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition-all bg-emerald-500/25 text-emerald-300 cursor-pointer"
+              onclick="window.switchStoreCurrency('BOB')"
+            >
+              Bs
+            </button>
+            <button
+              type="button"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer"
+              onclick="window.switchStoreCurrency('USD')"
+            >
+              USD
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Titular Central -->
+      <div class="relative z-10 text-center max-w-2xl mx-auto py-8">
+        <p class="text-[11px] font-semibold tracking-[0.25em] uppercase text-amber-400 mb-2">
+          GAMERECHARGES · CENTRO DE ACCESO
         </p>
-        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
-          Elige tu juego
+        <h2 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">
+          Elige tu próxima experiencia.
         </h2>
+        <p class="text-xs sm:text-sm text-gray-400 mt-2">
+          Todo el catálogo de videojuegos, pantallas de streaming y servicios web a un toque de distancia.
+        </p>
+      </div>
+
+      <!-- 3 PORTALES DESTACADOS (Juegos, Streaming, Páginas) -->
+      <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+        <!-- Portal 1: Videojuegos -->
+        <a
+          href="#seccion-juegos"
+          class="group relative rounded-2xl bg-[#11151e]/80 hover:bg-[#151a26] border border-white/10 hover:border-cyan-400/50 p-6 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-lg hover:-translate-y-1"
+        >
+          <div class="absolute -right-4 -bottom-4 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all"></div>
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-2xl mb-4">
+              🎮
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">10 Títulos Disponibles</span>
+            <h3 class="font-display font-extrabold text-xl text-white mt-1 group-hover:text-cyan-300 transition-colors">
+              Videojuegos & Recargas
+            </h3>
+            <p class="text-xs text-gray-400 mt-2 line-clamp-2">
+              Diamantes, UC, Robux, Pase Booyah y monedas oficiales para Free Fire, Blood Strike, Roblox y más.
+            </p>
+          </div>
+          <div class="pt-5 mt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-display font-bold text-cyan-300">
+            <span>Ver Videojuegos</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </a>
+
+        <!-- Portal 2: Streaming -->
+        <a
+          href="#seccion-streaming"
+          class="group relative rounded-2xl bg-[#11151e]/80 hover:bg-[#151a26] border border-white/10 hover:border-amber-400/50 p-6 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-lg hover:-translate-y-1"
+        >
+          <div class="absolute -right-4 -bottom-4 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-2xl mb-4">
+              🎬
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">10 Plataformas Premium</span>
+            <h3 class="font-display font-extrabold text-xl text-white mt-1 group-hover:text-amber-300 transition-colors">
+              Plataformas de Streaming
+            </h3>
+            <p class="text-xs text-gray-400 mt-2 line-clamp-2">
+              Crunchyroll, Disney+, Netflix Ultra HD, Prime Video, HBO Max, Magis TV, Flujo TV, Spotify y más.
+            </p>
+          </div>
+          <div class="pt-5 mt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-display font-bold text-amber-300">
+            <span>Ver Streaming</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </a>
+
+        <!-- Portal 3: Venta de Páginas -->
+        <a
+          href="#seccion-servicios"
+          class="group relative rounded-2xl bg-[#11151e]/80 hover:bg-[#151a26] border border-white/10 hover:border-emerald-400/50 p-6 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-lg hover:-translate-y-1"
+        >
+          <div class="absolute -right-4 -bottom-4 w-28 h-28 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
+          <div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-2xl mb-4">
+              🌐
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Servicios Digitales</span>
+            <h3 class="font-display font-extrabold text-xl text-white mt-1 group-hover:text-emerald-300 transition-colors">
+              Venta de Páginas Web
+            </h3>
+            <p class="text-xs text-gray-400 mt-2 line-clamp-2">
+              Landing pages, tiendas online y sistemas para tu presencia digital profesional en Bolivia y el mundo.
+            </p>
+          </div>
+          <div class="pt-5 mt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-display font-bold text-emerald-300">
+            <span>Ver Planes en USD / Bs</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA DE FILTRO POR CATEGORÍAS PRINCIPALES Y BUSCADOR -->
+  <section id="catalogo" class="max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 pb-2">
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-[#11151e] border border-white/10 rounded-2xl p-3 sm:p-4">
+      <!-- Botones de Filtro -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+        <button
+          type="button"
+          data-cat-filter="all"
+          class="btn-neon px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer whitespace-nowrap"
+        >
+          🌟 Todo el Catálogo (<%= products.length %>)
+        </button>
+        <button
+          type="button"
+          data-cat-filter="games"
+          class="px-4 py-2 rounded-xl bg-[#141922] border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:border-cyan-400/40 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          🎮 Videojuegos (<%= gameProducts.length %>)
+        </button>
+        <button
+          type="button"
+          data-cat-filter="streaming"
+          class="px-4 py-2 rounded-xl bg-[#141922] border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:border-amber-400/40 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          🎬 Streaming (<%= streamingProducts.length %>)
+        </button>
+        <button
+          type="button"
+          data-cat-filter="giftcards"
+          class="px-4 py-2 rounded-xl bg-[#141922] border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:border-fuchsia-400/40 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          🎁 Gift Cards (<%= giftCardProducts.length %>)
+        </button>
+        <button
+          type="button"
+          data-cat-filter="account_recharge"
+          class="px-4 py-2 rounded-xl bg-[#141922] border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:border-sky-400/40 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          📲 Recargas por Cuenta (<%= accountRechargeProducts.length %>)
+        </button>
+        <button
+          type="button"
+          data-cat-filter="services"
+          class="px-4 py-2 rounded-xl bg-[#141922] border border-white/10 text-xs font-bold text-gray-300 hover:text-white hover:border-emerald-400/40 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          🌐 Venta de Páginas (<%= serviceProducts.length %>)
+        </button>
       </div>
 
       <!-- Buscador Rápido de Pedido #GR-XXXX en Portada -->
-      <form action="/" method="GET" class="flex items-center gap-2 w-full sm:w-auto">
+      <form action="/" method="GET" class="flex items-center gap-2 shrink-0">
         <input
           type="text"
           name="track"
           value="<%= trackQuery || '' %>"
           placeholder="🔎 Rastrear #GR-XXXX..."
           aria-label="Código de pedido #GR-XXXX"
-          class="w-full sm:w-56 px-3.5 py-2 rounded-lg bg-[#131820] border border-white/10 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
         />
         <button
           type="submit"
-          class="px-3.5 py-2 rounded-lg bg-[#1b222d] hover:bg-[#252e3d] text-xs sm:text-sm font-semibold text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          class="px-4 py-2 rounded-xl bg-[#1b222d] hover:bg-[#252e3d] text-xs font-semibold text-gray-200 border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
         >
           Buscar
         </button>
@@ -196,7 +398,7 @@
 
     <!-- Resultado de Rastreo si se buscó por URL (?track=#GR-XXXX) -->
     <% if (trackQuery) { %>
-      <div class="mb-8 rounded-xl bg-[#131820] border border-white/15 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="mt-4 rounded-xl bg-[#131820] border border-white/15 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <% if (trackedOrder) { %>
           <div>
             <span class="text-xs uppercase tracking-wider text-neon font-semibold">Resultado de Rastreo Exprés</span>
@@ -224,10 +426,396 @@
         <% } %>
       </div>
     <% } %>
+  </section>
 
-    <!-- GRILLA DE 10 JUEGOS -->
+  <!-- ========================================================================= -->
+  <!-- 1. SECCIÓN DEDICADA: PLATAFORMAS DE STREAMING (Inspirada en Imagen 5)      -->
+  <!-- ========================================================================= -->
+  <section id="seccion-streaming" data-section-group="streaming" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
+    <div class="rounded-3xl bg-[#10141d] border border-amber-500/25 p-6 sm:p-8 space-y-6 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-400">
+            🎬 CUENTAS & PANTALLAS
+          </p>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-0.5">
+            Plataformas de Streaming
+          </h2>
+          <p class="text-xs text-gray-400 mt-1">
+            Crunchyroll, Disney+, Netflix, Prime Video, HBO Max, Magis TV, Flujo TV, Spotify, ViX Plus y Gemini AI.
+          </p>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-medium self-start sm:self-auto">
+          <span>⚡ Entrega inmediata con Créditos</span>
+        </div>
+      </div>
+
+      <!-- Barra de Carrusel Horizontal con las 10 Plataformas de Streaming con Imagen Oficial -->
+      <div class="overflow-x-auto pb-2 scrollbar-none">
+        <div class="flex items-center gap-2.5 min-w-max">
+          <% streamingProducts.forEach(function(stream, index) { %>
+            <button
+              type="button"
+              data-stream-tab="<%= stream.slug %>"
+              class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all cursor-pointer <%= index === 0 ? 'border-amber-400 bg-amber-500/20 text-white shadow-lg shadow-amber-500/20' : 'border-white/10 bg-[#12161f] text-gray-300 hover:border-white/20 hover:text-white' %>"
+            >
+              <img
+                src="<%= stream.image %>"
+                alt="<%= stream.name %>"
+                class="w-7 h-7 rounded-lg object-cover border border-white/15 shrink-0"
+                onerror="this.style.display='none'"
+              />
+              <span class="text-xs font-display font-bold"><%= stream.name %></span>
+            </button>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Contenido de Streaming Interactivo -->
+      <% streamingProducts.forEach(function(stream, index) { %>
+        <div
+          data-stream-content="<%= stream.slug %>"
+          class="<%= index === 0 ? '' : 'hidden' %> space-y-6 pt-2"
+        >
+          <!-- Banner Hero de la Plataforma Seleccionada con Imagen Real -->
+          <div class="rounded-2xl bg-gradient-to-r from-[#171b26] to-[#0e121a] border border-white/10 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-amber-400/40 shadow-lg shadow-amber-500/15 shrink-0 bg-[#0d0f12]">
+                <img
+                  src="<%= stream.image %>"
+                  alt="<%= stream.name %>"
+                  class="w-full h-full object-cover object-center"
+                />
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold tracking-wider text-amber-400">STREAMING PREMIUM · 1 PERFIL</span>
+                <h3 class="font-display font-black text-2xl text-white"><%= stream.name %></h3>
+                <p class="text-xs text-gray-300 mt-0.5"><%= stream.description %></p>
+              </div>
+            </div>
+
+            <div class="text-left md:text-right shrink-0">
+              <span class="text-[11px] text-gray-400 block">Moneda de compra:</span>
+              <span class="text-xs font-bold text-emerald-400 font-display">Créditos de la Página (1 Crédito = 1 Bs)</span>
+              <span class="text-[11px] text-neon block mt-0.5">+10 GP por cada 4 Bs</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-400">
+            ℹ️ Los datos de acceso (perfil privado, usuario o pin de seguridad) se asignan de forma directa al completar la compra.
+          </p>
+
+          <!-- Grilla de Paquetes / Perfiles para esta plataforma -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <% (stream.packages || []).forEach(function(pkg) { %>
+              <% const effectivePrice = pkg.effectivePriceBs || pkg.priceBs; %>
+              <div class="rounded-2xl bg-[#121620] hover:bg-[#161c29] border border-white/10 hover:border-amber-400/40 p-5 transition-all flex flex-col justify-between group shadow-md">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                      <img
+                        src="<%= stream.image %>"
+                        alt="<%= stream.name %>"
+                        class="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0"
+                      />
+                      <span class="text-xs font-display font-bold text-gray-200"><%= stream.name %></span>
+                    </div>
+                    <% if (pkg.bonus) { %>
+                      <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300">
+                        <%= pkg.bonus %>
+                      </span>
+                    <% } %>
+                  </div>
+
+                  <h4 class="font-display font-bold text-base text-white group-hover:text-amber-300 transition-colors">
+                    <%= pkg.name %>
+                  </h4>
+                  <p class="text-xs text-gray-400 mt-1">
+                    Ganas <strong class="text-neon">+<%= (pkg.gamerPointsEarned || 0).toLocaleString('es-BO') %> GP</strong>
+                  </p>
+                </div>
+
+                <div class="pt-4 mt-4 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] text-gray-400 block">Precio:</span>
+                    <strong
+                      class="font-display font-black text-lg text-emerald-400 tabular-nums"
+                      data-price-bs="<%= effectivePrice %>"
+                      data-price-usd="<%= pkg.usdPrice || (effectivePrice / 6.96).toFixed(2) %>"
+                    >
+                      <%= formatBs(effectivePrice) %> Bs
+                    </strong>
+                  </div>
+
+                  <a
+                    href="/juego/<%= stream.slug %>"
+                    class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider transition-transform hover:scale-105"
+                  >
+                    🛒 Comprar
+                  </a>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 2. SECCIÓN DEDICADA: VENTA DE PÁGINAS WEB (Inspirada en Imagen 4)          -->
+  <!-- ========================================================================= -->
+  <section id="seccion-servicios" data-section-group="services" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
+    <div class="rounded-3xl bg-[#10151f] border border-emerald-500/25 p-6 sm:p-8 space-y-6 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
+            🌐 PRESENCIA DIGITAL & SOFTWARE
+          </p>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-0.5">
+            Venta de Páginas Web & Sistemas
+          </h2>
+          <p class="text-xs text-gray-400 mt-1">
+            Desarrollo web a medida para tu negocio: Landing Pages, Sitios de Negocio y Plataformas completas.
+          </p>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-medium self-start sm:self-auto">
+          <span>🚀 Precios transparentes en USD y Bs</span>
+        </div>
+      </div>
+
+      <!-- Sub-pestañas LE / WN / SC (Imagen 4) -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          data-web-tab="web-le"
+          class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-emerald-400 bg-emerald-500/20 text-white font-display font-bold text-xs cursor-pointer shadow-md"
+        >
+          <span class="w-7 h-7 rounded-lg bg-black/40 border border-emerald-400/30 flex items-center justify-center text-[10px] text-emerald-300">
+            LE
+          </span>
+          <span>Landing Esencial</span>
+        </button>
+
+        <button
+          type="button"
+          data-web-tab="web-wn"
+          class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-white/10 bg-[#12161f] text-gray-400 hover:text-white font-display font-bold text-xs cursor-pointer transition-colors"
+        >
+          <span class="w-7 h-7 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-[10px] text-gray-300">
+            WN
+          </span>
+          <span>Web Negocio</span>
+        </button>
+
+        <button
+          type="button"
+          data-web-tab="web-sc"
+          class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-white/10 bg-[#12161f] text-gray-400 hover:text-white font-display font-bold text-xs cursor-pointer transition-colors"
+        >
+          <span class="w-7 h-7 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-[10px] text-gray-300">
+            SC
+          </span>
+          <span>Sistema Completo</span>
+        </button>
+      </div>
+
+      <!-- Tarjeta 1: Landing Esencial (LE) -->
+      <div data-web-content="web-le" class="space-y-6 pt-2">
+        <div class="rounded-2xl bg-gradient-to-r from-[#141b24] to-[#0e131a] border border-emerald-500/30 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-xl">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-emerald-400/40 shadow-lg shadow-emerald-500/15 shrink-0 bg-[#0d0f12]">
+                <img
+                  src="/images/games/paginas-web.jpg"
+                  alt="Landing Esencial"
+                  class="w-full h-full object-cover object-center"
+                />
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-400">PLAN INICIAL WEB</span>
+                <h3 class="font-display font-black text-2xl sm:text-3xl text-white">Landing Esencial</h3>
+                <p class="text-xs text-gray-300">Tu presencia digital profesional</p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-gray-300 pt-2">
+              Una página clara, ultrarrápida y optimizada para presentar tu negocio, mostrar tus productos o servicios y llevar al cliente directamente a tu WhatsApp oficial con formulario interactivo.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-xs text-gray-300">
+              <span class="flex items-center gap-1.5"><strong class="text-emerald-400">✓</strong> Diseño 100% adaptable a móviles y PC</span>
+              <span class="flex items-center gap-1.5"><strong class="text-emerald-400">✓</strong> Botón flotante a WhatsApp y catálogo</span>
+              <span class="flex items-center gap-1.5 text-gray-400"><strong class="text-amber-400">ℹ</strong> No incluye dominio web ni hosting (a cargo del cliente)</span>
+              <span class="flex items-center gap-1.5"><strong class="text-emerald-400">✓</strong> Entrega rápida en 48 a 72 horas</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#0d1017] border border-white/10 p-6 text-center lg:text-right shrink-0 w-full lg:w-72 space-y-3">
+            <span class="text-xs text-gray-400 block font-medium">Pago único de desarrollo:</span>
+            <div
+              class="font-display font-black text-3xl text-emerald-400 tabular-nums"
+              data-price-bs="690"
+              data-price-usd="99"
+              data-price-suffix=" · pago único"
+            >
+              USD 99 · pago único
+            </div>
+            <p class="text-[11px] text-gray-400">
+              Equivalente a <strong class="text-white">690,00 Bs</strong> · Ganas <strong class="text-neon">+1,725 GP</strong>
+            </p>
+            <a
+              href="https://wa.me/59174652185?text=<%= encodeURIComponent('Quisiera hacer una cotizacion de Landing Esencial') %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-3 px-4 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider block text-center bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/25 transition-all hover:scale-105"
+            >
+              💬 Cotizar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta 2: Web Negocio (WN) -->
+      <div data-web-content="web-wn" class="hidden space-y-6 pt-2">
+        <div class="rounded-2xl bg-gradient-to-r from-[#141b24] to-[#0e131a] border border-emerald-500/30 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-xl">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-cyan-400/40 shadow-lg shadow-cyan-500/15 shrink-0 bg-[#0d0f12]">
+                <img
+                  src="/images/games/paginas-web.jpg"
+                  alt="Web Negocio Completa"
+                  class="w-full h-full object-cover object-center"
+                />
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold tracking-wider text-cyan-400">PLAN PYME Y COMERCIO</span>
+                <h3 class="font-display font-black text-2xl sm:text-3xl text-white">Web Negocio Completa</h3>
+                <p class="text-xs text-gray-300">Multi-páginas con catálogo interactivo</p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-gray-300 pt-2">
+              Sitio web completo de hasta 5 secciones (Inicio, Catálogo interactivo de productos, Nosotros, Galería y Contacto) con posicionamiento SEO en Google y panel de administración básico.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-xs text-gray-300">
+              <span class="flex items-center gap-1.5"><strong class="text-cyan-400">✓</strong> Hasta 5 páginas completas personalizadas</span>
+              <span class="flex items-center gap-1.5"><strong class="text-cyan-400">✓</strong> Catálogo interactivo con buscador y filtros</span>
+              <span class="flex items-center gap-1.5 text-gray-400"><strong class="text-amber-400">ℹ</strong> No incluye correos corporativos</span>
+              <span class="flex items-center gap-1.5"><strong class="text-cyan-400">✓</strong> Indexación en Google Maps y Search Console</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#0d1017] border border-white/10 p-6 text-center lg:text-right shrink-0 w-full lg:w-72 space-y-3">
+            <span class="text-xs text-gray-400 block font-medium">Pago único de desarrollo:</span>
+            <div
+              class="font-display font-black text-3xl text-cyan-400 tabular-nums"
+              data-price-bs="2090"
+              data-price-usd="299"
+              data-price-suffix=" · pago único"
+            >
+              USD 299 · pago único
+            </div>
+            <p class="text-[11px] text-gray-400">
+              Equivalente a <strong class="text-white">2.090,00 Bs</strong> · Ganas <strong class="text-neon">+5.225 GP</strong>
+            </p>
+            <a
+              href="https://wa.me/59174652185?text=<%= encodeURIComponent('Quisiera hacer una cotizacion de Web Negocio Completa') %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-3 px-4 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider block text-center bg-cyan-500 hover:bg-cyan-400 text-black shadow-lg shadow-cyan-500/25 transition-all hover:scale-105"
+            >
+              💬 Cotizar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta 3: Sistema Completo (SC) -->
+      <div data-web-content="web-sc" class="hidden space-y-6 pt-2">
+        <div class="rounded-2xl bg-gradient-to-r from-[#141b24] to-[#0e131a] border border-emerald-500/30 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-xl">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-purple-400/40 shadow-lg shadow-purple-500/15 shrink-0 bg-[#0d0f12]">
+                <img
+                  src="/images/games/paginas-web.jpg"
+                  alt="Sistema Completo a Medida"
+                  class="w-full h-full object-cover object-center"
+                />
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold tracking-wider text-purple-400">APLICACIÓN Y E-COMMERCE</span>
+                <h3 class="font-display font-black text-2xl sm:text-3xl text-white">Sistema Completo a Medida</h3>
+                <p class="text-xs text-gray-300">Base de datos, panel admin y pagos integrados</p>
+              </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-gray-300 pt-2">
+              Plataforma web avanzada (como esta tienda) con usuarios registrados, panel de control de inventario y pedidos, base de datos en tiempo real, integración de cobros por QR y alertas de Discord/WhatsApp.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-xs text-gray-300">
+              <span class="flex items-center gap-1.5"><strong class="text-purple-400">✓</strong> Panel administrativo con métricas reales</span>
+              <span class="flex items-center gap-1.5"><strong class="text-purple-400">✓</strong> Base de datos en la nube con respaldo automático</span>
+              <span class="flex items-center gap-1.5"><strong class="text-purple-400">✓</strong> Pasarela de pago QR / Yape y billetera</span>
+              <span class="flex items-center gap-1.5"><strong class="text-purple-400">✓</strong> Bots de notificación automática</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#0d1017] border border-white/10 p-6 text-center lg:text-right shrink-0 w-full lg:w-72 space-y-3">
+            <span class="text-xs text-gray-400 block font-medium">Pago único de desarrollo:</span>
+            <div
+              class="font-display font-black text-3xl text-purple-400 tabular-nums"
+              data-price-bs="5590"
+              data-price-usd="799"
+              data-price-suffix=" · pago único"
+            >
+              USD 799 · pago único
+            </div>
+            <p class="text-[11px] text-gray-400">
+              Equivalente a <strong class="text-white">5.590,00 Bs</strong> · Ganas <strong class="text-neon">+13.975 GP</strong>
+            </p>
+            <a
+              href="https://wa.me/59174652185?text=<%= encodeURIComponent('Quisiera hacer una cotizacion de Sistema Completo a Medida') %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-3 px-4 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider block text-center bg-purple-500 hover:bg-purple-400 text-white shadow-lg shadow-purple-500/25 transition-all hover:scale-105"
+            >
+              💬 Cotizar por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 3. SECCIÓN DEDICADA: VIDEOJUEGOS OFICIALES (10 JUEGOS)                      -->
+  <!-- ========================================================================= -->
+  <section id="seccion-juegos" data-section-group="games" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400 mb-1">
+          🎮 RECARGAS DIRECTAS A CUENTA
+        </p>
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+          Videojuegos Oficiales
+        </h2>
+        <p class="text-xs text-gray-400 mt-1">
+          Recarga diamantes, UC, Robux, oro o pases con tu ID de Jugador y recibe tus recompensas al instante.
+        </p>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-medium">
+        <span>⚡ 10 Juegos Operativos</span>
+      </div>
+    </div>
+
+    <!-- GRILLA DE JUEGOS -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
-      <% products.forEach(function(game) { %>
+      <% gameProducts.forEach(function(game) { %>
         <%
           const categoryColorMap = {
             amber: 'text-amber-400',
@@ -239,7 +827,7 @@
             purple: 'text-purple-400',
             green: 'text-emerald-400'
           };
-          const catTextColor = categoryColorMap[game.categoryColor] || 'text-amber-400';
+          const catTextColor = categoryColorMap[game.categoryColor] || 'text-cyan-400';
         %>
         <article class="game-card group flex flex-col h-[360px]">
           <a href="/juego/<%= game.slug %>" class="relative flex-1 block overflow-hidden">
@@ -284,6 +872,289 @@
           </div>
         </article>
       <% }); %>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 4. SECCIÓN DEDICADA: 🎁 GIFT CARDS (MINECRAFT, ROBLOX, STEAM)             -->
+  <!-- ========================================================================= -->
+  <section id="seccion-giftcards" data-section-group="giftcards" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-400 mb-1">
+          🎁 TARJETAS DIGITALES Y CÓDIGOS OFICIALES
+        </p>
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+          Gift Cards Oficiales
+        </h2>
+        <p class="text-xs text-gray-400 mt-1">
+          Códigos de regalo digitales canjeables en Minecraft, Roblox y Steam con entrega inmediata.
+        </p>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-xs font-medium">
+        <span>⚡ <%= giftCardProducts.length %> Plataformas con Gift Cards</span>
+      </div>
+    </div>
+
+    <!-- GRILLA DE GIFT CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+      <% giftCardProducts.forEach(function(gc) { %>
+        <article class="game-card group flex flex-col h-[380px] border border-fuchsia-500/20 hover:border-fuchsia-400/50 transition-all duration-300">
+          <a href="/juego/<%= gc.slug %>" class="relative flex-1 block overflow-hidden">
+            <img
+              src="<%= gc.image %>"
+              alt="<%= gc.name %>"
+              class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+              referrerpolicy="no-referrer"
+            />
+            <div class="absolute inset-0 game-card-scrim"></div>
+
+            <div class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-sm border border-fuchsia-400/30 text-[11px] font-medium text-fuchsia-300">
+              <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span>
+              <span>Gift Card Digital</span>
+            </div>
+
+            <div class="absolute inset-x-0 bottom-0 p-4 flex flex-col justify-end">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-400">
+                <%= gc.category %> · <%= (gc.packages || []).length %> Opciones
+              </p>
+              <h3 class="font-display font-extrabold text-lg text-white leading-snug mt-0.5">
+                <%= gc.name %>
+              </h3>
+              <p class="text-xs text-gray-300 mt-1 line-clamp-1">
+                <%= gc.description %>
+              </p>
+            </div>
+          </a>
+
+          <div class="p-3 pt-0 bg-[#0d0f12]">
+            <a
+              href="/juego/<%= gc.slug %>"
+              class="w-full py-2.5 px-4 rounded-lg font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-1.5 bg-fuchsia-500 hover:bg-fuchsia-400 text-black shadow-lg shadow-fuchsia-500/20 transition-all"
+            >
+              <span>🎁 COMPRAR CÓDIGO GIFT CARD</span>
+            </a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 5. SECCIÓN DEDICADA: 📲 RECARGAS POR CUENTA (SUPERCELL, FORTNITE, TIKTOK)   -->
+  <!-- ========================================================================= -->
+  <section id="seccion-recargas-cuenta" data-section-group="account_recharge" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-sky-400 mb-1">
+          📲 CARGA DIRECTA A TU CUENTA
+        </p>
+        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+          Recargas por Cuenta
+        </h2>
+        <p class="text-xs text-gray-400 mt-1">
+          Gemas de Clash of Clans y Clash Royale, Brawl Stars, Pavos de Fortnite, Robux por cuenta y Monedas de TikTok.
+        </p>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-300 text-xs font-medium">
+        <span>⚡ <%= accountRechargeProducts.length %> Juegos y Apps Disponibles</span>
+      </div>
+    </div>
+
+    <!-- GRILLA DE RECARGAS POR CUENTA -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+      <% accountRechargeProducts.forEach(function(rec) { %>
+        <% const isMaint = rec.status === 'mantenimiento'; %>
+        <article class="game-card group flex flex-col h-[370px] border border-sky-500/20 hover:border-sky-400/50 transition-all duration-300">
+          <a href="/juego/<%= rec.slug %>" class="relative flex-1 block overflow-hidden">
+            <img
+              src="<%= rec.image %>"
+              alt="<%= rec.name %>"
+              class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300 <%= isMaint ? 'grayscale' : '' %>"
+              referrerpolicy="no-referrer"
+            />
+            <div class="absolute inset-0 game-card-scrim"></div>
+
+            <div class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-sm border <%= isMaint ? 'border-amber-500/30 text-amber-300' : 'border-emerald-500/30 text-emerald-300' %> text-[11px] font-medium">
+              <span class="w-2 h-2 rounded-full <%= isMaint ? 'bg-amber-400' : 'bg-emerald-400' %>"></span>
+              <span><%= isMaint ? 'En Mantenimiento' : 'Operativo' %></span>
+            </div>
+
+            <div class="absolute inset-x-0 bottom-0 p-4 flex flex-col justify-end">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                <%= rec.category %>
+              </p>
+              <h3 class="font-display font-extrabold text-base sm:text-lg text-white leading-snug mt-0.5">
+                <%= rec.name %>
+              </h3>
+              <p class="text-xs text-gray-300 mt-1 line-clamp-1">
+                <%= isMaint ? 'Temporalmente en mantenimiento' : `${(rec.packages || []).length} paquetes disponibles` %>
+              </p>
+            </div>
+          </a>
+
+          <div class="p-3 pt-0 bg-[#0d0f12]">
+            <a
+              href="/juego/<%= rec.slug %>"
+              class="w-full py-2.5 px-4 rounded-lg font-display font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-1.5 <%= isMaint ? 'bg-gray-800 text-gray-400 cursor-not-allowed' : 'bg-sky-500 hover:bg-sky-400 text-black shadow-lg shadow-sky-500/20' %> transition-all"
+            >
+              <span><%= isMaint ? '⚠️ EN MANTENIMIENTO' : '⚡ RECARGAR AHORA' %></span>
+            </a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 6. SECCIÓN DEDICADA: 👑 SUSCRIPCIONES VIP (GOLD RANK & DIAMOND RANK)      -->
+  <!-- ========================================================================= -->
+  <section id="seccion-membresias" class="max-w-[1400px] mx-auto px-4 sm:px-6 py-12">
+    <div class="rounded-3xl bg-gradient-to-b from-[#151a24] via-[#10141c] to-[#0d1017] border border-amber-500/30 p-6 sm:p-10 shadow-2xl space-y-8">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <span class="px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-display font-extrabold text-xs uppercase tracking-wider inline-block">
+          👑 RANGOS VIP MENSUALES · GAMERECHARGES
+        </span>
+        <h2 class="font-display font-black text-2xl sm:text-4xl text-white">
+          Sube de Nivel con Gold Rank y Diamond Rank
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-300">
+          Obtén descuentos automáticos en todas tus compras, multiplica tus GamerPoints (GP) y recibe recordatorios automáticos 5 días antes de que venza tu membresía.
+        </p>
+      </div>
+
+      <!-- Tarjetas Comparativas de Gold Rank y Diamond Rank -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <!-- PLAN 1: GOLD RANK -->
+        <div class="rounded-2xl bg-[#0f131a] border border-amber-500/40 hover:border-amber-400 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-xl transition-all duration-300">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-display font-black text-xs uppercase">
+                👑 Gold Rank
+              </span>
+              <span class="text-xs text-gray-400 font-medium">30 Días de Beneficios</span>
+            </div>
+
+            <div>
+              <div class="flex items-baseline gap-2">
+                <span class="font-display font-black text-3xl sm:text-4xl text-amber-400 tabular-nums">20,00 Bs</span>
+                <span class="text-xs text-gray-400">/ mes</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                Ideal para compradores frecuentes que buscan ahorrar en cada recarga.
+              </p>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-white/10 text-xs text-gray-200">
+              <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-bold text-sm">✓</span>
+                <span><strong class="text-white">5 Bs de descuento</strong> en cualquier producto de la tienda</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-bold text-sm">✓</span>
+                <span>En Free Fire: <strong class="text-amber-300">1 Bs de descuento</strong> en Pases de Nivel</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-bold text-sm">✓</span>
+                <span>Multiplicador <strong class="text-neon font-display">x1.5 GamerPoints (GP)</strong> en cada compra</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-amber-400 font-bold text-sm">✓</span>
+                <span><strong class="text-white">Aviso automático 5 días antes</strong> de que venza tu rango</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <% if (user) { %>
+              <form action="/membresia/comprar" method="POST">
+                <input type="hidden" name="tier" value="gold" />
+                <button
+                  type="submit"
+                  class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-black shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                >
+                  ⚡ Activar Gold Rank (20 Bs)
+                </button>
+              </form>
+            <% } else { %>
+              <a
+                href="/login"
+                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 text-amber-300 block text-center"
+              >
+                Inicia sesión para suscribirte
+              </a>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- PLAN 2: DIAMOND RANK -->
+        <div class="relative rounded-2xl bg-[#0f131a] border-2 border-cyan-400 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-2xl shadow-cyan-500/10 transition-all duration-300">
+          <div class="absolute -top-3 right-6 px-3 py-0.5 rounded-full bg-cyan-400 text-black font-display font-black text-[10px] uppercase tracking-wider shadow-md">
+            💎 Máximo Ahorro & GP
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-display font-black text-xs uppercase">
+                💎 Diamond Rank
+              </span>
+              <span class="text-xs text-gray-400 font-medium">30 Días de Beneficios</span>
+            </div>
+
+            <div>
+              <div class="flex items-baseline gap-2">
+                <span class="font-display font-black text-3xl sm:text-4xl text-cyan-300 tabular-nums">35,00 Bs</span>
+                <span class="text-xs text-gray-400">/ mes</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                Para jugadores profesionales que recargan semanalmente y acumulan puntos.
+              </p>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-white/10 text-xs text-gray-200">
+              <div class="flex items-center gap-2">
+                <span class="text-cyan-400 font-bold text-sm">✓</span>
+                <span><strong class="text-white">8 Bs de descuento</strong> en cualquier producto de la tienda</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-cyan-400 font-bold text-sm">✓</span>
+                <span>En Free Fire: <strong class="text-cyan-300">2 Bs de descuento</strong> en Pases de Nivel</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-cyan-400 font-bold text-sm">✓</span>
+                <span>Multiplicador <strong class="text-neon font-display">x2.0 GamerPoints (GP)</strong> por compra</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-cyan-400 font-bold text-sm">✓</span>
+                <span><strong class="text-white">Aviso automático 5 días antes</strong> de que venza tu rango</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <% if (user) { %>
+              <form action="/membresia/comprar" method="POST">
+                <input type="hidden" name="tier" value="diamond" />
+                <button
+                  type="submit"
+                  class="btn-neon w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  ⚡ Activar Diamond Rank (35 Bs)
+                </button>
+              </form>
+            <% } else { %>
+              <a
+                href="/login"
+                class="btn-neon w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider block text-center"
+              >
+                Inicia sesión para suscribirte
+              </a>
+            <% } %>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -377,7 +1248,7 @@
           </div>
 
           <p class="text-xs text-gray-400 leading-relaxed">
-            Gira la ruleta una vez al día y gana exclusivamente <strong class="text-white">GamerPoints (GP)</strong> para subir al Rango VIP (30,000 GP) o canjear descuentos (<strong class="text-neon">1,000 GP = 1 Bs</strong>).
+            Gira la ruleta una vez al día y gana exclusivamente <strong class="text-white">GamerPoints (GP)</strong> para subir al Rango VIP (30,000 GP) o canjear descuentos (<strong class="text-neon">10,000 GP = 1 Bs</strong>).
           </p>
 
           <!-- Ruleta Giratoria CSS en Portada -->
@@ -554,6 +1425,133 @@
         </div>
       </div>
 
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- FEATURE 10: CALCULADORA GAMER INTERACTIVA (PRESUPUESTO & GP EN TIEMPO REAL) -->
+  <!-- ========================================================================= -->
+  <section id="calculadora-gamer" class="max-w-[1400px] mx-auto px-4 sm:px-6 pb-12">
+    <div class="rounded-3xl bg-gradient-to-b from-[#141a26] via-[#10141e] to-[#0b0e14] border border-cyan-500/30 p-6 sm:p-10 shadow-2xl space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-neon text-xs font-display font-bold uppercase tracking-wider mb-2">
+            <span>⚡ Calculadora Gamer Oficial</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          </div>
+          <h2 class="font-display font-black text-2xl sm:text-3xl text-white">
+            Calculadora de Presupuesto & GamerPoints
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-400 mt-1">
+            Simula tu recarga en tiempo real: descubre cuántos GamerPoints acumularás, su valor en descuentos directos (<strong class="text-neon">10.000 GP = 1 Bs</strong>) y tu multiplicador VIP.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-gray-400">Tasa Oficial:</span>
+          <span class="px-3 py-1.5 rounded-xl bg-[#0a0d12] border border-neon/30 text-neon font-display font-bold text-xs">
+            10 GP por cada 4 Bs
+          </span>
+        </div>
+      </div>
+
+      <!-- Control interactivo de presupuesto -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div>
+            <label for="calc-budget-range" class="block text-xs uppercase tracking-wider text-gray-300 font-semibold mb-2">
+              ¿Cuánto deseas invertir en tu recarga?
+            </label>
+            <div class="flex items-center gap-3">
+              <div class="relative flex-1">
+                <input
+                  type="number"
+                  id="calc-budget-input"
+                  min="4"
+                  max="2000"
+                  step="1"
+                  value="50"
+                  class="w-full px-4 py-3 rounded-xl bg-[#0a0d12] border border-cyan-400/50 font-display font-black text-xl text-neon focus:outline-none focus:border-neon"
+                />
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">Bs</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slider -->
+          <input
+            type="range"
+            id="calc-budget-range"
+            min="4"
+            max="1000"
+            step="2"
+            value="50"
+            class="w-full accent-[#00ff66] cursor-pointer"
+          />
+
+          <!-- Botones rápidos de presupuesto -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <span class="text-[11px] text-gray-400 w-full mb-1">Montos populares:</span>
+            <button type="button" data-calc-set="10" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-gray-300 cursor-pointer">10 Bs</button>
+            <button type="button" data-calc-set="26.50" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-xs font-mono font-bold text-neon cursor-pointer">26,50 Bs (Pase Nivel FF)</button>
+            <button type="button" data-calc-set="50" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-gray-300 cursor-pointer">50 Bs</button>
+            <button type="button" data-calc-set="100" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-gray-300 cursor-pointer">100 Bs</button>
+            <button type="button" data-calc-set="200" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono font-bold text-gray-300 cursor-pointer">200 Bs</button>
+          </div>
+        </div>
+
+        <!-- Resultados calculados en tiempo real -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Card 1: GP Base -->
+          <div class="rounded-2xl bg-[#0a0d12] border border-white/10 p-4 space-y-2">
+            <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">Gamer Base (x1)</span>
+            <p id="calc-base-gp" class="font-display font-black text-2xl text-white tabular-nums">
+              +125 GP
+            </p>
+            <p class="text-[11px] text-gray-400 leading-tight">
+              Puntos directos a tu saldo gamer.
+            </p>
+          </div>
+
+          <!-- Card 2: Gold Rank x1.5 -->
+          <div class="rounded-2xl bg-[#0a0d12] border border-amber-500/35 p-4 space-y-2">
+            <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold block">👑 Gold Rank (x1.5)</span>
+            <p id="calc-gold-gp" class="font-display font-black text-2xl text-amber-300 tabular-nums">
+              +187 GP
+            </p>
+            <p class="text-[11px] text-gray-400 leading-tight">
+              +50% GP extra en cada compra.
+            </p>
+          </div>
+
+          <!-- Card 3: Diamond Rank x2 -->
+          <div class="rounded-2xl bg-[#0a0d12] border border-cyan-400/40 p-4 space-y-2">
+            <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">💎 Diamond Rank (x2)</span>
+            <p id="calc-diamond-gp" class="font-display font-black text-2xl text-cyan-300 tabular-nums">
+              +250 GP
+            </p>
+            <p class="text-[11px] text-gray-400 leading-tight">
+              Doble GP en todos los productos.
+            </p>
+          </div>
+
+          <!-- Fila de canje y equivalencia -->
+          <div class="sm:col-span-3 rounded-xl bg-cyan-950/20 border border-cyan-500/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🎁</span>
+              <span class="text-gray-300">
+                Valor en descuento de recompensa: <strong id="calc-discount-equiv" class="text-emerald-400 font-display font-bold">+0,01 Bs</strong> (tasa 10.000 GP = 1 Bs).
+              </span>
+            </div>
+            <a
+              href="#seccion-juegos"
+              class="px-4 py-2 rounded-lg bg-neon hover:bg-[#33ff85] text-black font-display font-bold text-xs uppercase tracking-wider text-center transition-all"
+            >
+              🎮 Ir a Recargar Ahora →
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -884,6 +1882,264 @@
           <% }); %>
         </div>
       <% } %>
+    </div>
+
+    <!-- SECCIÓN: TORNEO MENSUAL GAMER & LEADERBOARD (PRÓXIMAMENTE) -->
+    <div id="torneo" class="rounded-3xl bg-gradient-to-r from-[#171226] via-[#10141f] to-[#121b27] border border-amber-500/35 p-6 sm:p-10 shadow-2xl relative overflow-hidden space-y-6">
+      <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10 relative z-10">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-display font-black tracking-wider uppercase mb-2">
+            <span>🏆 TEMPORADA NOVIEMBRE 2026</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/40 text-[10px] text-neon font-mono">PRÓXIMAMENTE</span>
+          </div>
+          <h3 class="font-display font-black text-2xl sm:text-3xl text-white">
+            Torneo Mensual Gamer & Leaderboard
+          </h3>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1">
+            Compite con los mejores jugadores de Bolivia: ¡Los mayores recargadores del mes ganan membresías Diamond gratis y saldo en créditos!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="px-3.5 py-1.5 rounded-xl bg-[#0a0d12] border border-amber-500/30 text-amber-300 font-display font-bold text-xs">
+            Premio Mayor: 100 Bs + 💎 Diamond Rank
+          </span>
+        </div>
+      </div>
+
+      <!-- Podio de Líderes Gamer (Mockup interactivo) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 relative z-10">
+        <!-- Puesto 2: Plata -->
+        <div class="rounded-2xl bg-[#0b0e14] border border-gray-400/30 p-5 text-center flex flex-col items-center justify-between space-y-2 order-2 sm:order-1">
+          <span class="text-3xl">🥈</span>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">2º Lugar</span>
+            <h4 class="font-display font-black text-lg text-white">ShadowViper_BO</h4>
+            <p class="text-xs text-neon font-display font-bold">4.820 GP en el mes</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-gray-300 font-semibold">
+            Premio: 50 Bs + 👑 Gold Rank
+          </span>
+        </div>
+
+        <!-- Puesto 1: Oro -->
+        <div class="rounded-2xl bg-gradient-to-b from-amber-950/40 to-[#0b0e14] border-2 border-amber-400/70 p-6 text-center flex flex-col items-center justify-between space-y-2.5 order-1 sm:order-2 shadow-lg shadow-amber-500/20 sm:-translate-y-2">
+          <span class="text-4xl animate-bounce">👑</span>
+          <div>
+            <span class="text-[10px] uppercase font-black text-amber-300 tracking-widest">1º LUGAR · CAMPEÓN</span>
+            <h4 class="font-display font-black text-xl text-white">GhostSniper_LP</h4>
+            <p class="text-xs text-neon font-display font-black">7.350 GP en el mes</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs text-amber-200 font-bold">
+            Premio: 100 Bs + 💎 Diamond Rank
+          </span>
+        </div>
+
+        <!-- Puesto 3: Bronce -->
+        <div class="rounded-2xl bg-[#0b0e14] border border-amber-700/40 p-5 text-center flex flex-col items-center justify-between space-y-2 order-3">
+          <span class="text-3xl">🥉</span>
+          <div>
+            <span class="text-[10px] uppercase font-bold text-amber-600 tracking-wider">3º Lugar</span>
+            <h4 class="font-display font-black text-lg text-white">AlphaBolivia_SC</h4>
+            <p class="text-xs text-neon font-display font-bold">3.210 GP en el mes</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-gray-300 font-semibold">
+            Premio: 25 Bs Créditos
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- IDEA 4: RESEÑAS Y CALIFICACIONES CON ESTRELLAS (4.9/5 · COMPRAS VERIFICADAS) -->
+    <!-- ========================================================================= -->
+    <div id="resenas" class="rounded-3xl bg-[#10141f] border border-amber-500/25 p-6 sm:p-10 shadow-2xl space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-mono font-bold uppercase tracking-wider mb-2">
+            <span>⭐ OPINIONES DE LA COMUNIDAD GAMER</span>
+          </div>
+          <h3 class="font-display font-black text-2xl sm:text-3xl text-white">
+            Reseñas y Calificaciones de Clientes Verificados
+          </h3>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1">
+            4.9 de 5 estrellas basado en más de 1,400+ recargas entregadas exitosamente en toda Bolivia.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="document.getElementById('modal-review-form').classList.remove('hidden')"
+          class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg shadow-amber-500/20 transition-all self-start md:self-auto shrink-0 flex items-center gap-1.5"
+        >
+          <span>⭐ Dejar mi Reseña (+100 GP)</span>
+        </button>
+      </div>
+
+      <!-- Métricas Resumen -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-4 rounded-2xl bg-[#0b0e14] border border-white/5 text-center">
+          <span class="font-display font-black text-2xl sm:text-3xl text-amber-400">4.9 / 5</span>
+          <p class="text-[11px] text-gray-400 mt-0.5">Calificación Promedio</p>
+          <div class="text-amber-400 text-xs mt-1">★★★★★</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0b0e14] border border-white/5 text-center">
+          <span class="font-display font-black text-2xl sm:text-3xl text-emerald-400">99.8%</span>
+          <p class="text-[11px] text-gray-400 mt-0.5">Satisfacción Clientes</p>
+          <span class="text-[10px] text-emerald-300">Entrega Garantizada</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0b0e14] border border-white/5 text-center">
+          <span class="font-display font-black text-2xl sm:text-3xl text-neon">~3 min</span>
+          <p class="text-[11px] text-gray-400 mt-0.5">Tiempo de Entrega</p>
+          <span class="text-[10px] text-cyan-300">Ultra-Rápido</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0b0e14] border border-white/5 text-center">
+          <span class="font-display font-black text-2xl sm:text-3xl text-white">9 Deptos.</span>
+          <p class="text-[11px] text-gray-400 mt-0.5">Cobertura Nacional</p>
+          <span class="text-[10px] text-gray-400">Toda Bolivia</span>
+        </div>
+      </div>
+
+      <!-- Grilla de Reseñas Destacadas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <% const reviewList = (typeof reviews !== 'undefined' && reviews.length > 0) ? reviews : []; %>
+        <% if (reviewList.length === 0) { %>
+          <div class="col-span-full p-8 rounded-2xl bg-[#0b0e14] text-center text-gray-400 text-xs">
+            Sé el primero en dejar una reseña de tu recarga.
+          </div>
+        <% } else { %>
+          <% reviewList.slice(0, 8).forEach(function(rev) { %>
+            <div class="rounded-2xl bg-[#0b0e14] border border-white/10 hover:border-amber-400/40 p-5 space-y-3 transition-all flex flex-col justify-between">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-amber-400 text-xs font-bold">
+                    <%= '★'.repeat(rev.rating || 5) %><%= '☆'.repeat(5 - (rev.rating || 5)) %>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
+                    ✓ Verificado
+                  </span>
+                </div>
+
+                <p class="text-xs text-gray-200 leading-relaxed italic">
+                  "<%= rev.comment %>"
+                </p>
+              </div>
+
+              <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
+                <div>
+                  <strong class="text-white block"><%= rev.nick %></strong>
+                  <span class="text-gray-400 text-[10px]"><%= rev.city || 'Bolivia' %> · <%= rev.gameName %></span>
+                </div>
+                <% if (rev.orderCode) { %>
+                  <span class="font-mono text-[10px] text-neon font-bold"><%= rev.orderCode %></span>
+                <% } %>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- MODAL PARA DEJAR RESEÑA -->
+    <div id="modal-review-form" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+      <div class="relative w-full max-w-md rounded-3xl bg-[#11151e] border border-amber-400/40 p-6 sm:p-8 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block">Comunidad Gamer Bolivia</span>
+            <h3 class="font-display font-black text-xl text-white">Califica tu Experiencia</h3>
+          </div>
+          <button
+            type="button"
+            onclick="document.getElementById('modal-review-form').classList.add('hidden')"
+            class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form action="/resenas/crear" method="POST" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Calificación en Estrellas:</label>
+            <div class="flex items-center gap-2">
+              <select name="rating" class="px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-amber-400 font-bold focus:outline-none focus:border-amber-400">
+                <option value="5" selected>★★★★★ 5 Estrellas (Excelente)</option>
+                <option value="4">★★★★☆ 4 Estrellas (Muy Bueno)</option>
+                <option value="3">★★★☆☆ 3 Estrellas (Regular)</option>
+                <option value="2">★★☆☆☆ 2 Estrellas (Mejorable)</option>
+                <option value="1">★☆☆☆☆ 1 Estrella (Malo)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Tu Nombre / Nick:</label>
+              <input
+                type="text"
+                name="nick"
+                value="<%= user ? user.nick : '' %>"
+                required
+                placeholder="Ej. CarlosGamer"
+                class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Tu Ciudad en Bolivia:</label>
+              <select name="city" class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white">
+                <option value="La Paz">La Paz</option>
+                <option value="Cochabamba" selected>Cochabamba</option>
+                <option value="Santa Cruz">Santa Cruz</option>
+                <option value="Oruro">Oruro</option>
+                <option value="Potosí">Potosí</option>
+                <option value="Chuquisaca">Sucre</option>
+                <option value="Tarija">Tarija</option>
+                <option value="Beni">Beni</option>
+                <option value="Pando">Pando</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Juego o Servicio:</label>
+              <select name="gameName" class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white">
+                <% products.forEach(function(p) { %>
+                  <option value="<%= p.name %>"><%= p.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nro. de Pedido (#GR-XXXX):</label>
+              <input
+                type="text"
+                name="orderCode"
+                placeholder="#GR-XXXX (Opcional)"
+                class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-neon uppercase font-mono placeholder-gray-500 focus:outline-none focus:border-neon"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Tu Comentario / Reseña:</label>
+            <textarea
+              name="comment"
+              rows="3"
+              required
+              placeholder="¿Qué tal fue la velocidad de entrega y la atención?..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-black shadow-lg shadow-amber-500/25 transition-all cursor-pointer"
+          >
+            ⭐ Publicar Reseña (+100 GamerPoints)
+          </button>
+        </form>
+      </div>
     </div>
 
   </section>

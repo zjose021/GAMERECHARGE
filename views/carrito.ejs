@@ -1,0 +1,585 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden py-10 sm:py-14 px-4">
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-[1200px] mx-auto space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div>
+        <a href="/#catalogo" class="text-xs text-gray-400 hover:text-white transition-colors">
+          ← Volver al Catálogo
+        </a>
+        <h1 class="font-display font-black text-2xl sm:text-3xl text-white mt-1">
+          🛒 Carrito Multi-Compra · <span class="text-neon">GAMERECHARGES</span>
+        </h1>
+        <p class="text-xs text-gray-400 mt-1">
+          Compra varios paquetes o servicios en un solo pedido y paga con tus Créditos o mediante un único QR oficial.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        id="btn-clear-cart"
+        class="hidden text-xs font-semibold text-red-400 hover:text-red-300 underline self-start sm:self-auto cursor-pointer"
+        onclick="window.clearUserCart()"
+      >
+        🗑️ Vaciar Carrito
+      </button>
+    </div>
+
+    <!-- ESTADO VACÍO (Si no hay productos en el carrito) -->
+    <div id="cart-empty-state" class="hidden rounded-3xl bg-[#11151d] border border-white/10 p-12 text-center space-y-4">
+      <div class="w-20 h-20 mx-auto rounded-full bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-3xl text-neon">
+        🛒
+      </div>
+      <h2 class="font-display font-black text-xl text-white">Tu carrito está vacío</h2>
+      <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto">
+        Explora nuestros videojuegos, cuentas de streaming y gift cards y agrega todo lo que quieras con el botón <strong>"🛒 Agregar al Carrito"</strong>.
+      </p>
+      <a
+        href="/#catalogo"
+        class="btn-neon inline-flex items-center gap-2 px-6 py-3 rounded-xl font-display font-black text-xs uppercase tracking-wider"
+      >
+        <span>🌟 Explorar Catálogo</span>
+      </a>
+    </div>
+
+    <!-- CONTENIDO DEL CARRITO -->
+    <div id="cart-content-state" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- COLUMNA IZQUIERDA: LISTA DE PRODUCTOS -->
+      <div class="lg:col-span-2 space-y-4">
+        <div id="cart-items-container" class="space-y-3">
+          <!-- Renderizado dinámico con JS -->
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: RESUMEN, CUPÓN Y CHECKOUT -->
+      <div class="space-y-6">
+        <div class="rounded-2xl bg-[#11151d] border border-white/15 p-6 space-y-5 shadow-2xl">
+          <h2 class="font-display font-bold text-base text-white pb-3 border-b border-white/10">
+            Resumen de la Orden
+          </h2>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between text-gray-300">
+              <span>Subtotal:</span>
+              <strong id="cart-subtotal-bs" class="font-mono text-sm text-white">0,00 Bs</strong>
+            </div>
+
+            <!-- Descuento por Cupón Promocional (Feature 5) -->
+            <div id="cart-coupon-row" class="hidden flex items-center justify-between text-emerald-400">
+              <span id="cart-coupon-label">Cupón Aplicado:</span>
+              <strong id="cart-coupon-discount" class="font-mono text-sm">-0,00 Bs</strong>
+            </div>
+
+            <!-- Descuento por GamerPoints (10,000 GP = 1 Bs) -->
+            <div id="cart-gp-row" class="hidden flex items-center justify-between text-cyan-300">
+              <span>Descuento GamerPoints:</span>
+              <strong id="cart-gp-discount" class="font-mono text-sm">-0,00 Bs</strong>
+            </div>
+
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+              <span class="font-display font-black text-sm text-white uppercase">Total a Pagar:</span>
+              <div class="text-right">
+                <span id="cart-total-bs" class="font-display font-black text-2xl text-emerald-400 tabular-nums">0,00 Bs</span>
+                <span id="cart-total-usd" class="block text-[11px] text-gray-400 font-mono">(USD 0.00)</span>
+              </div>
+            </div>
+
+            <div class="pt-2 text-right">
+              <span class="text-[11px] text-neon">
+                GamerPoints que ganas: <strong id="cart-earned-gp">+0 GP</strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- MÓDULO DE CUPÓN DE DESCUENTO (Feature 5) -->
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <label class="block text-[11px] uppercase tracking-wider text-amber-300 font-bold">
+              🎟️ Cupón de Descuento Promocional
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                type="text"
+                id="cart-coupon-input"
+                placeholder="Ej: PROMO10"
+                class="flex-1 px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white uppercase placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+              />
+              <button
+                type="button"
+                id="btn-apply-coupon"
+                class="btn-neon px-3.5 py-2 rounded-xl font-display font-bold text-xs uppercase cursor-pointer"
+                onclick="window.applyCartCoupon()"
+              >
+                Aplicar
+              </button>
+            </div>
+            <p id="cart-coupon-msg" class="text-[11px] hidden"></p>
+          </div>
+
+          <!-- CANJE DE GP SI TIENE SESIÓN (10,000 GP = 1 Bs) -->
+          <% if (user) { %>
+            <div class="pt-3 border-t border-white/10">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="cart-use-gp-checkbox"
+                  class="mt-0.5 w-4 h-4 rounded accent-cyan-400"
+                  onchange="window.recalcCartTotals()"
+                />
+                <span class="text-xs text-gray-300">
+                  Canjear GamerPoints por descuento:
+                  <strong class="text-neon block"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP disponibles (10.000 GP = 1 Bs)</strong>
+                </span>
+              </label>
+            </div>
+          <% } %>
+
+          <!-- BOTONES DE CHECKOUT -->
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <% if (!user) { %>
+              <a
+                href="/login?redirect=/carrito"
+                class="btn-neon w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider block text-center"
+              >
+                🔑 Iniciar Sesión para Finalizar Pedido
+              </a>
+            <% } else { %>
+              <button
+                type="button"
+                id="btn-checkout-credits"
+                onclick="window.submitCartOrder('credits')"
+                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+              >
+                💳 Pagar con Créditos (<%= formatBs(user.credits || 0) %> Bs Disp.)
+              </button>
+
+              <button
+                type="button"
+                id="btn-checkout-qr"
+                onclick="window.openCartQrModal()"
+                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-[#141a24] hover:bg-[#1d2533] border border-cyan-400/30 text-neon transition-all cursor-pointer"
+              >
+                📱 Pagar por QR Oficial / Yape
+              </button>
+              <button
+                type="button"
+                id="btn-checkout-binance"
+                disabled
+                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-[#1c1810] opacity-50 border border-amber-400/20 text-gray-400 cursor-not-allowed flex items-center justify-center gap-2"
+                title="El método Binance Pay está temporalmente en mantenimiento"
+              >
+                <span>🪙 Binance Pay (USDT)</span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">🟡 En Mantenimiento</span>
+              </button>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PAGO QR PARA CARRITO MULTI-COMPRA -->
+  <div id="cart-qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#11151e] border border-cyan-400/40 p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-neon block">Pago Seguro por QR / Yape</span>
+          <h3 class="font-display font-black text-xl text-white">Completar Pedido Multi-Compra</h3>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('cart-qr-modal').classList.add('hidden')"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="text-center space-y-3">
+        <p class="text-xs text-gray-300">
+          Escanea el código QR de <strong class="text-white"><%= officialQrRecipient %></strong> por el total de tu carrito:
+        </p>
+        <div class="font-display font-black text-2xl text-emerald-400" id="cart-qr-amount-text">
+          0,00 Bs
+        </div>
+
+        <div class="w-48 h-48 mx-auto rounded-2xl bg-white p-2 border-2 border-cyan-400 shadow-lg">
+          <img
+            src="<%= officialQrImagePath %>"
+            alt="QR Oficial"
+            class="w-full h-full object-contain"
+          />
+        </div>
+        <p class="text-[11px] text-gray-400">
+          Destinatario oficial: <strong class="text-amber-300"><%= officialQrRecipient %></strong>
+        </p>
+      </div>
+
+      <!-- SUBIDA DE COMPROBANTE -->
+      <div class="space-y-3 pt-2 border-t border-white/10">
+        <label class="block text-xs font-bold text-gray-300">
+          📸 Sube la captura de tu comprobante QR (o presiona Ctrl + V):
+        </label>
+        <input
+          type="file"
+          id="cart-receipt-file-input"
+          accept="image/*"
+          data-ai-receipt-file
+          class="block w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cyan-500/20 file:text-neon hover:file:bg-cyan-500/30 cursor-pointer"
+        />
+        <input type="hidden" id="cart-receipt-data-hidden" value="" />
+        <div id="cart-receipt-preview" class="hidden text-xs text-emerald-400 font-semibold">
+          ✓ Comprobante cargado listo para verificar
+        </div>
+
+        <button
+          type="button"
+          id="btn-confirm-qr-cart"
+          onclick="window.submitCartOrder('qr')"
+          class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
+        >
+          ✅ Confirmar Pago QR y Enviar Pedidos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PAGO BINANCE PAY / USDT PARA CARRITO -->
+  <div id="cart-binance-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#11151e] border border-amber-400/50 p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block">Binance Pay & USDT</span>
+          <h3 class="font-display font-black text-xl text-white">Pago con Criptomonedas</h3>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('cart-binance-modal').classList.add('hidden')"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 bg-[#151a24] p-4 rounded-2xl border border-white/10 text-center">
+        <p class="text-xs text-gray-300">
+          Transfiere el total en USDT a nuestro Binance Pay ID Oficial:
+        </p>
+        <div class="font-display font-black text-xl text-amber-300" id="cart-binance-amount-text">
+          0,00 Bs (0.00 USDT)
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#0d0f12] border border-amber-400/30 text-left space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase text-gray-400 font-bold">Binance Pay ID:</span>
+            <span class="font-mono font-bold text-amber-400 text-sm"><%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase text-gray-400 font-bold">Titular:</span>
+            <span class="font-display text-white text-xs"><%= (typeof settings !== 'undefined' && settings.binanceAccountName) ? settings.binanceAccountName : 'GAMERECHARGES_BO' %></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase text-gray-400 font-bold">Red:</span>
+            <span class="font-display text-emerald-400 text-xs"><%= (typeof settings !== 'undefined' && settings.binanceUsdtNetwork) ? settings.binanceUsdtNetwork : 'BEP20 / TRC20' %></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-white/10">
+        <label class="block text-xs font-bold text-gray-300">
+          📸 Sube la captura de la transferencia Binance o presiona Ctrl + V:
+        </label>
+        <input
+          type="file"
+          id="cart-binance-file-input"
+          accept="image/*"
+          data-ai-receipt-file
+          class="block w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
+        />
+        <button
+          type="button"
+          onclick="window.submitCartOrder('binance')"
+          class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-black shadow-lg shadow-amber-500/25 transition-all cursor-pointer"
+        >
+          🪙 Confirmar Pago Binance Pay y Enviar
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Script interactivo del carrito multi-compra
+  window.userGpAvailable = <%= user ? (user.gamerPoints || 0) : 0 %>;
+  window.userCreditsAvailable = <%= user ? (user.credits || 0) : 0 %>;
+  window.activeCoupon = null;
+
+  function getCart() {
+    try {
+      return JSON.parse(localStorage.getItem('gr_cart') || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCart(cart) {
+    localStorage.setItem('gr_cart', JSON.stringify(cart));
+    updateCartUI();
+  }
+
+  window.clearUserCart = function() {
+    localStorage.removeItem('gr_cart');
+    updateCartUI();
+  };
+
+  window.removeFromCart = function(index) {
+    const cart = getCart();
+    cart.splice(index, 1);
+    saveCart(cart);
+  };
+
+  function updateCartUI() {
+    const cart = getCart();
+    const emptyState = document.getElementById('cart-empty-state');
+    const contentState = document.getElementById('cart-content-state');
+    const clearBtn = document.getElementById('btn-clear-cart');
+    const container = document.getElementById('cart-items-container');
+
+    // Actualizar badge en header
+    const badges = document.querySelectorAll('#header-cart-count');
+    badges.forEach(b => b.textContent = cart.length);
+
+    if (cart.length === 0) {
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (contentState) contentState.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+    if (contentState) contentState.classList.remove('hidden');
+    if (clearBtn) clearBtn.classList.remove('hidden');
+
+    if (container) {
+      container.innerHTML = cart.map((item, idx) => `
+        <div class="rounded-2xl bg-[#11151d] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <img src="${item.image || '/images/games/hero-bg.jpg'}" alt="${item.gameName}" class="w-14 h-14 rounded-xl object-cover border border-white/10 shrink-0" />
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">${item.gameName}</span>
+              <h3 class="font-display font-bold text-base text-white">${item.packageName}</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Destino / ID: <strong class="text-gray-200">${item.playerId || 'ID Principal'}</strong></p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+            <div class="text-right">
+              <span class="font-display font-black text-lg text-emerald-400 tabular-nums">${Number(item.priceBs).toFixed(2).replace('.', ',')} Bs</span>
+              <span class="block text-[11px] text-gray-400 font-mono">(USD ${(item.priceBs / (Number(window.USD_EXCHANGE_RATE) || 12.11)).toFixed(2)})</span>
+            </div>
+            <button
+              type="button"
+              onclick="window.removeFromCart(${idx})"
+              class="w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 flex items-center justify-center cursor-pointer transition-colors"
+              title="Quitar paquete"
+            >
+              🗑️
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    recalcCartTotals();
+  }
+
+  window.recalcCartTotals = function() {
+    const cart = getCart();
+    const rawSubtotal = cart.reduce((sum, item) => sum + (Number(item.priceBs) || 0), 0);
+    let discountCoupon = 0;
+    let discountGp = 0;
+
+    // Cupón
+    if (window.activeCoupon) {
+      if (window.activeCoupon.discountType === 'percent') {
+        discountCoupon = Number(((rawSubtotal * window.activeCoupon.discountValue) / 100).toFixed(2));
+      } else {
+        discountCoupon = Math.min(rawSubtotal, window.activeCoupon.discountValue);
+      }
+    }
+
+    let remaining = Math.max(0, rawSubtotal - discountCoupon);
+
+    // GP (10,000 GP = 1 Bs)
+    const useGpCheckbox = document.getElementById('cart-use-gp-checkbox');
+    if (useGpCheckbox && useGpCheckbox.checked) {
+      const maxGpBs = Math.floor(window.userGpAvailable / 10000);
+      discountGp = Math.min(Math.floor(remaining), maxGpBs);
+    }
+
+    const finalTotal = Math.max(0.5, remaining - discountGp);
+    const earnedGp = Math.floor((finalTotal / 4) * 10);
+
+    const subtotalEl = document.getElementById('cart-subtotal-bs');
+    if (subtotalEl) subtotalEl.textContent = rawSubtotal.toFixed(2).replace('.', ',') + ' Bs';
+
+    const couponRow = document.getElementById('cart-coupon-row');
+    const couponDiscountEl = document.getElementById('cart-coupon-discount');
+    if (couponRow && couponDiscountEl) {
+      if (discountCoupon > 0) {
+        couponRow.classList.remove('hidden');
+        couponDiscountEl.textContent = '-' + discountCoupon.toFixed(2).replace('.', ',') + ' Bs';
+      } else {
+        couponRow.classList.add('hidden');
+      }
+    }
+
+    const gpRow = document.getElementById('cart-gp-row');
+    const gpDiscountEl = document.getElementById('cart-gp-discount');
+    if (gpRow && gpDiscountEl) {
+      if (discountGp > 0) {
+        gpRow.classList.remove('hidden');
+        gpDiscountEl.textContent = '-' + discountGp.toFixed(2).replace('.', ',') + ' Bs';
+      } else {
+        gpRow.classList.add('hidden');
+      }
+    }
+
+    const totalBsEl = document.getElementById('cart-total-bs');
+    if (totalBsEl) totalBsEl.textContent = finalTotal.toFixed(2).replace('.', ',') + ' Bs';
+
+    const currentRate = Number(window.USD_EXCHANGE_RATE) || 12.11;
+    const totalUsdEl = document.getElementById('cart-total-usd');
+    if (totalUsdEl) totalUsdEl.textContent = `(USD ${(finalTotal / currentRate).toFixed(2)})`;
+
+    const earnedGpEl = document.getElementById('cart-earned-gp');
+    if (earnedGpEl) earnedGpEl.textContent = `+${earnedGp.toLocaleString('es-BO')} GP`;
+
+    const qrAmountText = document.getElementById('cart-qr-amount-text');
+    if (qrAmountText) qrAmountText.textContent = finalTotal.toFixed(2).replace('.', ',') + ' Bs';
+
+    const binanceAmountText = document.getElementById('cart-binance-amount-text');
+    if (binanceAmountText) {
+      const usdt = (finalTotal / currentRate).toFixed(2);
+      binanceAmountText.textContent = `${finalTotal.toFixed(2).replace('.', ',')} Bs (${usdt} USDT)`;
+    }
+  };
+
+  window.applyCartCoupon = async function() {
+    const input = document.getElementById('cart-coupon-input');
+    const msg = document.getElementById('cart-coupon-msg');
+    const code = input ? input.value.trim().toUpperCase() : '';
+    if (!code) return;
+
+    const cart = getCart();
+    const subtotal = cart.reduce((sum, item) => sum + (Number(item.priceBs) || 0), 0);
+
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, amountBs: subtotal })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        window.activeCoupon = data;
+        msg.className = 'text-[11px] text-emerald-400 font-semibold block';
+        msg.textContent = data.message;
+        recalcCartTotals();
+      } else {
+        window.activeCoupon = null;
+        msg.className = 'text-[11px] text-red-400 font-semibold block';
+        msg.textContent = data.message || 'Cupón inválido';
+        recalcCartTotals();
+      }
+    } catch {
+      msg.className = 'text-[11px] text-red-400 font-semibold block';
+      msg.textContent = 'Error al validar cupón';
+    }
+  };
+
+  window.openCartQrModal = function() {
+    const modal = document.getElementById('cart-qr-modal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  window.openCartBinanceModal = function() {
+    const modal = document.getElementById('cart-binance-modal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  // Convertir captura de comprobante a base64 (QR o Binance)
+  const receiptFile = document.getElementById('cart-receipt-file-input');
+  if (receiptFile) {
+    receiptFile.addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          document.getElementById('cart-receipt-data-hidden').value = evt.target.result;
+          document.getElementById('cart-receipt-preview').classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  const binanceFile = document.getElementById('cart-binance-file-input');
+  if (binanceFile) {
+    binanceFile.addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          document.getElementById('cart-receipt-data-hidden').value = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  window.submitCartOrder = async function(paymentMethod) {
+    const cart = getCart();
+    if (cart.length === 0) {
+      alert('Tu carrito está vacío.');
+      return;
+    }
+
+    const useGp = document.getElementById('cart-use-gp-checkbox')?.checked || false;
+    const couponCode = window.activeCoupon ? window.activeCoupon.code : null;
+    const receiptImageData = document.getElementById('cart-receipt-data-hidden')?.value || '';
+
+    if ((paymentMethod === 'qr' || paymentMethod === 'binance') && !receiptImageData) {
+      alert('Por favor sube la foto o captura de tu comprobante de pago (o pégala con Ctrl + V) para continuar.');
+      return;
+    }
+
+    try {
+      const res = await fetch('/carrito/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cart,
+          paymentMethod,
+          useGpDiscount: useGp,
+          couponCode,
+          receiptImageData
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        localStorage.removeItem('gr_cart');
+        window.location.href = data.redirectUrl || '/perfil';
+      } else {
+        alert(data.message || 'Error al procesar el pedido.');
+      }
+    } catch {
+      alert('Error de conexión al procesar el carrito.');
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', updateCartUI);
+</script>
+
+<%- include('partials/footer') %>

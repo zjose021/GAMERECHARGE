@@ -31,6 +31,7 @@ const INITIAL_GAMES = [
       { id: 'ff-2180', name: '2180 Diamantes', bonus: '+218 bono', type: 'currency', priceBs: 175.0 },
       { id: 'ff-5600', name: '5600 Diamantes', bonus: '+560 bono', type: 'currency', priceBs: 430.0 },
       { id: 'ff-booyah', name: 'Pase Booyah', bonus: null, type: 'pass', priceBs: 24.0 },
+      { id: 'ff-pase-nivel', name: 'Pase de Nivel (Level Up Pass)', bonus: 'Hasta 1.000 💎', type: 'pass', priceBs: 26.5 },
       { id: 'ff-sem-basica', name: 'Tarjeta Semanal Básica', bonus: null, type: 'pass', priceBs: 6.4 },
       { id: 'ff-semanal', name: 'Tarjeta Semanal', bonus: null, type: 'pass', priceBs: 20.0 },
       { id: 'ff-mensual', name: 'Tarjeta Mensual', bonus: null, type: 'pass', priceBs: 81.6 },
@@ -281,13 +282,16 @@ async function runSeed() {
       db.products = enrichedGames;
       console.log(`[SEED] Catálogo inicial de ${enrichedGames.length} juegos inyectado.`);
     } else {
-      // Sincronizar catálogo preservando el estado de servidor configurado por el admin
+      // Sincronizar juegos base preservando streaming, servicios y estado configurado por el admin
       const statusMap = new Map(db.products.map((p) => [p.slug, p.status]));
-      db.products = enrichedGames.map((g) => ({
+      const nonGameProducts = db.products.filter((p) => p.section && p.section !== 'games');
+      const updatedGames = enrichedGames.map((g) => ({
         ...g,
+        section: 'games',
         status: statusMap.get(g.slug) || g.status,
       }));
-      console.log('[SEED] Catálogo base sincronizado.');
+      db.products = [...updatedGames, ...nonGameProducts];
+      console.log(`[SEED] Catálogo base sincronizado (${db.products.length} productos totales).`);
     }
 
     await writeDB(db);

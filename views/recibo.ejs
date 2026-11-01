@@ -13,7 +13,21 @@
         <span>Volver a la tienda</span>
       </a>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <%
+          const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+          const avisarWaText = encodeURIComponent(
+            `tengo mi pedido ${order.code} de ${order.gameName} importe:${formatBs(order.amountBs)} pago: QR tengo el recibo confirmado`
+          );
+        %>
+        <a
+          href="https://wa.me/<%= adminWaClean %>?text=<%= avisarWaText %>"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-black shadow-lg shadow-emerald-500/25 transition-all inline-flex items-center gap-1.5"
+        >
+          <span>📲 Avisar Pedido por WhatsApp</span>
+        </a>
         <button
           type="button"
           onclick="window.print()"
@@ -164,6 +178,59 @@
           </div>
         </div>
 
+        <!-- Feature 1 & 10: Comprobante Real Verificado por IA (si existe imagen subida) -->
+        <% if (order.receiptImage) { %>
+          <div class="rounded-xl bg-[#0d0f12] border border-emerald-500/35 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                📸 Comprobante Verificado por IA
+              </span>
+              <a
+                href="<%= order.receiptImage %>"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs text-cyan-300 hover:text-white underline font-semibold"
+              >
+                Abrir imagen completa ↗
+              </a>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 pt-1">
+              <a
+                href="<%= order.receiptImage %>"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block shrink-0 rounded-xl overflow-hidden border border-emerald-500/40 bg-black/50 shadow-md hover:scale-[1.02] transition-transform"
+              >
+                <img
+                  src="<%= order.receiptImage %>"
+                  alt="Comprobante Verificado <%= order.code %>"
+                  class="w-32 h-32 sm:w-40 sm:h-40 object-cover"
+                />
+              </a>
+
+              <div class="flex-1 w-full space-y-1.5 text-xs text-gray-300">
+                <p class="text-emerald-300 font-semibold flex items-center gap-1">
+                  <span>✅ Estado IA:</span>
+                  <span><%= (order.aiVerification && order.aiVerification.isValid) ? 'Aprobado y Verificado' : 'Revisión Manual' %></span>
+                </p>
+                <% if (order.aiVerification && order.aiVerification.detectedRecipient) { %>
+                  <p><span class="text-gray-400">Titular Leído:</span> <strong class="text-white"><%= order.aiVerification.detectedRecipient %></strong></p>
+                <% } %>
+                <% if (order.aiVerification && order.aiVerification.detectedAmountBs) { %>
+                  <p><span class="text-gray-400">Monto Leído:</span> <strong class="text-emerald-400"><%= formatBs(order.aiVerification.detectedAmountBs) %> Bs</strong></p>
+                <% } %>
+                <% if (order.aiVerification && order.aiVerification.detectedDateRaw) { %>
+                  <p><span class="text-gray-400">Fecha del Comprobante:</span> <span class="text-gray-200"><%= order.aiVerification.detectedDateRaw %></span></p>
+                <% } %>
+                <% if (order.receiptReference) { %>
+                  <p><span class="text-gray-400">Referencia:</span> <span class="font-mono text-cyan-300"><%= order.receiptReference %></span></p>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        <% } %>
+
         <!-- Firma Criptográfica Proof -->
         <div class="rounded-xl bg-[#0a0d12] border border-cyan-500/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -184,5 +251,36 @@
     </div>
   </div>
 </main>
+
+<style>
+@media print {
+  header, footer, nav, button, a[href="/"] {
+    display: none !important;
+  }
+  body, main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+  }
+  .hero-grid-overlay {
+    display: none !important;
+  }
+  .bg-\[\#11151d\], .bg-\[\#0d0f12\], .bg-\[\#0a0d12\], .bg-gradient-to-r {
+    background: #ffffff !important;
+    border-color: #e5e7eb !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+  .text-white {
+    color: #111827 !important;
+  }
+  .text-neon, .text-cyan-300, .text-emerald-400, .text-amber-400 {
+    color: #047857 !important;
+  }
+  .text-gray-300, .text-gray-400 {
+    color: #4b5563 !important;
+  }
+}
+</style>
 
 <%- include('partials/footer') %>
