@@ -50,17 +50,18 @@ html {
 body {
   background-color: #0d0f12;
   color: #f3f4f6;
-  font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
 }
 
 .font-display {
-  font-family: 'Orbitron', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-body {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
 }
 
 /* Utilidades de Acento Neón Dinámico */

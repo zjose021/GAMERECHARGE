@@ -17,7 +17,10 @@ const {
   VIP_GOAL_GP,
 } = require('../models/economy');
 
-const ADMIN_EMAIL = 'zjosejhoel@gmail.com';
+const ADMIN_EMAILS = ['zjosejhoel@gmail.com', 'shirleydanisebas@gmail.com'];
+function isAdminEmail(email) {
+  return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+}
 
 function getTodayDateString() {
   return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
@@ -143,7 +146,7 @@ async function login(req, res) {
         if (!Array.isArray(target.claimedMissions)) {
           target.claimedMissions = [];
         }
-        if (target.email.toLowerCase() === ADMIN_EMAIL) {
+        if (isAdminEmail(target.email) || target.role === 'admin') {
           target.role = 'admin';
         }
         updatedUserRecord = { ...target };
@@ -152,7 +155,9 @@ async function login(req, res) {
     });
 
     const resolvedRole =
-      updatedUserRecord.email.toLowerCase() === ADMIN_EMAIL ? 'admin' : updatedUserRecord.role || 'user';
+      isAdminEmail(updatedUserRecord.email) || updatedUserRecord.role === 'admin'
+        ? 'admin'
+        : updatedUserRecord.role || 'user';
 
     if (req.rateLimit && typeof req.rateLimit.resetKey === 'function') {
       req.rateLimit.resetKey(req.ip);
@@ -279,7 +284,7 @@ async function register(req, res) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const assignedRole = email === ADMIN_EMAIL ? 'admin' : 'user';
+    const assignedRole = isAdminEmail(email) ? 'admin' : 'user';
     const todayStr = getTodayDateString();
     const newId = `usr-${Date.now()}`;
     const generatedRefCode = generateReferralCode(nick, newId);

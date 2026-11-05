@@ -1,0 +1,187 @@
+<%- include('partials/header') %>
+
+<!-- PÁGINA DEDICADA: RANGOS VIP, ESCALAFÓN & REFERIDOS -->
+<section class="relative overflow-hidden py-10 md:py-14">
+  <div class="container mx-auto px-4 max-w-6xl relative z-10">
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-amber-400">Rangos VIP & Niveles</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 transition-all">
+          Volver al Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="text-center max-w-3xl mx-auto mb-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-widest mb-3">
+        👑 Membresías Gamer VIP • Multiplicadores Reales
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold font-display text-white mb-2">Subir de Rango & Nivel VIP</h1>
+      <p class="text-slate-400 text-sm">Desbloquea multiplicadores de GamerPoints, giros diarios gratis en la Ruleta y soporte prioritario en Discord.</p>
+    </div>
+
+    <!-- Tarjetas Gold Rank & Diamond Rank -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
+      <!-- GOLD RANK -->
+      <div class="rounded-3xl bg-gradient-to-b from-amber-500/15 via-slate-900/90 to-slate-950 border-2 border-amber-500/40 p-6 md:p-8 relative overflow-hidden shadow-xl shadow-amber-500/5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-wider">🥇 Gold Rank</span>
+            <div class="text-right">
+              <span class="text-2xl font-black text-white DualPrice" data-price-bs="20" data-price-usd="<%= (20 / (exchangeRate || 12.11)).toFixed(2) %>">$<%= (20 / (exchangeRate || 12.11)).toFixed(2) %> USD</span>
+              <span class="block text-xs text-slate-400 font-normal">(20 <%= currency %> / único)</span>
+            </div>
+          </div>
+          <h2 class="text-xl font-extrabold text-white mb-2">Membresía Gold Gamer</h2>
+          <p class="text-xs text-slate-400 mb-5">Ideal para jugadores frecuentes que quieren acumular puntos rápido.</p>
+          <ul class="space-y-2.5 text-xs text-slate-200 mb-6">
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> <strong>Multiplicador 1.5x GP</strong> en todas tus recargas (+50% puntos extra)</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> <strong>1 Giro Gratis Diario</strong> en la Ruleta Gamer (Premios hasta 700 GP)</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Emblema Oficial <strong>GOLD</strong> en tu perfil y recibos</li>
+            <li class="flex items-center gap-2"><span class="text-amber-400 font-bold">✓</span> Bono instantáneo de <strong>+100 GP</strong> al activar</li>
+          </ul>
+        </div>
+
+        <% if (currentUser && (currentUser.rank === 'Gold' || currentUser.rank === 'Diamond')) { %>
+          <div class="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs text-center uppercase tracking-wider">
+            ✓ Rango <%= currentUser.rank %> Activo
+          </div>
+        <% } else { %>
+          <form action="/comprar-rango" method="POST">
+            <input type="hidden" name="rank" value="Gold">
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition-all cursor-pointer">
+              Activar Gold Rank con Créditos (20 <%= currency %>)
+            </button>
+          </form>
+        <% } %>
+      </div>
+
+      <!-- DIAMOND RANK -->
+      <div class="rounded-3xl bg-gradient-to-b from-cyan-500/15 via-slate-900/90 to-slate-950 border-2 border-cyan-400/50 p-6 md:p-8 relative overflow-hidden shadow-xl shadow-cyan-500/10 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-black uppercase tracking-wider">💎 Diamond Rank</span>
+            <div class="text-right">
+              <span class="text-2xl font-black text-white DualPrice" data-price-bs="35" data-price-usd="<%= (35 / (exchangeRate || 12.11)).toFixed(2) %>">$<%= (35 / (exchangeRate || 12.11)).toFixed(2) %> USD</span>
+              <span class="block text-xs text-slate-400 font-normal">(35 <%= currency %> / único)</span>
+            </div>
+          </div>
+          <h2 class="text-xl font-extrabold text-white mb-2">Membresía Diamond Pro</h2>
+          <p class="text-xs text-slate-400 mb-5">El rango máximo para revendedores, streamers y clientes VIP.</p>
+          <ul class="space-y-2.5 text-xs text-slate-200 mb-6">
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> <strong>Multiplicador DOBLE 2.0x GP</strong> en todas tus compras (+100% puntos)</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> <strong>1 Giro Gratis Diario</strong> en la Ruleta Gamer + Prioridad VIP</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Emblema Oficial <strong>DIAMOND 💎</strong> en toda la tienda</li>
+            <li class="flex items-center gap-2"><span class="text-cyan-400 font-bold">✓</span> Bono instantáneo de <strong>+250 GP</strong> al activar</li>
+          </ul>
+        </div>
+
+        <% if (currentUser && currentUser.rank === 'Diamond') { %>
+          <div class="w-full py-3 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold text-xs text-center uppercase tracking-wider">
+            ✓ Rango Diamond Máximo Activo
+          </div>
+        <% } else { %>
+          <form action="/comprar-rango" method="POST">
+            <input type="hidden" name="rank" value="Diamond">
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-cyan-500/25 transition-all cursor-pointer">
+              Activar Diamond Rank con Créditos (35 <%= currency %>)
+            </button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- ESCALAFÓN DE NIVELES VIP & REFERIDOS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-8 bg-slate-900/80 border border-white/10 rounded-3xl p-6 md:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-violet-400 block">Progreso Automático por Compras Reales</span>
+            <h3 class="text-xl font-extrabold font-display text-white">Escalafón de Niveles VIP</h3>
+          </div>
+          <% if (currentUser && currentUser.vipTier) { %>
+            <span class="px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-bold">
+              Tu Nivel Actual: <%= currentUser.vipTier.icon %> <%= currentUser.vipTier.name %> (<%= Number(currentUser.totalSpentBs || 0).toFixed(2) %> <%= currency %>)
+            </span>
+          <% } %>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+          <% (vipTiers || []).forEach(tier => { 
+               const isCurrent = currentUser && currentUser.vipTier && currentUser.vipTier.id === tier.id;
+               const isUnlocked = currentUser && Number(currentUser.totalSpentBs || 0) >= tier.minSpentBs;
+          %>
+            <div class="rounded-2xl p-4 border <%= isCurrent ? 'bg-violet-600/20 border-violet-400 shadow-lg shadow-violet-500/10' : (isUnlocked ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-950/60 border-white/10 opacity-75') %> flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-2xl"><%= tier.icon %></span>
+                  <% if (isCurrent) { %>
+                    <span class="px-2 py-0.5 rounded bg-violet-500 text-white text-[9px] font-black uppercase">Actual</span>
+                  <% } else if (isUnlocked) { %>
+                    <span class="text-emerald-400 text-xs font-bold">✓</span>
+                  <% } %>
+                </div>
+                <p class="text-sm font-black text-white mb-0.5"><%= tier.name %></p>
+                <p class="text-[10px] text-slate-400 mb-3">Meta: <strong class="text-slate-200"><%= tier.minSpentBs %> <%= currency %></strong></p>
+              </div>
+              <div class="pt-2 border-t border-white/10 space-y-1 text-[10px]">
+                <p class="text-cyan-300 font-bold">⚡ <%= tier.gpMultiplier %>x Puntos GP</p>
+                <p class="text-emerald-300 font-bold">💸 <%= tier.cashbackPct %>% Cashback</p>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- PROGRAMA DE REFERIDOS SQUAD -->
+      <div class="lg:col-span-4 bg-gradient-to-br from-emerald-950/50 via-slate-900/90 to-slate-950 border border-emerald-500/30 rounded-3xl p-6 flex flex-col justify-between">
+        <div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-black uppercase tracking-widest">🤝 Squad Referidos</span>
+          <h3 class="text-xl font-extrabold font-display text-white mt-3 mb-1">Invita Amigos y Gana +50 GP</h3>
+          <p class="text-xs text-slate-400 leading-relaxed mb-4">
+            Comparte tu código único. Tu amigo recibe <strong class="text-emerald-300">+25 GP</strong> y tú recibes <strong class="text-emerald-300">+50 GP</strong> instantáneos.
+          </p>
+
+          <% if (currentUser) { %>
+            <div class="bg-slate-950/90 border border-emerald-500/30 rounded-2xl p-3.5 mb-4 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] text-slate-500 uppercase font-bold block">Tu Código de Referido</span>
+                <span class="font-mono text-lg font-black text-emerald-400 tracking-wider" id="my-ref-code"><%= currentUser.referralCode || 'GAMER-VIP' %></span>
+              </div>
+              <button type="button" onclick="navigator.clipboard.writeText('<%= currentUser.referralCode %>'); this.textContent='¡Copiado!';" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors cursor-pointer">
+                Copiar
+              </button>
+            </div>
+
+            <% if (!currentUser.referredBy) { %>
+              <form action="/aplicar-referido" method="POST" class="flex gap-2">
+                <input type="text" name="code" required placeholder="¿Tienes código de un amigo?" class="flex-1 bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-xs text-white uppercase font-mono focus:outline-none focus:border-emerald-500">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs uppercase cursor-pointer">Canjear</button>
+              </form>
+            <% } else { %>
+              <p class="text-[11px] text-emerald-400 font-bold">✓ Código de invitado aplicado (<%= currentUser.referredBy %>)</p>
+            <% } %>
+          <% } else { %>
+            <div class="p-4 rounded-2xl bg-slate-950/60 border border-white/10 text-center">
+              <p class="text-xs text-slate-400 mb-2">Inicia sesión con tu alias para obtener tu código de referido único.</p>
+              <a href="/creditos" class="inline-block px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">Crear / Iniciar Perfil</a>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+          <span>Amigos invitados:</span>
+          <strong class="text-white"><%= currentUser ? (currentUser.referralsCount || 0) : 0 %></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

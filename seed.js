@@ -268,21 +268,42 @@ async function runSeed() {
       console.log('[SEED] Credenciales y rol admin verificados para zjosejhoel@gmail.com.');
     }
 
-    // 2. Poblar Catálogo Base Inicial de 10 juegos con GP precalculados
+    const rate = (db.settings && db.settings.usdExchangeRate) ? Number(db.settings.usdExchangeRate) : 12.11;
+    if (!db.settings) db.settings = {};
+    db.settings.usdExchangeRate = rate;
+
+    // 2. Poblar Catálogo Base Inicial de 10 juegos con GP y USD precalculados
+    const existingPkgMap = new Map();
+    for (const prod of db.products || []) {
+      for (const p of prod.packages || []) {
+        existingPkgMap.set(`${prod.slug}:${p.id}`, p);
+      }
+    }
+
     const enrichedGames = INITIAL_GAMES.map((game) => ({
       ...game,
-      packages: game.packages.map((pkg) => ({
-        ...pkg,
-        creditsCost: pkg.priceBs,
-        gamerPointsEarned: calculateGamerPoints(pkg.priceBs),
-      })),
+      packages: game.packages.map((pkg) => {
+        const prev = existingPkgMap.get(`${game.slug}:${pkg.id}`);
+        const priceBs = prev && prev.priceBs ? Number(prev.priceBs) : Number(pkg.priceBs);
+        const providerCostBs = prev && prev.providerCostBs ? Number(prev.providerCostBs) : Number((priceBs * 0.80).toFixed(2));
+        return {
+          ...pkg,
+          priceBs,
+          usdPrice: Number((priceBs / rate).toFixed(2)),
+          providerCostBs,
+          providerCostUsd: Number((providerCostBs / rate).toFixed(2)),
+          flashDiscountPct: prev && prev.flashDiscountPct ? Number(prev.flashDiscountPct) : 0,
+          creditsCost: priceBs,
+          gamerPointsEarned: calculateGamerPoints(priceBs),
+        };
+      }),
     }));
 
     if (db.products.length === 0) {
       db.products = enrichedGames;
       console.log(`[SEED] Catálogo inicial de ${enrichedGames.length} juegos inyectado.`);
     } else {
-      // Sincronizar juegos base preservando streaming, servicios y estado configurado por el admin
+      // Sincronizar juegos base preservando streaming, software, servicios y estado configurado por el admin
       const statusMap = new Map(db.products.map((p) => [p.slug, p.status]));
       const nonGameProducts = db.products.filter((p) => p.section && p.section !== 'games');
       const updatedGames = enrichedGames.map((g) => ({

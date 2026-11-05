@@ -166,12 +166,10 @@
               <button
                 type="button"
                 id="btn-checkout-binance"
-                disabled
-                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-[#1c1810] opacity-50 border border-amber-400/20 text-gray-400 cursor-not-allowed flex items-center justify-center gap-2"
-                title="El método Binance Pay está temporalmente en mantenimiento"
+                onclick="window.openCartBinanceModal()"
+                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>🪙 Binance Pay (USDT)</span>
-                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">🟡 En Mantenimiento</span>
+                <span>🪙 Pagar con Binance Pay (USDT)</span>
               </button>
             <% } %>
           </div>
@@ -265,24 +263,40 @@
 
       <div class="space-y-3 bg-[#151a24] p-4 rounded-2xl border border-white/10 text-center">
         <p class="text-xs text-gray-300">
-          Transfiere el total en USDT a nuestro Binance Pay ID Oficial:
+          Escanea nuestro QR Oficial de Binance o transfiere en USDT/USDC a <strong class="text-amber-300">Alias: xzjhoel</strong>:
         </p>
         <div class="font-display font-black text-xl text-amber-300" id="cart-binance-amount-text">
           0,00 Bs (0.00 USDT)
         </div>
 
-        <div class="p-3 rounded-xl bg-[#0d0f12] border border-amber-400/30 text-left space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] uppercase text-gray-400 font-bold">Binance Pay ID:</span>
-            <span class="font-mono font-bold text-amber-400 text-sm"><%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %></span>
+        <div class="w-44 h-52 mx-auto rounded-2xl bg-[#181e27] p-1.5 border border-amber-400/40 shadow-lg">
+          <img
+            src="/assets/aistudio/image_5bd10551.png"
+            alt="QR Oficial Binance - Alias: xzjhoel (1054706158)"
+            class="w-full h-full object-contain rounded-xl"
+          />
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#0d0f12] border border-amber-400/35 text-left space-y-2">
+          <div class="flex items-start justify-between pb-2 border-b border-white/10">
+            <span class="text-xs font-semibold text-gray-400">A</span>
+            <div class="text-right">
+              <span class="font-display font-extrabold text-white text-sm block leading-tight">Alias: xzjhoel</span>
+              <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                <span class="font-mono font-bold text-amber-300 text-xs">1054706158</span>
+                <button
+                  type="button"
+                  data-copy-text="1054706158"
+                  class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[10px] font-bold cursor-pointer"
+                >
+                  📋 Copiar
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] uppercase text-gray-400 font-bold">Titular:</span>
-            <span class="font-display text-white text-xs"><%= (typeof settings !== 'undefined' && settings.binanceAccountName) ? settings.binanceAccountName : 'GAMERECHARGES_BO' %></span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] uppercase text-gray-400 font-bold">Red:</span>
-            <span class="font-display text-emerald-400 text-xs"><%= (typeof settings !== 'undefined' && settings.binanceUsdtNetwork) ? settings.binanceUsdtNetwork : 'BEP20 / TRC20' %></span>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-gray-400">Método de pago</span>
+            <span class="font-semibold text-gray-200">Binance Pay / Cuenta Spot</span>
           </div>
         </div>
       </div>

@@ -503,6 +503,7 @@ function buildRealPurchaseProof(order) {
     gpEarnedTotal: Number(order.gpEarnedTotal || 0),
     paymentMethod: order.paymentMethod || 'credits',
     deliveredAt: order.deliveredAt || order.createdAt,
+    deliveryProofImage: order.deliveryProofImage || null,
     verificationSignature: generateReceiptSignature(order),
   };
 }

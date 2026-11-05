@@ -1,0 +1,117 @@
+<%- include('partials/header') %>
+
+<!-- PÁGINA DEDICADA: CANJEAR CÓDIGO DE CRÉDITOS DE 8 LETRAS -->
+<section class="relative overflow-hidden py-10 md:py-16 min-h-[75vh]">
+  <div class="container mx-auto px-4 max-w-4xl relative z-10">
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-emerald-400">Canjear Código de Créditos</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/creditos" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-bold text-emerald-300 transition-all">
+          Comprar Créditos
+        </a>
+        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition-all">
+          Volver al Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Flash Notifications -->
+    <% if (giftSuccess) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black">✓</span>
+        <div>
+          <p class="text-sm font-black text-white">¡Código de Créditos Canjeado con Éxito!</p>
+          <p class="text-xs text-emerald-300">Se acreditaron <strong>+<%= Number(giftAmount || 0).toFixed(2) %> Créditos (<%= currency %>)</strong> directamente en tu billetera.</p>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (giftError) { %>
+      <div class="mb-6 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 flex items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 font-black">!</span>
+        <div>
+          <p class="text-sm font-black text-white">No se pudo canjear el código</p>
+          <p class="text-xs text-rose-300">
+            <% if (giftError === 'login') { %>
+              Debes iniciar sesión con tu alias primero para acreditar el saldo en tu cuenta.
+            <% } else if (giftError === 'usado') { %>
+              Este código de 8 letras ya fue canjeado anteriormente.
+            <% } else { %>
+              El código ingresado no existe o está mal escrito. Verifica las 8 letras.
+            <% } %>
+          </p>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Card Principal de Canje -->
+    <div class="rounded-3xl bg-gradient-to-r from-emerald-950/60 via-slate-900/95 to-cyan-950/60 border border-emerald-500/30 p-6 md:p-10 shadow-2xl mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
+        🎁 Gift Codes de 8 Letras • Saldo Instantáneo
+      </div>
+      <h1 class="text-2xl md:text-3xl font-extrabold font-display text-white mb-2">
+        Canjear Código de Créditos
+      </h1>
+      <p class="text-slate-400 text-sm mb-6">
+        Ingresa tu código de 8 letras (enviado por el Admin o adquirido como regalo) para cargar saldo inmediatamente en tu cuenta.
+      </p>
+
+      <form action="/canjear-codigo" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <input
+          type="text"
+          name="code"
+          maxlength="8"
+          required
+          placeholder="ABCDEFGH"
+          class="flex-1 bg-slate-950/90 border-2 border-emerald-500/40 rounded-2xl px-5 py-4 text-white font-mono font-black tracking-[0.25em] uppercase text-center text-lg focus:outline-none focus:border-emerald-400"
+        >
+        <button
+          type="submit"
+          class="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-slate-950 font-black text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition-all cursor-pointer shrink-0"
+        >
+          Canjear Código Ahora
+        </button>
+      </form>
+
+      <% if (!currentUser) { %>
+        <div class="mt-5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-center justify-between gap-3">
+          <span>⚠️ Para canjear un código necesitas iniciar sesión con tu alias en la barra superior.</span>
+          <a href="/creditos" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black uppercase text-[10px] shrink-0">Iniciar Sesión</a>
+        </div>
+      <% } else { %>
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10 text-xs text-slate-400">
+          <span>Cuenta activa: <strong class="text-white"><%= currentUser.alias %></strong></span>
+          <span>Saldo actual: <strong class="text-emerald-400"><%= Number(currentUser.credits || 0).toFixed(2) %> Créditos (<%= currency %>)</strong></span>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Lista de Códigos de Regalo Comprados por el Usuario -->
+    <% if (userGiftCodes && userGiftCodes.length > 0) { %>
+      <div class="rounded-3xl bg-slate-900/80 border border-white/10 p-6 md:p-8">
+        <h2 class="text-lg font-extrabold text-white mb-1">Tus Códigos de Regalo Adquiridos</h2>
+        <p class="text-xs text-slate-400 mb-4">Estos son los códigos de 8 letras generados en tus pedidos aprobados por el Admin.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <% userGiftCodes.forEach(gc => { %>
+            <div class="p-4 rounded-2xl bg-slate-950/80 border <%= gc.redeemed ? 'border-white/10 opacity-60' : 'border-emerald-500/30' %> flex items-center justify-between">
+              <div>
+                <span class="font-mono text-base font-black tracking-widest <%= gc.redeemed ? 'text-slate-400 line-through' : 'text-emerald-400' %>"><%= gc.code %></span>
+                <span class="block text-xs text-slate-400">+<%= Number(gc.credits).toFixed(2) %> Créditos</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-md text-[10px] font-black uppercase <%= gc.redeemed ? 'bg-white/5 text-slate-400' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' %>">
+                <%= gc.redeemed ? 'Canjeado' : 'Disponible' %>
+              </span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

@@ -11,7 +11,9 @@ const router = express.Router();
 router.use(adminController.requireAdmin);
 
 router.get('/', adminController.renderDashboard);
+router.get('/api/pending-orders-check', adminController.checkPendingOrders);
 router.get('/export-csv', adminController.exportFinancialCsv);
+router.get('/flyer-estados', adminController.renderFlyerEstados);
 
 router.post('/toggle-status', adminController.toggleAdminStatus);
 router.post('/toggle-maintenance', adminController.toggleMaintenance);
@@ -35,6 +37,7 @@ router.post('/catalogo/editar-paquete', adminController.updatePackage);
 router.post('/catalogo/eliminar-paquete', adminController.deletePackage);
 router.post('/catalogo/editar-juego', adminController.updateGameInfo);
 router.post('/catalogo/agregar-juego', adminController.addGame);
+router.post('/catalogo/actualizar-stock', adminController.updateProductStock);
 
 // Gestor de Cupones Promocionales (Feature 5)
 router.post('/cupones/crear', adminController.createCoupon);
@@ -46,6 +49,13 @@ router.get('/backup-json', adminController.downloadJsonBackup);
 router.post('/restore-json', adminController.restoreJsonBackup);
 router.post('/sync-metadata', adminController.updateCloudSyncMetadata);
 router.post('/cloud-sync-now', adminController.forceCloudSyncNow);
+
+// Proveedor #1 ResellMe API (resellme.xyz)
+router.get('/resellme/balance', adminController.getResellMeLiveBalance);
+router.get('/resellme/products', adminController.getResellMeLiveProducts);
+router.post('/resellme/import-product', adminController.importResellMeProduct);
+router.post('/resellme/save-key', adminController.saveResellMeKey);
+router.post('/resellme/dispatch-order', adminController.dispatchOrderWithResellMe);
 
 module.exports = router;
 

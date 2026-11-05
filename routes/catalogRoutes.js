@@ -10,10 +10,15 @@ const aiSupportController = require('../controllers/aiSupportController');
 
 const router = express.Router();
 
-// Portada principal
+// Portada principal (Centro de Acceso Rápido sin scroll excesivo)
 router.get('/', catalogController.renderHome);
 
-// Vista de detalle del juego al pulsar "RECARGAR"
+// Cada Catálogo en su propia página (/catalogo/juegos, /catalogo/streaming, /catalogo/giftcards, /catalogo/recargas-cuenta, /catalogo/software, /catalogo/paginas-web)
+router.get('/catalogo', catalogController.renderCatalogSectionPage);
+router.get('/catalogo/:seccion', catalogController.renderCatalogSectionPage);
+router.get('/paginas-web', (req, res) => res.redirect('/catalogo/paginas-web'));
+
+// Cada Producto en una página diferente (/juego/:slug)
 router.get('/juego/:slug', catalogController.renderProductDetail);
 
 // Vista y controlador dedicado de la Ruleta Diaria (GamerWheel)
@@ -21,27 +26,50 @@ router.get('/ruleta', gamerWheelController.renderWheelPage);
 router.post('/ruleta/girar', gamerWheelController.spinWheel);
 router.post('/api/wheel/spin', gamerWheelController.spinWheel);
 
-// Apartado para Comprar Créditos (Saldo en Bs: 1 Crédito = 1 Bs)
+// Página aparte: Recarga de Saldo / Comprar Créditos (Saldo en Bs: 1 Crédito = 1 Bs)
 router.get('/creditos', catalogController.renderBuyCreditsPage);
 router.post('/creditos/comprar', catalogController.createCreditTopupOrder);
 
-// Membresías VIP Mensuales (Gold Rank: 20 Bs / Diamond Rank: 35 Bs)
+// Página aparte: Rangos VIP & Membresías Mensuales (Gold Rank: 20 Bs / Diamond Rank: 35 Bs)
+router.get('/rangos', catalogController.renderRanksPage);
 router.post('/membresia/comprar', catalogController.purchaseMembership);
+router.post('/comprar-rango', catalogController.purchaseMembership);
+router.post('/aplicar-referido', catalogController.applyReferralCode);
 
-// Sistema Dual de Compra (Modalidad A: Recargar a mi cuenta | Modalidad B: Generar Código para un amigo)
+// Sistema Manual de Compra (Todas las ventas pasan a revisión/entrega manual por el Admin)
 router.post('/orden/crear', catalogController.createOrder);
 
-// Canje de Código de Regalo de 8 letras ("🎟️ Canjear Código")
+// Página aparte: Canjear Código de Créditos de 8 letras ("🎟️ Canjear Código")
+router.get('/canjear', catalogController.renderRedeemCodePage);
 router.post('/canjear-codigo', catalogController.redeemGiftCode);
 
-// Carrito de Compras Multi-Producto (Feature 7)
+// Página aparte: Calculadora de Presupuesto & GamerPoints
+router.get('/calculadora', catalogController.renderCalculatorPage);
+
+// Página aparte: Proofs de Compras Reales Verificadas (100% Reales de Base de Datos)
+router.get('/proofs', catalogController.renderProofsPage);
+
+// Página aparte: Ranking Top (Datos 100% Reales de Base de Datos)
+router.get('/ranking', catalogController.renderRankingPage);
+
+// Página aparte: Opiniones Reales (Buzón de Feedback de Base de Datos)
+router.get('/opiniones', catalogController.renderOpinionsPage);
+router.post('/feedback', catalogController.submitFeedback);
+
+// Página aparte: Valoraciones y Reseñas de 1 a 5 Estrellas (100% Reales de Base de Datos)
+router.get('/resenas', catalogController.renderReviewsPage);
+router.get('/valoraciones', catalogController.renderReviewsPage);
+router.post('/resenas/crear', catalogController.submitReview);
+router.post('/resena', catalogController.submitReview);
+
+// Página aparte: Carrito de Compras Multi-Producto
 router.get('/carrito', catalogController.renderCartPage);
 router.post('/carrito/checkout', catalogController.checkoutCart);
 
-// Verificador Automático de Nick por ID de Jugador (Feature 1)
+// Verificador Automático de Nick por ID de Jugador
 router.get('/api/verify-player-id', catalogController.verifyPlayerIdApi);
 
-// Validador de Cupones de Descuento Promocionales (Feature 5)
+// Validador de Cupones de Descuento Promocionales
 router.post('/api/coupons/validate', catalogController.validateCouponApi);
 
 // API pública del Rastreador Exprés de Pedidos (#GR-XXXX)
@@ -61,20 +89,14 @@ router.post('/perfil/eliminar-id', catalogController.deleteSavedPlayerId);
 router.post('/perfil/aplicar-referido', catalogController.applyReferralCode);
 router.post('/perfil/reclamar-mision', catalogController.claimGamerMission);
 
-// API de Verificación Automática de Comprobantes QR con IA (Fecha de Hoy + Destinatario Hector Zelada Vera)
+// API de Verificación de Comprobantes QR con IA (Fecha de Hoy + Destinatario Hector Zelada Vera)
 router.post('/api/verify-receipt-ai', catalogController.verifyReceiptAiApi);
 
-// Asistente IA de Soporte con derivación automática a WhatsApp Oficial
+// Asistente IA de Soporte con derivación a WhatsApp Oficial
 router.post('/api/support-ai', aiSupportController.askSupportAi);
 
-// Buzón de Feedback
-router.post('/feedback', catalogController.submitFeedback);
-
-// Idea 3: Estado de Servidores en Vivo
+// Página aparte: Servidores de Juegos y Estado de Recargas en Vivo
 router.get('/estado', catalogController.renderStatusPage);
-
-// Idea 4: Reseñas y Calificaciones con Estrellas
-router.post('/resenas/crear', catalogController.submitReview);
 
 module.exports = router;
 

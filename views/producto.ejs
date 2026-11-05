@@ -50,8 +50,17 @@
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
               <span class="text-amber-300">Servidor en mantenimiento</span>
             <% } %>
-            <span class="text-gray-500">·</span>
             <span>Moneda: <strong class="text-white"><%= game.currencyName %></strong></span>
+            <% if (typeof game.stockCount === 'number') { %>
+              <span class="text-gray-500">·</span>
+              <% if (game.stockCount === 0) { %>
+                <span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold border border-red-500/40 text-xs">🚫 Agotado</span>
+              <% } else if (game.stockCount <= 5) { %>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 font-bold border border-amber-400/50 text-xs animate-pulse">⚠️ ¡Solo quedan <%= game.stockCount %> unidades en stock!</span>
+              <% } else { %>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 text-xs">✅ <%= game.stockCount %> unidades en stock</span>
+              <% } %>
+            <% } %>
           </div>
         </div>
       </div>
@@ -66,14 +75,14 @@
       <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/40 p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div class="space-y-1.5">
           <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">
-            ✅ Pedido Registrado con Créditos de la Página · Proof Verificado
+            ✅ Pedido Registrado · En Cola de Despacho Manual por el Administrador
           </span>
           <h2 class="font-display font-black text-xl sm:text-2xl text-white">
             Código de Rastreo: <span class="text-neon"><%= createdOrder.code %></span>
           </h2>
           <p class="text-xs sm:text-sm text-gray-300">
-            Paquete: <strong><%= createdOrder.packageName %></strong> · Pagado con Créditos: <strong><%= formatBs(createdOrder.amountBs) %> Créditos (Bs)</strong>
-            · Modalidad: <strong><%= createdOrder.modality === 'gift' ? '🎁 Código de 8 Letras de Créditos de la página (' + createdOrder.playerId + ')' : '👤 Recarga directa a cuenta (' + createdOrder.playerId + ')' %></strong>
+            Paquete: <strong><%= createdOrder.packageName %></strong> · Importe: <strong><%= formatBs(createdOrder.amountBs) %> Bs</strong>
+            · Modalidad: <strong><%= createdOrder.modality === 'gift' ? '🎁 Código de 8 Letras de Créditos de la página (' + createdOrder.playerId + ')' : '👤 Entrega manual a cuenta (' + createdOrder.playerId + ')' %></strong>
           </p>
           <% if (createdOrder.giftCodeGenerated) { %>
             <div class="mt-2 inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40">
@@ -90,9 +99,9 @@
           <% } %>
           <p class="text-xs text-gray-400">
             <% if (createdOrder.status === 'entregado') { %>
-              Estado: <strong class="text-emerald-400">Completado y Entregado 🟢</strong> · Se acreditaron <strong>+<%= createdOrder.gpEarnedTotal %> GamerPoints (GP)</strong> en tu perfil y se publicó el Proof en vivo + Discord.
+              Estado: <strong class="text-emerald-400">Completado y Entregado 🟢</strong> · Se acreditaron <strong>+<%= createdOrder.gpEarnedTotal %> GamerPoints (GP)</strong> en tu perfil y se publicó el Proof real.
             <% } else { %>
-              Estado: <strong class="text-amber-300">En Proceso 🟡</strong> · Una vez verificado por el Administrador recibirás tus <strong>+<%= createdOrder.gpEarnedTotal %> GP</strong><%= createdOrder.modality === 'gift' ? ' y el código de 8 letras de Créditos' : '' %>.
+              Estado: <strong class="text-amber-300">Pendiente de Entrega Manual por Admin 🟡</strong> · Cuando el Administrador procese y apruebe manualmente tu pedido en el Panel Admin, recibirás tus <strong>+<%= createdOrder.gpEarnedTotal %> GP</strong> y tu comprobante en la página de Proofs.
             <% } %>
           </p>
         </div>
@@ -100,8 +109,9 @@
         <div class="flex flex-wrap items-center gap-2.5">
           <%
             const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+            const paymentLabelWa = createdOrder.paymentMethod === 'binance' ? 'Binance Pay (USDT)' : (createdOrder.paymentMethod === 'credits' ? 'Créditos' : 'QR');
             const avisarWaText = encodeURIComponent(
-              `tengo mi pedido ${createdOrder.code} de ${createdOrder.gameName} importe:${formatBs(createdOrder.amountBs)} pago: QR tengo el recibo confirmado`
+              `tengo mi pedido ${createdOrder.code} de ${createdOrder.gameName} importe:${formatBs(createdOrder.amountBs)} Bs pago: ${paymentLabelWa} tengo el recibo confirmado`
             );
           %>
           <a
@@ -176,21 +186,39 @@
               </div>
             </div>
 
-            <p class="font-semibold text-base text-white mb-3">
+            <p class="font-semibold text-base text-white mb-2">
               <%= pkg.name %>
             </p>
 
+            <% if (Array.isArray(pkg.features) && pkg.features.length > 0) { %>
+              <ul class="w-full space-y-1.5 mb-3 text-left border-t border-white/[0.06] pt-2.5">
+                <% pkg.features.forEach(function(feat) { %>
+                  <li class="flex items-center gap-2 text-xs text-gray-300">
+                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black shrink-0">✓</span>
+                    <span><%= feat %></span>
+                  </li>
+                <% }); %>
+              </ul>
+            <% } %>
+
             <div class="w-full pt-2 border-t border-white/[0.06]">
-              <div class="flex items-baseline gap-2">
-                <p class="font-display font-extrabold text-xl text-neon tabular-nums">
-                  <%= formatBs(effectivePrice) %> Créd. (Bs)
+              <% const pkgRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11; %>
+              <% const pkgUsdVal = pkg.usdPrice ? Number(pkg.usdPrice).toFixed(2) : (effectivePrice / pkgRate).toFixed(2); %>
+              <div class="flex items-baseline justify-between gap-2">
+                <p
+                  class="font-display font-extrabold text-xl text-neon tabular-nums"
+                  data-price-bs="<%= effectivePrice %>"
+                  data-price-usd="<%= pkgUsdVal %>"
+                >
+                  <%= formatBs(effectivePrice) %> Bs
                 </p>
-                <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                  <span class="text-xs text-gray-500 line-through tabular-nums"><%= formatBs(pkg.priceBs) %> Bs</span>
-                <% } %>
+                <span class="text-xs font-mono text-amber-300 font-bold">($<%= pkgUsdVal %> USD)</span>
               </div>
+              <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
+                <span class="text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
+              <% } %>
               <p class="text-xs text-gray-400 mt-1 tabular-nums">
-                Exclusivo con Créditos · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
+                Créditos o QR · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
               </p>
             </div>
           </button>
@@ -241,16 +269,23 @@
               </p>
 
               <div class="w-full pt-2 border-t border-white/[0.06]">
-                <div class="flex items-baseline gap-2">
-                  <p class="font-display font-extrabold text-xl text-neon tabular-nums">
-                    <%= formatBs(effectivePrice) %> Créd. (Bs)
+                <% const passRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11; %>
+                <% const passUsdVal = pkg.usdPrice ? Number(pkg.usdPrice).toFixed(2) : (effectivePrice / passRate).toFixed(2); %>
+                <div class="flex items-baseline justify-between gap-2">
+                  <p
+                    class="font-display font-extrabold text-xl text-neon tabular-nums"
+                    data-price-bs="<%= effectivePrice %>"
+                    data-price-usd="<%= passUsdVal %>"
+                  >
+                    <%= formatBs(effectivePrice) %> Bs
                   </p>
-                  <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                    <span class="text-xs text-gray-500 line-through tabular-nums"><%= formatBs(pkg.priceBs) %> Bs</span>
-                  <% } %>
+                  <span class="text-xs font-mono text-amber-300 font-bold">($<%= passUsdVal %> USD)</span>
                 </div>
+                <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
+                  <span class="text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
+                <% } %>
                 <p class="text-xs text-gray-400 mt-1 tabular-nums">
-                  Exclusivo con Créditos · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
+                  Créditos o QR · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
                 </p>
               </div>
             </button>
@@ -328,6 +363,8 @@
                     <label for="input-player-id" class="block text-xs font-semibold uppercase tracking-wider text-gray-300">
                       <% if (game.section === 'streaming') { %>
                         📧 Correo o WhatsApp para entrega de Perfil en <%= game.name %>
+                      <% } else if (game.section === 'software') { %>
+                        💻 Correo Electrónico o WhatsApp para recibir tu Licencia de <%= game.name %>
                       <% } else if (game.section === 'services') { %>
                         🌐 Nombre de Negocio / Contacto para <%= game.name %>
                       <% } else { %>
@@ -348,7 +385,7 @@
                       name="playerId"
                       required
                       value="<%= (savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '' %>"
-                      placeholder="<%= game.section === 'streaming' ? 'Ej: mi_cuenta@gmail.com o WhatsApp 74652185' : game.section === 'services' ? 'Ej: Tienda Digital / +591 74652185' : 'Ej: 1948291042' %>"
+                      placeholder="<%= (game.section === 'streaming' || game.section === 'software') ? 'Ej: mi_correo@gmail.com o WhatsApp 74652185' : game.section === 'services' ? 'Ej: Tienda Digital / +591 74652185' : 'Ej: 1948291042' %>"
                       class="flex-1 px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 font-mono"
                     />
                     <% if (game.section === 'games') { %>
@@ -488,18 +525,18 @@
                     type="button"
                     id="btn-select-binance-payment"
                     data-payment-method-btn="binance"
-                    class="payment-method-tab p-4 rounded-xl border border-amber-500/30 bg-[#0d0f12] text-left transition-all cursor-pointer relative overflow-hidden"
+                    class="payment-method-tab p-4 rounded-xl border border-amber-500/40 bg-[#0d0f12] hover:border-amber-400 text-left transition-all cursor-pointer relative overflow-hidden"
                   >
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-display font-bold text-xs sm:text-sm text-gray-300">
+                      <span class="font-display font-bold text-xs sm:text-sm text-amber-300">
                         🪙 Binance Pay (USDT)
                       </span>
-                      <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold uppercase">
-                        🟡 En Mantenimiento
+                      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
+                        🟢 QR Oficial Activo
                       </span>
                     </div>
-                    <p class="text-xs text-amber-400/90 mt-1 font-semibold">
-                      Temporalmente no disponible mientras se configura la cuenta oficial.
+                    <p class="text-xs text-gray-300 mt-1">
+                      Escanea nuestro <strong class="text-amber-300">QR Oficial de Binance</strong> para pagar en USDT ($ USD).
                     </p>
                   </button>
                 </div>
@@ -591,10 +628,10 @@
                     >
                       <div class="flex items-center justify-between gap-2">
                         <span class="font-display font-bold text-xs sm:text-sm text-emerald-300">
-                          📤 Paso 2 · Subir Comprobante de Pago (Verificación IA + Envío a Admin)
+                          📤 Paso 2 · Subir Comprobante de Pago (Revisión por Caja / Admin)
                         </span>
                         <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
-                          IA Activa
+                          Verificación Caja
                         </span>
                       </div>
 
@@ -615,11 +652,11 @@
                         <img src="" alt="Vista previa del comprobante" class="w-16 h-16 rounded-lg object-cover border border-white/20" />
                         <div class="text-xs text-gray-300">
                           <p class="font-semibold text-white">Imagen de comprobante cargada</p>
-                          <p class="text-[11px] text-gray-400">Esta misma imagen se enviará al Admin y al Webhook de Discord.</p>
+                          <p class="text-[11px] text-gray-400">Esta misma imagen se enviará al Admin y al canal de pedidos para tu despacho manual.</p>
                         </div>
                       </div>
 
-                      <!-- Estado de la verificación por IA -->
+                      <!-- Estado de lectura del comprobante -->
                       <div
                         id="product-ai-receipt-status"
                         class="hidden rounded-xl p-3.5 text-xs border"
@@ -627,7 +664,7 @@
 
                       <div>
                         <label for="product-receipt-reference" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">
-                          Nro. de Operación / Referencia (Autocompletado por la IA o manual)
+                          Nro. de Operación / Referencia del Comprobante
                         </label>
                         <input
                           type="text"
@@ -646,98 +683,151 @@
                 </div>
               </div>
 
-              <!-- PANEL C: PAGO CON BINANCE PAY / USDT CRIPTO -->
-              <div id="binance-payment-panel" class="hidden rounded-2xl bg-[#0d0f12] border border-amber-500/40 p-5 space-y-4">
-                <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs flex items-center gap-3">
-                  <span class="text-xl">⚠️</span>
-                  <div>
-                    <strong class="block text-white">Método Binance Pay en Mantenimiento</strong>
-                    <span>Estamos terminando de configurar la cuenta oficial. De momento por favor utiliza <strong>📱 QR / Yape Bolivia</strong> o <strong>💳 Créditos</strong>.</span>
+              <!-- PANEL C: PAGO CON BINANCE PAY / USDT CRIPTO (QR OFICIAL NUEVO + ALIAS xzjhoel + ID 1054706158) -->
+              <div id="binance-payment-panel" class="hidden rounded-2xl bg-[#0d0f12] border border-amber-500/40 p-5 space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <!-- Columna QR Oficial Binance -->
+                  <div class="lg:col-span-5 flex flex-col items-center text-center bg-[#141923] border border-amber-400/30 rounded-2xl p-4">
+                    <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-display font-bold uppercase tracking-wider mb-2">
+                      🪙 QR Oficial Binance Pay · xzjhoel
+                    </span>
+                    <div class="w-56 h-72 sm:w-64 sm:h-80 rounded-xl overflow-hidden bg-[#181e27] p-1.5 shadow-xl border border-amber-400/30">
+                      <img
+                        src="/assets/aistudio/image_5bd10551.png"
+                        alt="QR Oficial Binance Pay - xzjhoel (ID: 1054706158)"
+                        class="w-full h-full object-contain rounded-lg"
+                      />
+                    </div>
+                    <p class="text-xs font-display font-bold text-white mt-3">
+                      Alias Oficial: <span class="text-amber-300">xzjhoel</span> · ID: <span class="font-mono text-amber-200">1054706158</span>
+                    </p>
+                    <p class="text-[11px] text-gray-400 mt-0.5">
+                      Moneda aceptada: <strong class="text-emerald-400">USDT / USDC (Cuenta Spot / Fondos)</strong>
+                    </p>
                   </div>
-                </div>
 
-                <div class="flex items-center justify-between pb-3 border-b border-white/10 opacity-60">
-                  <div class="flex items-center gap-3">
-                    <span class="text-2xl">🪙</span>
+                  <!-- Instrucciones + Tarjeta Destinatario estilo App Binance + Subida de Comprobante -->
+                  <div class="lg:col-span-7 space-y-4">
                     <div>
-                      <h4 class="font-display font-extrabold text-base sm:text-lg text-white">
-                        Binance Pay & Cripto (USDT)
+                      <span class="text-xs uppercase tracking-wider text-amber-400 font-bold">
+                        Paso 1 · Escanea el QR o envía por ID de Binance Pay
+                      </span>
+                      <h4 class="font-display font-extrabold text-lg sm:text-xl text-white mt-0.5">
+                        Todos los pagos de Binance van a <span class="text-amber-300">Alias: xzjhoel</span>
                       </h4>
-                      <p class="text-xs text-gray-400">
-                        Próximamente disponible para pagos internacionales en USDT
+                      <p class="text-xs text-gray-300 mt-1 leading-relaxed">
+                        Abre tu app de <strong class="text-amber-300">Binance</strong>, escanea nuestro QR oficial o envía directamente al ID <strong class="text-white font-mono">1054706158</strong> (Importe estimado: <strong class="text-amber-300 font-mono" id="binance-equiv-usd-display">$<%= ((defaultEffectivePrice || 0) / ((settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11)).toFixed(2) %> USDT</strong> al cambio 1 USD = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.11 %> Bs).
                       </p>
                     </div>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[11px] font-bold">
-                    Próximamente
-                  </span>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div class="p-3.5 rounded-xl bg-[#141924] border border-amber-400/30 space-y-1">
-                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Binance Pay ID</span>
-                    <p class="font-mono font-extrabold text-lg text-amber-300">
-                      <%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %>
-                    </p>
-                    <button
-                      type="button"
-                      data-copy-text="<%= (typeof settings !== 'undefined' && settings.binancePayId) ? settings.binancePayId : '849201847' %>"
-                      class="text-[11px] text-cyan-400 hover:text-white font-semibold flex items-center gap-1 cursor-pointer pt-0.5"
-                    >
-                      📋 Copiar Pay ID
-                    </button>
-                  </div>
+                    <!-- FICHA DE DESTINATARIO IDÉNTICA A LA CAPTURA DE BINANCE (A -> Alias: xzjhoel / 1054706158) -->
+                    <div class="rounded-2xl bg-[#161b24] border border-amber-400/35 p-4 space-y-3 shadow-inner">
+                      <div class="flex items-start justify-between gap-4 pb-3 border-b border-white/10">
+                        <span class="text-xs font-semibold text-gray-400 pt-0.5">A</span>
+                        <div class="text-right">
+                          <p class="font-display font-extrabold text-sm sm:text-base text-white leading-tight">
+                            Alias: xzjhoel
+                          </p>
+                          <div class="flex items-center justify-end gap-2 mt-1">
+                            <span class="font-mono text-xs sm:text-sm font-bold text-gray-300 tracking-wide">1054706158</span>
+                            <button
+                              type="button"
+                              data-copy-text="1054706158"
+                              class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 text-[10px] font-bold cursor-pointer transition-colors"
+                            >
+                              📋 Copiar ID
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-400">Método de pago</span>
+                        <span class="font-semibold text-gray-200">Binance Pay / Cuenta Spot</span>
+                      </div>
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-400">Moneda</span>
+                        <span class="font-semibold text-emerald-400">USDT / USDC (Sin comisión)</span>
+                      </div>
+                    </div>
 
-                  <div class="p-3.5 rounded-xl bg-[#141924] border border-white/10 space-y-1">
-                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Nombre / Titular Binance</span>
-                    <p class="font-display font-bold text-sm text-white">
-                      <%= (typeof settings !== 'undefined' && settings.binanceAccountName) ? settings.binanceAccountName : 'GAMERECHARGES_BO' %>
-                    </p>
-                    <p class="text-[11px] text-gray-400">Cuenta Verificada Oficial</p>
-                  </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <a
+                        href="/assets/aistudio/image_5bd10551.png"
+                        download="QR-Binance-xzjhoel-1054706158.png"
+                        class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 font-display font-bold text-xs cursor-pointer transition-all"
+                      >
+                        ⬇️ Descargar QR de Binance (xzjhoel)
+                      </a>
+                      <button
+                        type="button"
+                        data-copy-text="1054706158"
+                        class="px-4 py-2.5 rounded-xl bg-[#181f2c] hover:bg-[#222c3e] border border-white/15 text-white font-display font-bold text-xs cursor-pointer transition-all"
+                      >
+                        📋 Copiar ID: 1054706158
+                      </button>
+                    </div>
 
-                  <div class="p-3.5 rounded-xl bg-[#141924] border border-white/10 space-y-1">
-                    <span class="text-[10px] uppercase font-bold text-gray-400 block">Red USDT Recomendada</span>
-                    <p class="font-display font-bold text-xs text-emerald-400">
-                      <%= (typeof settings !== 'undefined' && settings.binanceUsdtNetwork) ? settings.binanceUsdtNetwork : 'BNB Smart Chain (BEP20)' %>
-                    </p>
-                    <p class="text-[11px] text-gray-400">Bajas comisiones de red</p>
-                  </div>
-                </div>
+                    <div class="rounded-xl bg-[#131822] border border-amber-500/40 p-4 space-y-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-display font-bold text-xs sm:text-sm text-amber-300">
+                          📤 Paso 2 · Adjuntar Captura de Pago Binance Pay
+                        </span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">
+                          Revisión por Caja / Admin
+                        </span>
+                      </div>
 
-                <div class="rounded-xl bg-[#131822] border border-white/10 p-4 space-y-3">
-                  <p class="text-xs text-gray-300 leading-relaxed">
-                    Envía el importe en USDT (aprox. <strong class="text-amber-400" id="binance-equiv-usd-display">...</strong>) a nuestro Binance Pay ID y sube la captura de la transferencia o pega tu comprobante con <strong>Ctrl + V</strong>.
-                  </p>
+                      <input
+                        type="file"
+                        id="binance-receipt-file-input"
+                        accept="image/*"
+                        data-binance-receipt-file
+                        data-target-hidden="product-receipt-data-input"
+                        data-target-status="binance-receipt-status"
+                        data-target-preview="binance-receipt-preview"
+                        data-target-submit="dual-checkout-submit-btn"
+                        class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
+                      />
 
-                  <div class="space-y-2">
-                    <label class="block text-xs font-bold text-gray-300">
-                      📸 Adjuntar captura de transferencia Binance / USDT:
-                    </label>
-                    <input
-                      type="file"
-                      id="binance-receipt-file-input"
-                      accept="image/*"
-                      data-ai-receipt-file
-                      data-target-hidden="product-receipt-data-input"
-                      data-target-status="product-ai-receipt-status"
-                      data-target-preview="product-receipt-preview"
-                      data-target-ref="product-receipt-reference"
-                      data-target-submit="dual-checkout-submit-btn"
-                      class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
-                    />
-                    <p class="text-[11px] text-amber-300/80 flex items-center gap-1">
-                      <span>💡</span>
-                      <span>Puedes presionar <strong>Ctrl + V</strong> en cualquier parte para pegar la captura desde tu portapapeles.</span>
-                    </p>
+                      <div id="binance-receipt-preview" class="hidden flex items-center gap-3 pt-1">
+                        <img src="" alt="Vista previa comprobante Binance" class="w-16 h-16 rounded-lg object-cover border border-amber-400/40" />
+                        <div class="text-xs text-gray-300">
+                          <p class="font-semibold text-white">Captura de Binance Pay cargada</p>
+                          <p class="text-[11px] text-gray-400">Se adjuntará a tu pedido para que el Administrador verifique el pago a Alias: xzjhoel (1054706158).</p>
+                        </div>
+                      </div>
+
+                      <div
+                        id="binance-receipt-status"
+                        class="hidden rounded-xl p-3 text-xs border"
+                      ></div>
+
+                      <p class="text-[11px] text-amber-300/80 flex items-center gap-1">
+                        <span>💡</span>
+                        <span>También puedes presionar <strong>Ctrl + V</strong> para pegar la captura directamente desde tu portapapeles.</span>
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
+            <!-- GARANTÍA OFICIAL DE ENTREGA (MÁX. 48H SIN STOCK O DEVOLUCIÓN 100%) -->
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 flex items-start gap-3 text-xs text-gray-200">
+              <span class="text-base shrink-0">🛡️</span>
+              <div>
+                <p class="font-display font-bold text-emerald-300">
+                  Garantía Oficial de Entrega GAMERECHARGES
+                </p>
+                <p class="text-gray-300 mt-0.5 leading-relaxed">
+                  Entrega manual verificada por Caja / Admin. Si en el momento de tu compra no contamos con stock inmediato, el <strong class="text-white">tiempo máximo de entrega es de 48 horas</strong>; de lo contrario se realiza la <strong class="text-emerald-300">devolución del 100% de tu dinero</strong>.
+                </p>
+              </div>
+            </div>
+
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
               <p class="text-xs text-gray-400">
-                🛡️ Las compras por QR son verificadas primero por nuestra <strong class="text-neon">IA (Fecha de hoy + Hector Zelada Vera)</strong> y luego revisadas por el Administrador antes de recargar.
+                🧾 Los pagos por QR (<strong class="text-neon">Hector Zelada Vera</strong>) y Binance (<strong class="text-amber-300">Alias: xzjhoel · ID: 1054706158</strong>) son verificados por Caja antes de despachar tu pedido.
               </p>
               <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                 <button
@@ -747,19 +837,47 @@
                 >
                   <span>🛒 Agregar al Carrito</span>
                 </button>
-                <button
-                  type="submit"
-                  id="dual-checkout-submit-btn"
-                  class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
-                >
-                  ⚡ Pagar con Créditos y Completar Pedido #GR
-                </button>
+                <% if (typeof game.stockCount === 'number' && game.stockCount === 0) { %>
+                  <button
+                    type="button"
+                    disabled
+                    class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gray-800 text-gray-500 font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-not-allowed"
+                  >
+                    🚫 Producto Agotado
+                  </button>
+                <% } else { %>
+                  <button
+                    type="submit"
+                    id="dual-checkout-submit-btn"
+                    class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+                  >
+                    ⚡ Enviar Pedido Manual #GR al Administrador
+                  </button>
+                <% } %>
               </div>
             </div>
           </form>
         <% } %>
       </div>
     <% } %>
+
+    <!-- ACCESO DIRECTO A LA PÁGINA DE RESEÑAS REALES Y PROOFS -->
+    <div class="rounded-2xl bg-[#12161f] border border-amber-500/25 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block">Comunidad 100% Real en Páginas Separadas</span>
+        <p class="text-xs sm:text-sm text-gray-300 mt-0.5">
+          ¿Quieres ver o dejar una reseña de <strong>1 a 5 estrellas</strong> sobre <strong><%= game.name %></strong> o revisar los comprobantes reales entregados?
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a href="/resenas" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-display font-bold text-xs uppercase tracking-wider">
+          ★ Página de Reseñas (1★ a 5★)
+        </a>
+        <a href="/proofs" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-display font-bold text-xs uppercase tracking-wider">
+          ✅ Página de Proofs Reales
+        </a>
+      </div>
+    </div>
 
   </section>
 

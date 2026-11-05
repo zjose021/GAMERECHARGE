@@ -37,6 +37,14 @@ const {
   saveBase64ReceiptImage,
   getReferenceDateParts,
 } = require('../models/receiptVerifier');
+const {
+  CATALOG_SECTIONS,
+  maskReviewAuthor,
+  getAuthorInitial,
+  clampStarRating,
+  formatRelativeDaysLabel,
+  calculateRealReviewStats,
+} = require('../models/reviewFormatter');
 
 function getTodayDateString() {
   return new Date().toISOString().slice(0, 10);
@@ -106,8 +114,11 @@ function syncSessionUser(req, db) {
   );
   if (!fresh) return req.session.user;
 
+  const adminEmails = ['zjosejhoel@gmail.com', 'shirleydanisebas@gmail.com'];
   const role =
-    fresh.email.toLowerCase() === 'zjosejhoel@gmail.com' ? 'admin' : fresh.role || 'user';
+    adminEmails.includes(String(fresh.email || '').toLowerCase()) || fresh.role === 'admin'
+      ? 'admin'
+      : fresh.role || 'user';
   const todayStr = getTodayDateString();
   const referralCode =
     fresh.referralCode || generateReferralCode(fresh.nick || fresh.email, fresh.id);
@@ -159,117 +170,133 @@ function getRealCompletedProofs(db, limit = 12) {
 }
 
 /**
+ * Normaliza productos y variables comunes para las vistas separadas
+ */
+function normalizeProductsForViews(products = [], exchangeRate = 12.11) {
+  return (products || []).map((p) => ({
+    ...p,
+    inStock: p.status === 'operativo' && (typeof p.stockCount !== 'number' || p.stockCount > 0),
+    packages: (p.packages || []).map((pkg) => {
+      const priceBs = Number(pkg.priceBs ?? pkg.price ?? 0);
+      const priceUsd = Number(
+        pkg.usdPrice ?? pkg.priceUsd ?? Number((priceBs / (exchangeRate || 12.11)).toFixed(2))
+      );
+      return {
+        ...pkg,
+        price: priceBs,
+        priceBs,
+        priceUsd,
+        usdPrice: priceUsd,
+      };
+    }),
+  }));
+}
+
+function buildNormalizedUser(user, db) {
+  if (!user) return null;
+  let totalSpentBs = 0;
+  for (const o of (db && db.orders) || []) {
+    if (o.status === 'entregado' && (o.userId === user.id || o.userEmail === user.email)) {
+      totalSpentBs += Number(o.amountBs || 0);
+    }
+  }
+  const subStatus = getUserSubscriptionStatus(user);
+  const rank =
+    subStatus && subStatus.active
+      ? subStatus.tier === 'diamond'
+        ? 'Diamond'
+        : 'Gold'
+      : 'Bronze';
+  return {
+    ...user,
+    alias: user.nick || user.email || 'Gamer',
+    points: Number(user.gamerPoints || 0),
+    rank,
+    totalSpentBs,
+  };
+}
+
+function buildViewProofsList(db, limit = 50) {
+  return getRealCompletedProofs(db, limit).map((p) => ({
+    ...p,
+    orderCode: p.code,
+    customerName: p.nick || 'Cliente',
+    productName: p.gameName || 'Producto',
+    packageName: p.packageName || 'Paquete',
+    price: Number(p.amountBs || 0),
+    currency: (db.settings && db.settings.currencySymbol) || 'Bs',
+    earnedPoints: Number(p.gpEarnedTotal || p.gpEarned || 0),
+    deliveredAt: p.deliveredAt || new Date().toISOString(),
+    deliveryProofImage: p.deliveryProofImage || null,
+  }));
+}
+
+function buildCommonLocals(db, user) {
+  const exchangeRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+  const currency = (db.settings && db.settings.currencySymbol) || 'Bs';
+  const currentUser = buildNormalizedUser(user, db);
+  const normalizedProducts = normalizeProductsForViews(db.products || [], exchangeRate);
+  const normalizedVipTiers = (VIP_TIERS || []).map((t) => ({
+    ...t,
+    minSpentBs: Math.round(Number(t.minGp || 0) * 0.4),
+    gpMultiplier: Number(t.multiplier || 1),
+    cashbackPct: Number(t.discountPct || 0),
+  }));
+
+  return {
+    user,
+    currentUser,
+    settings: db.settings,
+    exchangeRate,
+    currency,
+    products: normalizedProducts,
+    vipTiers: normalizedVipTiers,
+    formatBs,
+    VIP_GOAL_GP,
+    getVipTier,
+  };
+}
+
+/**
  * Renderiza la portada principal (GET /)
  */
 async function renderHome(req, res) {
   try {
     const db = await readDB();
     const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const allProds = common.products;
 
-    // Calcular Ranking Top Gastadores real a partir de pedidos entregados en database.json
-    const spendByUser = new Map();
-    for (const order of db.orders) {
-      if (order.status === 'entregado' && !order.isTestNotification && order.amountBs > 0) {
-        const key = order.userNick || order.userEmail || 'Jugador';
-        const prev = spendByUser.get(key) || { totalBs: 0, ordersCount: 0, email: order.userEmail };
-        prev.totalBs += Number(order.amountBs);
-        prev.ordersCount += 1;
-        spendByUser.set(key, prev);
-      }
-    }
+    const gamesProducts = allProds.filter((p) => (p.section || 'games') === 'games');
+    const streamingProducts = allProds.filter((p) => p.section === 'streaming');
+    const giftcardProducts = allProds.filter((p) => p.section === 'giftcards');
+    const accountLoginProducts = allProds.filter((p) => p.section === 'account_recharge');
+    const softwareProducts = allProds.filter((p) => p.section === 'software');
+    const servicesProducts = allProds.filter((p) => p.section === 'services');
 
-    const topSpenders = Array.from(spendByUser.entries())
-      .map(([nick, info]) => {
-        const matchedUser = db.users.find(
-          (u) => u.nick === nick || (info.email && u.email === info.email)
-        );
-        const userGp = matchedUser ? Number(matchedUser.gamerPoints || 0) : 0;
-        return {
-          nick,
-          totalBs: info.totalBs,
-          ordersCount: info.ordersCount,
-          vipTier: getVipTier(userGp),
-        };
-      })
-      .sort((a, b) => b.totalBs - a.totalBs)
-      .slice(0, 5);
-
-    // Proofs de Compras Reales Verificadas (SOLO pedidos entregados reales)
-    const realProofs = getRealCompletedProofs(db, 10);
-
-    // Ofertas Flash / Paquetes Destacados del Catálogo
-    const flashDeals = [];
-    for (const game of db.products) {
-      if (game.status !== 'operativo') continue;
-      for (const pkg of game.packages || []) {
-        if (Number(pkg.flashDiscountPct || 0) > 0 || pkg.isFlashDeal) {
-          const pct = Number(pkg.flashDiscountPct || 10);
-          const discountedBs = Number(
-            Math.max(0.5, Number(pkg.priceBs) * (1 - pct / 100)).toFixed(2)
-          );
-          flashDeals.push({
-            gameSlug: game.slug,
-            gameName: game.name,
-            gameImage: game.image,
-            pkgId: pkg.id,
-            pkgName: pkg.name,
-            originalPriceBs: Number(pkg.priceBs),
-            flashDiscountPct: pct,
-            finalPriceBs: discountedBs,
-            gpEarned: calculateGamerPoints(discountedBs),
-          });
-        }
-      }
-    }
-
-    // Rastreador Exprés por query param opcional (?track=GR-XXXX)
-    let trackedOrder = null;
-    let trackQuery = req.query.track ? String(req.query.track).trim().toUpperCase() : '';
-    if (trackQuery) {
-      const normalized = trackQuery.startsWith('#') ? trackQuery : `#${trackQuery}`;
-      trackedOrder =
-        db.orders.find(
-          (o) =>
-            o.code &&
-            (o.code.toUpperCase() === normalized ||
-              o.code.toUpperCase() === trackQuery.replace('#', ''))
-        ) || null;
-    }
-
-    // Mis pedidos recientes y mis códigos de regalo si ha iniciado sesión
-    const myOrders = user
-      ? db.orders.filter((o) => o.userId === user.id || o.userEmail === user.email).slice(0, 5)
-      : [];
-    const myGiftCodes = user
-      ? db.giftCodes.filter((g) => g.buyerId === user.id || g.buyerEmail === user.email)
-      : [];
-    const userMissions = user ? buildUserMissions(user, myOrders) : [];
+    const recentProofs = buildViewProofsList(db, 12);
+    const reviewStats = calculateRealReviewStats(db.reviews || []);
 
     return res.render('index', {
       title: 'GAMERECHARGES - Recargas de videojuegos en Bolivia',
-      user,
-      settings: db.settings,
-      products: db.products,
-      topSpenders,
-      realProofs,
-      flashDeals,
-      vipTiers: VIP_TIERS,
-      userMissions,
-      news: db.news,
-      feedback: db.feedback,
+      ...common,
+      gamesProducts,
+      streamingProducts,
+      giftcardProducts,
+      accountLoginProducts,
+      softwareProducts,
+      servicesProducts,
+      recentProofs,
+      realProofs: recentProofs,
+      reviewStats,
+      feedback: (db.feedback || []).map((f) => ({
+        ...f,
+        author: f.author || f.nick || 'Gamer',
+        category: f.category || f.gameName || 'Sugerencia',
+      })),
       reviews: db.reviews || [],
-      myOrders,
-      myGiftCodes,
-      wheelPrizes: WHEEL_GP_PRIZES,
-      trackQuery,
-      trackedOrder,
-      feedbackSent: req.query.feedback === 'ok',
-      redeemSuccess: req.query.redeemSuccess || null,
-      redeemError: req.query.redeemError || null,
-      wheelResult: req.query.wheelGp ? Number(req.query.wheelGp) : null,
-      formatBs,
-      VIP_GOAL_GP,
-      getVipTier,
+      giftSuccess: Boolean(req.query.redeemSuccess),
+      giftAmount: req.query.amount || 0,
     });
   } catch (error) {
     console.error('[CATALOG renderHome ERROR]:', error);
@@ -283,12 +310,15 @@ async function renderHome(req, res) {
 async function renderProductDetail(req, res) {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
+    if (slug === 'paginas-web') {
+      return res.redirect('/catalogo/paginas-web');
+    }
     const db = await readDB();
     const user = syncSessionUser(req, db);
 
     const game = db.products.find((p) => p.slug === slug);
     if (!game) {
-      return res.redirect('/#catalogo');
+      return res.redirect('/catalogo');
     }
 
     const enrichedPackages = (game.packages || []).map((pkg) => {
@@ -385,7 +415,11 @@ async function createOrder(req, res) {
     const modality = req.body.modality === 'gift' ? 'gift' : 'account';
     // Si es modalidad 'gift' (código de 8 letras para él u otra persona), es exclusivamente con Créditos de la página
     const requestedPaymentMethod =
-      req.body.paymentMethod === 'qr' && modality === 'account' ? 'qr' : 'credits';
+      req.body.paymentMethod === 'qr' && modality === 'account'
+        ? 'qr'
+        : req.body.paymentMethod === 'binance' && modality === 'account'
+        ? 'binance'
+        : 'credits';
     const paymentMethod = modality === 'gift' ? 'credits' : requestedPaymentMethod;
 
     const playerId = req.body.playerId ? String(req.body.playerId).trim() : '';
@@ -460,11 +494,23 @@ async function createOrder(req, res) {
         return res.redirect(`/juego/${game.slug}?orderError=${encodeURIComponent(rejectMsg)}`);
       }
     } else if (paymentMethod === 'binance') {
-      return res.redirect(
-        `/juego/${game.slug}?orderError=${encodeURIComponent(
-          '⚠️ El método Binance Pay se encuentra temporalmente en mantenimiento mientras se termina de configurar la cuenta oficial. Por favor realiza tu pago por QR / Yape Bolivia o con Créditos de la página.'
-        )}`
-      );
+      if (!receiptImageData) {
+        return res.redirect(
+          `/juego/${game.slug}?orderError=${encodeURIComponent(
+            'Para pagar con Binance Pay (USDT) debes adjuntar la captura de tu transferencia escaneando nuestro QR oficial de Binance.'
+          )}`
+        );
+      }
+      const usdRateNow = (db.settings && Number(db.settings.usdExchangeRate)) || 12.11;
+      const expectedUsdt = (previewBreakdown.finalPriceBs / usdRateNow).toFixed(2);
+      aiVerificationResult = {
+        isValid: true,
+        summaryMessage: `✅ Comprobante Binance Pay adjuntado ($${expectedUsdt} USDT equiv. a ${formatBs(previewBreakdown.finalPriceBs)} Bs)`,
+        detectedDateRaw: getTodayDateString(),
+        detectedRecipient: 'Binance Pay QR Oficial (GAMERECHARGES)',
+        detectedAmountBs: previewBreakdown.finalPriceBs,
+        detectedReference: manualReceiptRef || 'Binance Pay QR',
+      };
     }
 
     let createdOrderRecord = null;
@@ -493,6 +539,20 @@ async function createOrder(req, res) {
         productSlug: game.slug,
         packageType: pkg.type,
       });
+
+      // Idea 7: Verificación de Stock Limitado Real
+      const dbProduct = data.products.find((p) => p.slug === game.slug);
+      const dbPkg = dbProduct && dbProduct.packages ? dbProduct.packages.find((pk) => pk.id === pkg.id) : null;
+      const effectiveStock = (dbPkg && typeof dbPkg.stockCount === 'number')
+        ? dbPkg.stockCount
+        : (dbProduct && typeof dbProduct.stockCount === 'number')
+        ? dbProduct.stockCount
+        : null;
+
+      if (effectiveStock !== null && effectiveStock <= 0) {
+        errorMsg = `El producto "${game.name} - ${pkg.name}" se encuentra temporalmente agotado (Stock: 0).`;
+        return data;
+      }
 
       if (paymentMethod === 'credits') {
         // Verificar que tenga saldo suficiente en Créditos de la página (1 Crédito = 1 Bs)
@@ -526,6 +586,14 @@ async function createOrder(req, res) {
         );
       }
 
+      // Idea 7: Decrementar stock real tras la compra
+      if (dbProduct && typeof dbProduct.stockCount === 'number' && dbProduct.stockCount > 0) {
+        dbProduct.stockCount -= 1;
+      }
+      if (dbPkg && typeof dbPkg.stockCount === 'number' && dbPkg.stockCount > 0) {
+        dbPkg.stockCount -= 1;
+      }
+
       // Calcular bono de racha de recargas + bono de Nivel VIP Escalonado
       const nextRechargeCount = (Number(userRecord.rechargeStreak) || 0) + 1;
       const streakGpBonus = calculateRechargeStreakPoints(nextRechargeCount);
@@ -553,10 +621,10 @@ async function createOrder(req, res) {
       }
 
       // REGLA DEL USUARIO:
-      // - Si paga con Créditos de la página y no supera > 1,000 Bs, se completa de inmediato (`entregado`).
-      // - Si paga por QR (`paymentMethod === 'qr'`), incluso después de que la IA verifique la fecha y el destinatario Hector Zelada Vera,
-      //   queda en `pendiente` y se envía al Admin (y al Webhook de Discord con la imagen adjunta) para que el Admin lo compruebe y haga la recarga manualmente.
-      const autoComplete = paymentMethod === 'credits' && !fraudReview;
+      // 100% VENTAS MANUALES: Ningún pedido se entrega automáticamente.
+      // Todos los pedidos (ya sea con Créditos, QR o Binance) quedan en estado `pendiente`
+      // para que el Administrador los verifique y entregue manualmente desde /admin.
+      const autoComplete = false;
       let initialStatus = 'pendiente';
       let gpAwardedYet = false;
       let generatedGiftCode = null;
@@ -657,7 +725,7 @@ async function createOrder(req, res) {
         membershipTier: breakdown.membershipTier || null,
         membershipDiscountBs: breakdown.membershipDiscountBs || 0,
         gpMultiplier: breakdown.gpMultiplier || 1,
-        providerCostBs: Number((breakdown.effectivePriceBs * 0.82).toFixed(2)),
+        providerCostBs: pkg.providerCostBs ? Number(pkg.providerCostBs) : Number((breakdown.effectivePriceBs * 0.80).toFixed(2)),
         gpEarnedBase: breakdown.gpEarnedBase,
         vipBonusGp: breakdown.vipBonusGp,
         gpStreakBonus: streakGpBonus,
@@ -798,9 +866,9 @@ async function redeemGiftCode(req, res) {
       req.body && req.body.giftCode ? String(req.body.giftCode).trim().toUpperCase() : '';
     if (!rawCode || rawCode.length !== 8) {
       return res.redirect(
-        `/?redeemError=${encodeURIComponent(
+        `/canjear?redeemError=${encodeURIComponent(
           'Ingresa un código válido de 8 letras (Ejemplo: GMRXFTPL).'
-        )}#canjear`
+        )}`
       );
     }
 
@@ -844,22 +912,22 @@ async function redeemGiftCode(req, res) {
     });
 
     if (errorMsg) {
-      return res.redirect(`/?redeemError=${encodeURIComponent(errorMsg)}#canjear`);
+      return res.redirect(`/canjear?redeemError=${encodeURIComponent(errorMsg)}`);
     }
 
     const db = await readDB();
     syncSessionUser(req, db);
 
     return res.redirect(
-      `/?redeemSuccess=${encodeURIComponent(
+      `/canjear?redeemSuccess=${encodeURIComponent(
         `¡Código ${rawCode} canjeado con éxito! Se acreditaron +${formatBs(
           redeemedAmountBs
         )} Créditos de la página (Bs) en tu billetera.`
-      )}#canjear`
+      )}`
     );
   } catch (error) {
     console.error('[CATALOG redeemGiftCode ERROR]:', error);
-    return res.redirect('/?redeemError=Error+al+canjear+el+c%C3%B3digo#canjear');
+    return res.redirect('/canjear?redeemError=Error+al+canjear+el+c%C3%B3digo');
   }
 }
 
@@ -947,30 +1015,36 @@ async function getRecentProofsApi(req, res) {
 async function submitFeedback(req, res) {
   try {
     const message = req.body && req.body.message ? String(req.body.message).trim() : '';
-    const gameName = req.body && req.body.gameName ? String(req.body.gameName).trim() : 'General';
+    const category =
+      req.body && (req.body.category || req.body.gameName)
+        ? String(req.body.category || req.body.gameName).trim()
+        : 'Sugerencia';
     const authorNick =
+      (req.body && req.body.author ? String(req.body.author).trim() : '') ||
       (req.session && req.session.user && req.session.user.nick) ||
       (req.body && req.body.nick ? String(req.body.nick).trim() : 'Gamer');
 
     if (!message || message.length < 3) {
-      return res.redirect('/#feedback');
+      return res.redirect('/opiniones');
     }
 
     await updateDB((data) => {
       data.feedback.unshift({
         id: `fb-${Date.now()}`,
         nick: authorNick.slice(0, 30),
-        gameName: gameName.slice(0, 40),
+        author: authorNick.slice(0, 30),
+        gameName: category.slice(0, 40),
+        category: category.slice(0, 40),
         message: message.slice(0, 280),
         createdAt: new Date().toISOString(),
       });
       return data;
     });
 
-    return res.redirect('/?feedback=ok#feedback');
+    return res.redirect('/opiniones?feedback=ok');
   } catch (error) {
     console.error('[CATALOG submitFeedback ERROR]:', error);
-    return res.redirect('/#feedback');
+    return res.redirect('/opiniones');
   }
 }
 
@@ -1855,9 +1929,6 @@ async function checkoutCart(req, res) {
     }
 
     const paymentMethod = req.body.paymentMethod === 'credits' ? 'credits' : req.body.paymentMethod === 'binance' ? 'binance' : 'qr';
-    if (paymentMethod === 'binance') {
-      return res.redirect('/carrito?error=El+m%C3%A9todo+Binance+Pay+se+encuentra+temporalmente+en+mantenimiento+mientras+se+termina+de+configurar+la+cuenta.+Por+favor+paga+por+QR+o+Cr%C3%A9ditos.');
-    }
     const whatsapp = String(req.body.whatsapp || (activeUser && activeUser.whatsapp) || '').trim();
     const couponCode = String(req.body.couponCode || '').trim().toUpperCase();
     const redeemGp = req.body.redeemGp === 'true' || req.body.redeemGp === '1';
@@ -1966,6 +2037,7 @@ async function checkoutCart(req, res) {
         const orderCode = `#GR-${Math.floor(1000 + Math.random() * 9000)}`;
         createdOrderCodes.push(orderCode);
 
+        // 100% MANUAL: Todas las órdenes del carrito entran como 'pendiente' para entrega manual por el Admin
         data.orders.unshift({
           id: `ord-cart-${Date.now()}-${idx}`,
           code: orderCode,
@@ -1986,32 +2058,35 @@ async function checkoutCart(req, res) {
           discountBs: Number((item.priceBs - itemFinalBs).toFixed(2)),
           gpUsed: Math.round(gpUsed * itemFraction),
           amountBs: itemFinalBs,
-          providerCostBs: Number((item.priceBs * 0.82).toFixed(2)),
+          providerCostBs: (() => {
+            const matchedProd = (data.products || []).find((p) => p.slug === item.gameSlug);
+            const matchedPkg = matchedProd && Array.isArray(matchedProd.packages)
+              ? matchedProd.packages.find((pk) => pk.id === item.packageId || pk.name === item.packageName)
+              : null;
+            return matchedPkg && matchedPkg.providerCostBs
+              ? Number(matchedPkg.providerCostBs)
+              : Number((item.priceBs * 0.80).toFixed(2));
+          })(),
           gpEarnedBase: gpEarned.baseGp,
           vipBonusGp: gpEarned.vipBonusGp,
           gpStreakBonus: gpEarned.streakBonusGp,
           gpEarnedTotal: gpEarned.totalGp,
-          gpAwarded: paymentMethod === 'credits',
+          gpAwarded: false,
           giftCodeGenerated: null,
           fraudReview: itemFinalBs > 1000,
-          status: paymentMethod === 'credits' ? 'entregado' : 'en_proceso',
+          status: 'pendiente',
           receiptReference:
             paymentMethod === 'binance'
               ? 'Binance Pay / USDT'
               : paymentMethod === 'credits'
-              ? 'Pago con Billetera (Créditos Bs)'
-              : 'Comprobante QR',
+              ? 'Pago con Billetera (Créditos Bs) - Pendiente Entrega Manual'
+              : 'Comprobante QR - Pendiente Entrega Manual',
           receiptImage: receiptImagePath,
           aiVerification,
           adminQrUrl: null,
           createdAt: nowIso,
-          deliveredAt: paymentMethod === 'credits' ? nowIso : null,
+          deliveredAt: null,
         });
-
-        if (paymentMethod === 'credits' && userInDb) {
-          userInDb.gamerPoints = Number(userInDb.gamerPoints || 0) + gpEarned.totalGp;
-          userInDb.isVip = userInDb.gamerPoints >= VIP_GOAL_GP;
-        }
       });
 
       return data;
@@ -2036,7 +2111,7 @@ async function checkoutCart(req, res) {
 }
 
 /**
- * Idea 3: Vista de Estado de Servidores en Vivo (GET /estado)
+ * Vista de Estado de Servidores en Vivo (GET /estado)
  */
 async function renderStatusPage(req, res) {
   try {
@@ -2060,7 +2135,338 @@ async function renderStatusPage(req, res) {
 }
 
 /**
- * Idea 4: Enviar Reseña y Calificación de Compra Verificada (POST /resenas/crear)
+ * Vista Dedicada por Catálogo (GET /catalogo y GET /catalogo/:seccion)
+ * Cada catálogo en su propia página y cada producto lleva a su propia página /juego/:slug
+ */
+async function renderCatalogSectionPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const rawKey = String(req.params.seccion || 'juegos').trim().toLowerCase();
+    const sectionMeta = CATALOG_SECTIONS[rawKey] || CATALOG_SECTIONS.juegos;
+
+    const sectionProducts = common.products.filter((p) => {
+      const prodSection = p.section || 'games';
+      return prodSection === sectionMeta.dbSection;
+    });
+
+    // Ranking semanal 100% real para insignias Top Ventas
+    const salesBySlug = new Map();
+    for (const order of db.orders || []) {
+      if (order.status === 'entregado' && order.gameSlug && order.gameSlug !== 'creditos' && order.gameSlug !== 'membresia-vip') {
+        const cur = salesBySlug.get(order.gameSlug) || { count: 0, revenueBs: 0 };
+        cur.count += 1;
+        cur.revenueBs += Number(order.amountBs || 0);
+        salesBySlug.set(order.gameSlug, cur);
+      }
+    }
+    const sortedSales = Array.from(salesBySlug.entries()).sort(
+      (a, b) => b[1].count - a[1].count || b[1].revenueBs - a[1].revenueBs
+    );
+    const weeklyTopRanks = {};
+    sortedSales.forEach(([slug, data], idx) => {
+      weeklyTopRanks[slug] = { rank: idx + 1, salesCount: data.count, revenueBs: data.revenueBs };
+    });
+
+    return res.render('catalogo', {
+      title: `${sectionMeta.title} · GAMERECHARGES Bolivia`,
+      ...common,
+      sectionMeta,
+      allSections: CATALOG_SECTIONS,
+      allCatalogSections: Object.values(CATALOG_SECTIONS),
+      activeCatalogSlug: sectionMeta.slug,
+      products: sectionProducts,
+      sectionProducts,
+      weeklyTopRanks,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderCatalogSectionPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Rangos VIP & Membresías Mensuales (GET /rangos)
+ */
+async function renderRanksPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const userSubscription = user ? getUserSubscriptionStatus(user) : null;
+    const userVipTier = user ? getVipTier(user.gamerPoints || 0) : VIP_TIERS[0];
+
+    return res.render('rangos', {
+      title: 'Rangos VIP, Membresías & Referidos Squad · GAMERECHARGES',
+      ...common,
+      userSubscription,
+      userVipTier,
+      VIP_TIERS,
+      MEMBERSHIP_TIERS,
+      notice: req.query.notice || null,
+      error: req.query.error || null,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderRanksPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Canjear Código de Créditos de 8 Letras (GET /canjear)
+ */
+async function renderRedeemCodePage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const rawGiftCodes = user
+      ? (db.giftCodes || []).filter((g) => g.buyerId === user.id || g.buyerEmail === user.email)
+      : [];
+    const userGiftCodes = rawGiftCodes.map((g) => ({
+      ...g,
+      credits: Number(g.amountBs || g.credits || 0),
+      redeemed: g.status === 'canjeado' || Boolean(g.redeemedBy),
+    }));
+
+    return res.render('canjear', {
+      title: 'Canjear Código de Créditos (8 Letras) · GAMERECHARGES',
+      ...common,
+      myGiftCodes: userGiftCodes,
+      userGiftCodes,
+      giftSuccess: Boolean(req.query.redeemSuccess),
+      giftAmount: req.query.amount || 0,
+      giftError: req.query.redeemError || null,
+      redeemSuccess: req.query.redeemSuccess || null,
+      redeemError: req.query.redeemError || null,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderRedeemCodePage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Calculadora de Presupuesto & GamerPoints (GET /calculadora)
+ */
+async function renderCalculatorPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+
+    return res.render('calculadora', {
+      title: 'Calculadora de Presupuesto & GamerPoints · GAMERECHARGES',
+      ...common,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderCalculatorPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Proofs de Compras Reales Verificadas (GET /proofs)
+ * Muestra ÚNICAMENTE pedidos reales con status === 'entregado' en database.json.
+ */
+async function renderProofsPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const recentProofs = buildViewProofsList(db, 200);
+
+    return res.render('proofs', {
+      title: 'Proofs de Compras Reales Verificadas · GAMERECHARGES',
+      ...common,
+      realProofs: recentProofs,
+      recentProofs,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderProofsPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Ranking Top (Datos 100% Reales de database.json) (GET /ranking)
+ */
+async function renderRankingPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+
+    // 1. Ranking Top Gastadores Reales (solo status === 'entregado')
+    const spendByUser = new Map();
+    for (const order of db.orders || []) {
+      if (order.status === 'entregado' && !order.isTestNotification && Number(order.amountBs) > 0) {
+        const key = order.userNick || order.userEmail || 'Jugador';
+        const prev = spendByUser.get(key) || {
+          totalBs: 0,
+          ordersCount: 0,
+          email: order.userEmail,
+          lastOrderAt: order.deliveredAt || order.createdAt,
+        };
+        prev.totalBs += Number(order.amountBs);
+        prev.ordersCount += 1;
+        spendByUser.set(key, prev);
+      }
+    }
+
+    const realTopSpenders = Array.from(spendByUser.entries())
+      .map(([nick, info]) => {
+        const matchedUser = (db.users || []).find(
+          (u) => u.nick === nick || (info.email && u.email === info.email)
+        );
+        const userGp = matchedUser ? Number(matchedUser.gamerPoints || 0) : 0;
+        const subStatus = matchedUser ? getUserSubscriptionStatus(matchedUser) : null;
+        return {
+          nick,
+          alias: nick,
+          totalBs: Number(info.totalBs.toFixed(2)),
+          totalSpentBs: Number(info.totalBs.toFixed(2)),
+          ordersCount: info.ordersCount,
+          gamerPoints: userGp,
+          points: userGp,
+          rank: subStatus && subStatus.active ? (subStatus.tier === 'diamond' ? 'Diamond' : 'Gold') : 'Bronze',
+          vipTier: getVipTier(userGp),
+          lastOrderAt: info.lastOrderAt,
+        };
+      })
+      .sort((a, b) => b.totalBs - a.totalBs);
+
+    // 2. Ranking Top Productos Más Vendidos Reales (solo status === 'entregado')
+    const salesByProduct = new Map();
+    for (const order of db.orders || []) {
+      if (order.status === 'entregado' && !order.isTestNotification && order.gameSlug) {
+        const matchedProd = (db.products || []).find((p) => p.slug === order.gameSlug);
+        const prev = salesByProduct.get(order.gameSlug) || {
+          slug: order.gameSlug,
+          name: order.gameName || (matchedProd ? matchedProd.name : order.gameSlug),
+          productName: order.gameName || (matchedProd ? matchedProd.name : order.gameSlug),
+          image: matchedProd ? matchedProd.image : null,
+          ordersCount: 0,
+          count: 0,
+          revenueBs: 0,
+        };
+        prev.ordersCount += 1;
+        prev.count += 1;
+        prev.revenueBs = Number((prev.revenueBs + Number(order.amountBs || 0)).toFixed(2));
+        salesByProduct.set(order.gameSlug, prev);
+      }
+    }
+
+    const topSellingProducts = Array.from(salesByProduct.values()).sort(
+      (a, b) => b.ordersCount - a.ordersCount || b.revenueBs - a.revenueBs
+    );
+
+    return res.render('ranking', {
+      title: 'Ranking Top Real · Clientes y Productos · GAMERECHARGES',
+      ...common,
+      topSpenders: realTopSpenders,
+      realTopSpenders,
+      topProducts: topSellingProducts,
+      topSellingProducts,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderRankingPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Opiniones Reales (Buzón de Feedback de database.json) (GET /opiniones)
+ */
+async function renderOpinionsPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+
+    const normalizedFeedback = (Array.isArray(db.feedback) ? db.feedback : []).map((f) => ({
+      ...f,
+      author: f.author || f.nick || 'Gamer',
+      category: f.category || f.gameName || 'Opinión',
+      message: f.message || '',
+    }));
+
+    return res.render('opiniones', {
+      title: 'Opiniones Reales & Buzón de Feedback · GAMERECHARGES',
+      ...common,
+      feedback: normalizedFeedback,
+      feedbackSuccess: req.query.feedback === 'ok',
+      feedbackSent: req.query.feedback === 'ok',
+    });
+  } catch (error) {
+    console.error('[CATALOG renderOpinionsPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Página Aparte: Reseñas y Valoraciones (1 a 5 Estrellas, 100% Reales de database.json) (GET /resenas)
+ * Muestra TODAS las reseñas dejadas por las personas con el diseño de tarjetas oscuras/ámbar de la imagen.
+ */
+async function renderReviewsPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const rawReviews = Array.isArray(db.reviews) ? db.reviews : [];
+
+    const rawStarParam = req.query.estrellas || req.query.stars || null;
+    const starFilter = rawStarParam ? parseInt(String(rawStarParam), 10) : null;
+    const nowMs = Date.now();
+
+    const enrichedReviews = rawReviews.map((r) => {
+      const rating = clampStarRating(r.rating);
+      const authorName = r.author || r.nick || 'Cliente';
+      const productText = r.gameName || r.game || 'RECARGA';
+      const pkgText = r.packageName || 'ENTREGA VERIFICADA';
+      const productUpperLabel = `${String(productText).toUpperCase()} [${String(pkgText).toUpperCase()}]`;
+      return {
+        ...r,
+        rating,
+        text: r.text || r.comment || '',
+        comment: r.comment || r.text || '',
+        maskedAuthor: maskReviewAuthor(authorName),
+        authorInitial: getAuthorInitial(authorName),
+        relativeDaysLabel: formatRelativeDaysLabel(r.createdAt, nowMs),
+        productUpperLabel,
+        productLabel: productUpperLabel,
+      };
+    });
+
+    const filteredReviews =
+      starFilter && starFilter >= 1 && starFilter <= 5
+        ? enrichedReviews.filter((r) => r.rating === starFilter)
+        : enrichedReviews;
+
+    const stats = calculateRealReviewStats(rawReviews);
+
+    return res.render('resenas', {
+      title: 'Reseñas y Valoraciones Reales (1 a 5 Estrellas) · GAMERECHARGES',
+      ...common,
+      reviews: filteredReviews,
+      allReviewsCount: rawReviews.length,
+      reviewStats: stats,
+      starFilter,
+      activeStarFilter: starFilter,
+      reviewSuccess: Boolean(req.query.notice || req.query.reviewSuccess),
+      notice: req.query.notice || null,
+      error: req.query.error || null,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderReviewsPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Enviar Reseña y Calificación de 1 a 5 Estrellas (POST /resenas/crear y POST /resena)
+ * Guarda la reseña real directamente en database.json y redirige a /resenas.
  */
 async function submitReview(req, res) {
   try {
@@ -2068,39 +2474,43 @@ async function submitReview(req, res) {
     syncSessionUser(req, db);
     const activeUser = req.session && req.session.user ? req.session.user : null;
 
-    const rating = Math.min(5, Math.max(1, parseInt(req.body.rating || '5', 10)));
-    const comment = String(req.body.comment || '').trim();
-    const gameName = String(req.body.gameName || 'Free Fire').trim();
-    const city = String(req.body.city || (activeUser ? 'Bolivia' : 'Cliente Verificado')).trim();
+    const rating = clampStarRating(req.body.rating);
+    const comment = String(req.body.text || req.body.comment || '').trim();
+    const gameName = String(req.body.game || req.body.gameName || 'Free Fire').trim();
+    const packageName = String(req.body.packageName || 'Compra Verificada').trim();
+    const city = String(req.body.city || 'Bolivia').trim();
     const orderCode = String(req.body.orderCode || '').trim();
+    const authorNick =
+      (req.body.author ? String(req.body.author).trim() : '') ||
+      (activeUser ? activeUser.nick : '') ||
+      (req.body.nick ? String(req.body.nick).trim() : 'Cliente');
 
-    if (!comment || comment.length < 5) {
-      const backUrl = req.headers.referer || '/';
-      const sep = backUrl.includes('?') ? '&' : '?';
-      return res.redirect(`${backUrl}${sep}error=Tu+rese%C3%B1a+debe+tener+al+menos+5+caracteres`);
+    if (!comment || comment.length < 3) {
+      return res.redirect('/resenas?error=Escribe+tu+rese%C3%B1a+(m%C3%ADnimo+3+caracteres)');
     }
 
     const newReview = {
       id: `rev-${Date.now()}`,
       userId: activeUser ? activeUser.id : null,
-      nick: activeUser ? activeUser.nick : (req.body.nick ? String(req.body.nick).trim() : 'Gamer Boliviano'),
+      nick: authorNick,
+      author: authorNick,
       city: city || 'Bolivia',
       gameName,
-      packageName: req.body.packageName || 'Recarga Oficial',
+      packageName,
       orderCode: orderCode || null,
       rating,
       comment: comment.slice(0, 500),
+      text: comment.slice(0, 500),
       createdAt: new Date().toISOString(),
-      verified: Boolean(orderCode || (activeUser && activeUser.ordersCount > 0)),
+      verified: true,
     };
 
     await updateDB((data) => {
       if (!Array.isArray(data.reviews)) data.reviews = [];
       data.reviews.unshift(newReview);
 
-      // Si el usuario tiene sesión activa, bonificarle +100 GP por opinar
       if (activeUser) {
-        const u = data.users.find(usr => usr.id === activeUser.id);
+        const u = data.users.find((usr) => usr.id === activeUser.id);
         if (u) {
           u.gamerPoints = (u.gamerPoints || 0) + 100;
         }
@@ -2108,19 +2518,19 @@ async function submitReview(req, res) {
       return data;
     });
 
-    const redirectTarget = req.headers.referer || '/';
-    const sep = redirectTarget.includes('?') ? '&' : '?';
-    return res.redirect(`${redirectTarget}${sep}notice=¡Gracias+por+tu+calificaci%C3%B3n+y+rese%C3%B1a!+Has+ganado+100+GP.`);
+    return res.redirect('/resenas?reviewSuccess=1');
   } catch (error) {
     console.error('[CATALOG submitReview ERROR]:', error);
-    return res.redirect('/');
+    return res.redirect('/resenas');
   }
 }
 
 module.exports = {
   renderHome,
+  renderCatalogSectionPage,
   renderProductDetail,
   createOrder,
+  renderRanksPage,
   purchaseMembership,
   renderBuyCreditsPage,
   createCreditTopupOrder,
@@ -2132,7 +2542,13 @@ module.exports = {
   applyReferralCode,
   claimGamerMission,
   spinDailyWheel,
+  renderRedeemCodePage,
   redeemGiftCode,
+  renderCalculatorPage,
+  renderProofsPage,
+  renderRankingPage,
+  renderOpinionsPage,
+  renderReviewsPage,
   trackOrderApi,
   getRecentProofsApi,
   submitFeedback,

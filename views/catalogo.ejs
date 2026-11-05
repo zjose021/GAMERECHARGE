@@ -1,0 +1,214 @@
+<%- include('partials/header') %>
+
+<!-- HERO DE CATÁLOGO DEDICADO -->
+<section class="relative overflow-hidden py-10 md:py-14 border-b border-white/10">
+  <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-violet-900/20 via-slate-950 to-slate-950 pointer-events-none"></div>
+  <div class="container mx-auto px-4 max-w-6xl relative z-10">
+    <!-- Breadcrumbs & Menu Trigger -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-cyan-400">Catálogo</span>
+        <span>/</span>
+        <span class="text-white"><%= sectionMeta.title %></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 transition-all">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+          Volver al Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Selector de Páginas de Catálogo (Cada catálogo en su propia página) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-8">
+      <% Object.values(allSections).forEach(sec => { 
+           const isCurrent = sec.slug === activeCatalogSlug;
+      %>
+        <a href="/catalogo/<%= sec.slug %>" class="flex flex-col justify-between p-3.5 rounded-2xl border transition-all <%= isCurrent ? 'bg-gradient-to-br from-violet-600/30 to-cyan-600/20 border-cyan-400/50 text-white shadow-lg shadow-cyan-500/10' : 'bg-slate-900/70 hover:bg-slate-900 border-white/10 text-slate-300 hover:text-white' %>">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[10px] font-black uppercase tracking-widest <%= isCurrent ? 'text-cyan-300' : 'text-slate-500' %>"><%= sec.badge %></span>
+            <% if (isCurrent) { %>
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <% } %>
+          </div>
+          <span class="text-xs sm:text-sm font-black tracking-tight leading-snug"><%= sec.title %></span>
+        </a>
+      <% }) %>
+    </div>
+
+    <!-- Header de esta Página de Catálogo -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 bg-slate-900/60 border border-white/10 rounded-3xl p-6 md:p-8 backdrop-blur-xl">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-black uppercase tracking-widest mb-3">
+          <span><%= sectionMeta.badge %></span>
+          <span>•</span>
+          <span>ENTREGA MANUAL VERIFICADA POR ADMIN</span>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-extrabold font-display tracking-tight text-white mb-2">
+          <%= sectionMeta.title %>
+        </h1>
+        <p class="text-slate-400 text-sm md:text-base max-w-2xl">
+          <%= sectionMeta.subtitle %> Haz clic en cualquier producto para abrir su <strong class="text-white">página individual de compra</strong> con todos sus paquetes y precios en USD / Bs.
+        </p>
+      </div>
+
+      <!-- Buscador Rápido dentro de este Catálogo -->
+      <div class="w-full md:w-72 shrink-0">
+        <label for="catalog-page-search" class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Filtrar en esta página (<%= products.length %>)</label>
+        <div class="relative">
+          <input
+            type="text"
+            id="catalog-page-search"
+            placeholder="Buscar producto..."
+            oninput="filterDedicatedCatalog(this.value)"
+            class="w-full bg-slate-950/90 border border-white/15 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors"
+          >
+          <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GARANTÍA OFICIAL DE ENTREGA (MÁX. 48H SIN STOCK O DEVOLUCIÓN 100%) -->
+<section class="pt-6">
+  <div class="container mx-auto px-4 max-w-6xl">
+    <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="text-xl shrink-0">🛡️</span>
+        <div class="text-xs text-slate-200 leading-relaxed">
+          <strong class="text-emerald-300 font-display uppercase tracking-wider">Garantía Oficial de Entrega:</strong>
+          Entrega inmediata en productos en stock. Si no contamos con stock inmediato, el <strong class="text-white">tiempo máximo de entrega es de 48 horas</strong>; de lo contrario se realiza la <strong class="text-emerald-300">devolución del 100% de tu dinero</strong>.
+        </div>
+      </div>
+      <a
+        href="https://discord.gg/ujcudhKPpb"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5865F2]/25 hover:bg-[#5865F2]/40 border border-[#5865F2]/50 text-indigo-200 hover:text-white text-xs font-bold shrink-0 transition-colors"
+      >
+        <span>👾 Discord Oficial</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- GRILLA COMPACTA ESTILO CODASHOP (CADA PRODUCTO ABRE SU PROPIA PÁGINA /juego/:slug) -->
+<section class="py-10">
+  <div class="container mx-auto px-4 max-w-6xl">
+    <% if (!products || products.length === 0) { %>
+      <div class="bg-slate-900/60 border border-white/10 rounded-3xl p-12 text-center">
+        <p class="text-lg font-bold text-white mb-2">No hay productos registrados en este catálogo actualmente</p>
+        <p class="text-sm text-slate-400 mb-6">Puedes explorar otros catálogos desde el selector superior.</p>
+        <a href="/catalogo/juegos" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-black uppercase tracking-wider transition-all">
+          Ir a Videojuegos
+        </a>
+      </div>
+    <% } else { %>
+      <div id="dedicated-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+        <% products.forEach((prod) => { 
+             const minPkg = prod.packages && prod.packages.length > 0 
+               ? prod.packages.reduce((min, p) => p.price < min.price ? p : min, prod.packages[0])
+               : null;
+             const minUsd = minPkg ? (minPkg.priceUsd || Number((minPkg.price / (exchangeRate || 12.11)).toFixed(2))) : 0;
+             const ribbonText = prod.inStock === false
+               ? 'A PEDIDO (48H)'
+               : (prod.requiresAccountLogin ? 'ACTIVACIÓN' : (prod.section === 'streaming' || prod.section === 'software' ? 'CUENTA / KEY' : 'EN STOCK'));
+             const ribbonColor = prod.inStock === false
+               ? 'bg-amber-500 text-slate-950'
+               : (prod.requiresAccountLogin ? 'bg-sky-400 text-slate-950' : 'bg-emerald-400 text-slate-950');
+        %>
+          <a
+            href="/juego/<%= prod.slug %>"
+            data-product-name="<%= prod.name.toLowerCase() %> <%= (prod.category || '').toLowerCase() %>"
+            class="dedicated-product-card group relative rounded-2xl overflow-hidden bg-[#12161f] border border-white/10 hover:border-cyan-400/60 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-cyan-500/15 flex flex-col"
+          >
+            <!-- Cinta Diagonal de Estado (Idea 9) -->
+            <div class="absolute top-3 -right-8 z-30 w-32 text-center transform rotate-45 py-0.5 text-[9px] font-display font-black uppercase tracking-wider shadow-md <%= ribbonColor %>">
+              <%= ribbonText %>
+            </div>
+
+            <!-- Portada Cuadrada / Compacta Estilo Codashop (Idea 3) -->
+            <div class="relative aspect-square w-full overflow-hidden bg-slate-950">
+              <div class="absolute inset-0 bg-gradient-to-t from-[#12161f] via-slate-950/20 to-transparent z-10"></div>
+              <img
+                src="<%= prod.image %>"
+                alt="<%= prod.name %>"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/img/freefire.svg';"
+                class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+              >
+
+              <!-- Categoría Compacta -->
+              <div class="absolute top-2.5 left-2.5 z-20">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-950/85 text-cyan-300 border border-cyan-500/30 backdrop-blur-md">
+                  <%= prod.category %>
+                </span>
+              </div>
+
+              <!-- Nombre del Producto sobre el borde inferior de la portada -->
+              <div class="absolute bottom-2.5 left-3 right-3 z-20">
+                <h2 class="text-sm sm:text-base font-extrabold font-display text-white group-hover:text-cyan-300 transition-colors leading-snug line-clamp-2">
+                  <%= prod.name %>
+                </h2>
+              </div>
+            </div>
+
+            <!-- Pie Compacto: Precio Desde & Acción Directa -->
+            <div class="p-3.5 flex-1 flex flex-col justify-between bg-[#12161f] border-t border-white/[0.06]">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                <span><%= prod.packages ? prod.packages.length : 0 %> opciones</span>
+                <span class="text-emerald-400 font-semibold">Garantía 48h</span>
+              </div>
+
+              <div class="flex items-end justify-between gap-2 pt-2 border-t border-white/10">
+                <div>
+                  <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Desde</span>
+                  <% if (minPkg) { %>
+                    <span
+                      class="text-sm sm:text-base font-black text-white DualPrice tabular-nums"
+                      data-price-bs="<%= minPkg.price %>"
+                      data-price-usd="<%= minUsd %>"
+                    >
+                      $<%= Number(minUsd).toFixed(2) %> USD
+                    </span>
+                    <span class="block text-[10px] font-bold text-emerald-400 tabular-nums">
+                      <%= Number(minPkg.price).toFixed(2) %> <%= currency %>
+                    </span>
+                  <% } else { %>
+                    <span class="text-xs font-bold text-slate-400">Consultar</span>
+                  <% } %>
+                </div>
+
+                <span class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-cyan-500/15 group-hover:bg-cyan-400 text-cyan-300 group-hover:text-slate-950 border border-cyan-400/30 text-[11px] font-display font-extrabold uppercase tracking-wider transition-all shrink-0">
+                  Recargar →
+                </span>
+              </div>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+  function filterDedicatedCatalog(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const cards = document.querySelectorAll('.dedicated-product-card');
+    cards.forEach(card => {
+      const name = card.getAttribute('data-product-name') || '';
+      if (!q || name.includes(q)) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+</script>
+
+<%- include('partials/footer') %>

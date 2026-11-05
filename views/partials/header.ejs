@@ -38,11 +38,45 @@
   <meta name="description" content="Plataforma de recargas de videojuegos en Bolivia. Paga con Créditos en Bs y acumula GamerPoints en cada compra." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body class="bg-[#0d0f12] text-gray-100 antialiased selection:bg-cyan-400 selection:text-black flex flex-col min-h-screen">
+
+  <!-- BARRA SUPERIOR DE 1 LÍNEA: TASA DEL DÍA, BINANCE OFICIAL, GARANTÍA 48H Y DISCORD -->
+  <div class="w-full bg-[#080a0e] border-b border-white/[0.07] px-3 py-1.5 text-[11px] text-gray-300">
+    <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="inline-flex items-center gap-1 font-semibold text-emerald-300">
+          <span>🇧🇴</span>
+          <span>1 USD = <strong><%= (typeof settings !== 'undefined' && settings && settings.usdExchangeRate) ? settings.usdExchangeRate : '12.11' %> Bs</strong></span>
+        </span>
+        <span class="text-gray-600 hidden sm:inline">•</span>
+        <span class="inline-flex items-center gap-1 text-amber-300 font-medium">
+          <span>🪙 Binance:</span>
+          <strong class="text-white">Alias: xzjhoel</strong>
+          <span class="font-mono text-[10px] text-amber-200">(ID: 1054706158)</span>
+        </span>
+        <span class="text-gray-600 hidden md:inline">•</span>
+        <span class="hidden md:inline-flex items-center gap-1 text-gray-300">
+          <span>🛡️ Garantía:</span>
+          <span>Entrega inmediata o máx. <strong class="text-white">48h sin stock</strong> (o devolución 100%)</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-3 ml-auto">
+        <a
+          href="https://discord.gg/ujcudhKPpb"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#5865F2]/20 hover:bg-[#5865F2]/35 border border-[#5865F2]/40 text-[#99aab5] hover:text-white font-bold transition-colors"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-[#5865F2]"></span>
+          <span class="text-indigo-200">Discord Oficial</span>
+        </a>
+      </div>
+    </div>
+  </div>
 
   <% if (settings && settings.maintenanceMode) { %>
     <div class="bg-amber-500/15 border-b border-amber-500/40 px-4 py-2 text-center text-xs font-medium text-amber-300">
@@ -68,12 +102,27 @@
 
   <!-- HEADER & NAVEGACIÓN PRINCIPAL -->
   <header class="sticky top-0 z-40 w-full bg-[#0d0f12]/95 backdrop-blur-md border-b border-white/[0.07]">
-    <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div class="max-w-[1400px] mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
       
-      <!-- Zona Izquierda: Logo GR GAMERECHARGES + Indicador de Estado del Admin -->
+      <!-- Zona Izquierda: Botón de 3 Líneas (Menú de Páginas) + Logo GR GAMERECHARGES + Estado -->
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Botón de 3 Líneas (Menú Principal de Páginas Separadas) -->
+        <button
+          type="button"
+          id="open-nav-drawer-btn"
+          onclick="document.getElementById('global-nav-drawer').classList.remove('hidden')"
+          class="inline-flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#141923] hover:bg-[#1d2534] border border-cyan-400/35 text-white transition-all cursor-pointer shadow-sm"
+          aria-label="Abrir menú de páginas"
+          title="Abrir menú con todas las páginas por separado"
+        >
+          <svg class="w-5 h-5 text-neon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span class="font-display font-bold text-xs tracking-wider uppercase hidden sm:inline">Menú</span>
+        </button>
+
         <a href="/" class="flex items-center gap-2 group shrink-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs sm:text-sm text-black tracking-tighter">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs sm:text-sm text-black tracking-tighter shrink-0">
             GR
           </div>
           <span class="font-display font-extrabold text-sm sm:text-lg tracking-wider text-white whitespace-nowrap">
@@ -83,27 +132,27 @@
 
         <!-- Indicador de estado del Admin -->
         <% if (settings && settings.adminOnline) { %>
-          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 shrink-0" title="Admin En Línea (Entregas de 1 a 10 min)">
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 shrink-0" title="Admin En Línea (Entrega Manual Verificada)">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="hidden xl:inline">En Línea</span>
+            <span class="hidden 2xl:inline">En Línea</span>
           </div>
         <% } else { %>
           <div class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] font-medium bg-red-500/10 border border-red-500/25 text-red-300 shrink-0" title="Fuera de Servicio">
             <span class="w-2 h-2 rounded-full bg-red-500"></span>
-            <span class="hidden xl:inline">Fuera de Servicio</span>
+            <span class="hidden 2xl:inline">Fuera de Servicio</span>
           </div>
         <% } %>
       </div>
 
-      <!-- Zona Derecha: Herramientas, Moneda, Perfil y Admin (Con flex-wrap para cero colisión en cualquier ancho) -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
+      <!-- Zona Derecha: Herramientas, Moneda, Perfil y Admin -->
+      <div class="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0 min-w-0">
 
-        <!-- Enlace directo a Comprar Créditos (Solo visible en >= 1024px en la barra superior; en menores está en la barra de abajo) -->
+        <!-- Enlace directo a Recarga de Saldo / Comprar Créditos -->
         <a
           href="/creditos"
-          class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-display font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap shrink-0"
+          class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-display font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap shrink-0"
         >
-          <span>💳 Créditos</span>
+          <span>💳 Recargar Saldo</span>
         </a>
 
         <!-- Enlace al Carrito Multi-Compra (/carrito) -->
@@ -117,21 +166,22 @@
           <span id="header-cart-count" class="px-1.5 py-0.2 rounded-full bg-cyan-400 text-black font-black text-[10px]">0</span>
         </a>
 
-        <!-- Enlace a la Ruleta Diaria (/ruleta) -->
+        <!-- Enlace a Reseñas (/resenas) -->
         <a
-          href="/ruleta"
-          class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] hover:bg-[#1f2631] text-neon border border-white/10 transition-colors whitespace-nowrap shrink-0"
+          href="/resenas"
+          class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-colors whitespace-nowrap shrink-0"
+          title="Ver Reseñas Reales (1 a 5 Estrellas)"
         >
-          <span>🎡 Ruleta</span>
+          <span>⭐ Reseñas</span>
         </a>
 
         <!-- Enlace a Estado de Servidores en Vivo (/estado) -->
         <a
           href="/estado"
-          class="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-[#161b22] hover:bg-[#1f2631] text-emerald-400 border border-emerald-500/30 transition-colors whitespace-nowrap shrink-0"
+          class="hidden md:inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-[#161b22] hover:bg-[#1f2631] text-emerald-400 border border-emerald-500/30 transition-colors whitespace-nowrap shrink-0"
           title="Ver estado de servidores en vivo"
         >
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span class="hidden sm:inline" data-i18n="nav_status">Estado</span>
         </a>
 
@@ -155,7 +205,7 @@
           </button>
         </div>
 
-        <!-- Selector de Idioma (Idea 10: Español, Inglés, Portugués, Alemán) -->
+        <!-- Selector de Idioma -->
         <div class="relative shrink-0" id="global-lang-dropdown-wrap">
           <button
             type="button"
@@ -288,11 +338,6 @@
             >
               <span><%= (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) ? (userSubscription.tier === 'diamond' ? '💎' : '👑') : (user.vipTier ? user.vipTier.badge.split(' ')[0] : '🥉') %></span>
               <span class="hidden sm:inline max-w-[85px] md:max-w-[110px] truncate"><%= user.nick %></span>
-              <% if (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active) { %>
-                <span class="px-1 py-0.2 rounded text-[9px] font-display font-black tracking-wider <%= userSubscription.tier === 'diamond' ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/40' : 'bg-amber-500/25 text-amber-300 border border-amber-400/40' %>">
-                  <%= userSubscription.tier === 'diamond' ? 'DIA' : 'GOLD' %>
-                </span>
-              <% } %>
             </a>
 
             <!-- Botón Salir compacto -->
@@ -322,39 +367,196 @@
 
       </div>
     </div>
-
-    <!-- Barra secundaria para usuarios autenticados o móviles (Créditos, GP, Accesos rápidos y Barra VIP) -->
-    <% if (user) { %>
-      <div class="2xl:hidden border-t border-white/[0.06] bg-[#10141b] px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="text-gray-400">Créditos:</span>
-            <strong class="text-emerald-400 font-display tabular-nums"><%= formatBs(user.credits || 0) %> Bs</strong>
-            <a href="/creditos" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-display font-bold text-[10px] transition-colors">+ Comprar</a>
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <span class="text-gray-400">GP:</span>
-            <strong class="text-neon font-display tabular-nums"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong>
-          </span>
-          <a href="/ruleta" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-neon font-display font-bold text-[10px] transition-colors">🎡 Ruleta</a>
-          <a href="/carrito" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 font-display font-bold text-[10px] transition-colors">🛒 Carrito</a>
-          <a href="/perfil" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-display font-bold text-[10px] transition-colors">👤 Perfil / IDs</a>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] text-amber-400 font-medium">
-            Meta VIP: <%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> / 30.000 GP
-          </span>
-          <div class="w-16 sm:w-20 h-1.5 vip-progress-track">
-            <div class="h-full vip-progress-bar" style="width: <%= Math.min(100, ((user.gamerPoints || 0) / 30000) * 100).toFixed(1) %>%"></div>
-          </div>
-        </div>
-      </div>
-    <% } else { %>
-      <!-- Accesos rápidos en pantallas pequeñas para visitantes sin sesión -->
-      <div class="lg:hidden border-t border-white/[0.06] bg-[#10141b] px-3 sm:px-6 py-1.5 flex items-center justify-center gap-3 text-xs">
-        <a href="/creditos" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 font-display font-bold text-[11px]">💳 Comprar Créditos</a>
-        <a href="/carrito" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#141a24] text-cyan-300 font-display font-bold text-[11px]">🛒 Carrito</a>
-        <a href="/ruleta" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-cyan-500/15 text-neon font-display font-bold text-[11px]">🎡 Ruleta GP</a>
-      </div>
-    <% } %>
   </header>
+
+  <!-- ========================================================================= -->
+  <!-- APARTADO DE 3 LÍNEAS: MENÚ LATERAL DESPLEGABLE CON CADA PÁGINA SEPARADA    -->
+  <!-- ========================================================================= -->
+  <div
+    id="global-nav-drawer"
+    class="hidden fixed inset-0 z-50 flex"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menú de Navegación por Páginas"
+  >
+    <!-- Backdrop oscuro -->
+    <div
+      class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+      onclick="document.getElementById('global-nav-drawer').classList.add('hidden')"
+    ></div>
+
+    <!-- Panel Lateral -->
+    <aside class="relative z-10 w-80 sm:w-96 max-w-[90vw] bg-[#0e1219] border-r border-white/15 h-full flex flex-col justify-between overflow-y-auto shadow-2xl">
+      <div class="p-5 space-y-6">
+        <!-- Cabecera del Menú -->
+        <div class="flex items-center justify-between pb-4 border-b border-white/10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs text-black">
+              GR
+            </div>
+            <div>
+              <span class="font-display font-extrabold text-sm text-white block leading-none">
+                GAMERECHARGES
+              </span>
+              <span class="text-[10px] text-gray-400">Navegación Principal</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="window.toggleGlobalNavDrawer(false)"
+            class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
+            aria-label="Cerrar menú"
+          >
+            ✕
+          </button>
+        </div>
+
+        <% if (user) { %>
+          <!-- Resumen de Billetera en el Menú -->
+          <div class="rounded-2xl bg-[#131823] border border-white/10 p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400 font-medium">Jugador:</span>
+              <strong class="text-white font-display"><%= user.nick %></strong>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400">Saldo Disponible:</span>
+              <strong class="text-emerald-400 font-display tabular-nums"><%= formatBs(user.credits || 0) %> Bs</strong>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400">GamerPoints:</span>
+              <strong class="text-neon font-display tabular-nums"><%= Number(user.gamerPoints || 0).toLocaleString('es-BO') %> GP</strong>
+            </div>
+          </div>
+        <% } %>
+
+        <!-- GRUPO 1: CATÁLOGOS -->
+        <div class="space-y-1">
+          <p class="px-2 text-[10px] font-display font-bold uppercase tracking-widest text-cyan-400 mb-1.5">
+            Categorías de la Tienda
+          </p>
+          <a href="/" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-white/5 text-xs font-semibold text-gray-200 hover:text-white transition-colors">
+            <span>🏠 Inicio</span>
+            <span class="text-gray-500">→</span>
+          </a>
+          <a href="/catalogo/juegos" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-500/10 text-xs font-semibold text-gray-200 hover:text-cyan-300 transition-colors">
+            <span>🎮 Videojuegos &amp; Recargas</span>
+            <span class="text-cyan-400">→</span>
+          </a>
+          <a href="/catalogo/streaming" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-amber-500/10 text-xs font-semibold text-gray-200 hover:text-amber-300 transition-colors">
+            <span>🎬 Cuentas de Streaming</span>
+            <span class="text-amber-400">→</span>
+          </a>
+          <a href="/catalogo/giftcards" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-fuchsia-500/10 text-xs font-semibold text-gray-200 hover:text-fuchsia-300 transition-colors">
+            <span>🎁 Gift Cards Oficiales</span>
+            <span class="text-fuchsia-400">→</span>
+          </a>
+          <a href="/catalogo/recargas-cuenta" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-sky-500/10 text-xs font-semibold text-gray-200 hover:text-sky-300 transition-colors">
+            <span>📲 Recargas por Cuenta</span>
+            <span class="text-sky-400">→</span>
+          </a>
+          <a href="/catalogo/software" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-indigo-500/10 text-xs font-semibold text-gray-200 hover:text-indigo-300 transition-colors">
+            <span>💻 Software &amp; Licencias</span>
+            <span class="text-indigo-400">→</span>
+          </a>
+          <a href="/catalogo/paginas-web" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-emerald-500/10 text-xs font-semibold text-gray-200 hover:text-emerald-300 transition-colors">
+            <span>🌐 Desarrollo de Páginas Web</span>
+            <span class="text-emerald-400">→</span>
+          </a>
+        </div>
+
+        <!-- GRUPO 2: BILLETERA Y HERRAMIENTAS -->
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <p class="px-2 text-[10px] font-display font-bold uppercase tracking-widest text-emerald-400 mb-1.5">
+            Mi Billetera &amp; Beneficios
+          </p>
+          <a href="/creditos" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-emerald-500/10 text-xs font-semibold text-gray-200 hover:text-emerald-300 transition-colors">
+            <span>💳 Recargar Saldo</span>
+            <span class="text-emerald-400">→</span>
+          </a>
+          <a href="/carrito" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-500/10 text-xs font-semibold text-gray-200 hover:text-cyan-300 transition-colors">
+            <span>🛒 Carrito de Compras</span>
+            <span class="text-cyan-400">→</span>
+          </a>
+          <a href="/rangos" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-amber-500/10 text-xs font-semibold text-gray-200 hover:text-amber-300 transition-colors">
+            <span>👑 Membresías Gold &amp; Diamond</span>
+            <span class="text-amber-400">→</span>
+          </a>
+          <a href="/canjear" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-amber-500/10 text-xs font-semibold text-gray-200 hover:text-amber-300 transition-colors">
+            <span>🎟️ Canjear Código de Regalo</span>
+            <span class="text-amber-400">→</span>
+          </a>
+          <a href="/calculadora" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-500/10 text-xs font-semibold text-gray-200 hover:text-cyan-300 transition-colors">
+            <span>🧮 Calculadora de Presupuesto</span>
+            <span class="text-cyan-400">→</span>
+          </a>
+          <a href="/ruleta" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-500/10 text-xs font-semibold text-gray-200 hover:text-neon transition-colors">
+            <span>🎡 Ruleta Diaria GP</span>
+            <span class="text-neon">→</span>
+          </a>
+          <a href="/perfil" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-white/5 text-xs font-semibold text-gray-200 hover:text-white transition-colors">
+            <span>👤 Mi Perfil &amp; Pedidos</span>
+            <span class="text-gray-400">→</span>
+          </a>
+        </div>
+
+        <!-- GRUPO 3: COMUNIDAD & REFERENCIAS -->
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <p class="px-2 text-[10px] font-display font-bold uppercase tracking-widest text-amber-400 mb-1.5">
+            Referencias &amp; Estado
+          </p>
+          <a href="/resenas" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-amber-500/10 text-xs font-semibold text-gray-200 hover:text-amber-300 transition-colors">
+            <span>⭐ Valoraciones &amp; Reseñas</span>
+            <span class="text-amber-400">→</span>
+          </a>
+          <a href="/proofs" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-emerald-500/10 text-xs font-semibold text-gray-200 hover:text-emerald-300 transition-colors">
+            <span>✅ Comprobantes de Entrega (#proofs)</span>
+            <span class="text-emerald-400">→</span>
+          </a>
+          <a href="/estado" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-emerald-500/10 text-xs font-semibold text-gray-200 hover:text-emerald-300 transition-colors">
+            <span>🟢 Estado de Servidores</span>
+            <span class="text-emerald-400">→</span>
+          </a>
+          <a href="/ranking" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-amber-500/10 text-xs font-semibold text-gray-200 hover:text-amber-300 transition-colors">
+            <span>🏆 Ranking Top Clientes</span>
+            <span class="text-amber-400">→</span>
+          </a>
+          <a href="/opiniones" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-cyan-500/10 text-xs font-semibold text-gray-200 hover:text-cyan-300 transition-colors">
+            <span>💬 Sugerencias &amp; Pedidos</span>
+            <span class="text-cyan-400">→</span>
+          </a>
+          <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#5865F2]/15 hover:bg-[#5865F2]/25 border border-[#5865F2]/30 text-xs font-bold text-indigo-200 hover:text-white transition-colors">
+            <span>👾 Comunidad Oficial en Discord</span>
+            <span class="text-indigo-300">↗</span>
+          </a>
+        </div>
+
+        <!-- GRUPO 4: PANEL ADMIN -->
+        <div class="space-y-1 pt-2 border-t border-white/10">
+          <p class="px-2 text-[10px] font-display font-bold uppercase tracking-widest text-rose-400 mb-1.5">
+            Administración
+          </p>
+          <a href="/admin" class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-display font-bold text-amber-300 transition-colors">
+            <span>🛡️ Panel de Control Admin</span>
+            <span>→</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/10 bg-[#0a0d12] text-[11px] text-gray-400 text-center">
+        GAMERECHARGES Bolivia · Tienda Oficial
+      </div>
+    </aside>
+  </div>
+  <script>
+    window.toggleGlobalNavDrawer = function (forceOpen) {
+      var drawer = document.getElementById('global-nav-drawer');
+      if (!drawer) return;
+      if (typeof forceOpen === 'boolean') {
+        if (forceOpen) drawer.classList.remove('hidden');
+        else drawer.classList.add('hidden');
+      } else {
+        drawer.classList.toggle('hidden');
+      }
+    };
+  </script>
+

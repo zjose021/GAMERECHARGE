@@ -49,25 +49,33 @@
     </div>
   </div>
 
-  <!-- PANEL FLOTANTE DEL ASISTENTE IA DE SOPORTE (CON DERIVACIÓN AUTOMÁTICA A WHATSAPP) -->
+  <!-- CENTRO DE SOPORTE EN LÍNEA & ASISTENTE INTELIGENTE (DISEÑO PERSONALIZADO + DISCORD + WHATSAPP) -->
   <div
     id="ai-support-panel"
-    class="hidden fixed bottom-20 right-5 z-50 w-[92vw] sm:w-[390px] rounded-2xl bg-[#11151d] border border-cyan-400/40 shadow-2xl flex-col overflow-hidden"
+    class="hidden fixed bottom-24 right-5 z-50 w-[92vw] sm:w-[400px] rounded-2xl bg-[#0e1218] border border-amber-400/35 shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex-col overflow-hidden"
     role="dialog"
-    aria-label="Asistente IA de Soporte GAMERECHARGES"
+    aria-label="Centro de Soporte GAMERECHARGES"
   >
-    <!-- Cabecera del Asistente IA -->
-    <div class="px-4 py-3.5 bg-[#0d1118] border-b border-white/10 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg glow-neon-box flex items-center justify-center font-display font-black text-xs text-black">
-          IA
+    <!-- Cabecera estilo Mesa de Ayuda / Operador -->
+    <div class="px-4 py-3.5 bg-gradient-to-r from-[#131924] via-[#171f2e] to-[#131924] border-b border-white/10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="relative w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+          </svg>
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#131924]"></span>
         </div>
         <div>
-          <h3 class="font-display font-bold text-xs sm:text-sm text-white leading-tight">
-            🤖 Asistente IA · GAMERECHARGES
-          </h3>
-          <p class="text-[11px] text-emerald-400 font-medium">
-            Respuestas al instante · Derivación a WhatsApp
+          <div class="flex items-center gap-1.5">
+            <h3 class="font-display font-extrabold text-xs sm:text-sm text-white leading-tight">
+              Mesa de Ayuda · GAMERECHARGES
+            </h3>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold uppercase">
+              24/7
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400">
+            Consultas de pedidos, catálogo, pagos QR &amp; Binance
           </p>
         </div>
       </div>
@@ -75,84 +83,95 @@
       <button
         type="button"
         id="close-ai-support"
-        class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer"
-        aria-label="Cerrar Asistente IA"
+        class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer"
+        aria-label="Cerrar Mesa de Ayuda"
       >
         ✕
       </button>
     </div>
 
+    <!-- Accesos directos a Comunidad Discord y Caja WhatsApp -->
+    <div class="px-3.5 py-2 bg-[#0b0e14] border-b border-white/10 grid grid-cols-2 gap-2">
+      <a
+        href="https://discord.gg/ujcudhKPpb"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-[#5865F2]/20 hover:bg-[#5865F2]/30 border border-[#5865F2]/40 text-[11px] font-bold text-indigo-200 hover:text-white transition-colors"
+      >
+        <span>👾 Discord Oficial</span>
+      </a>
+      <a
+        href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20atenci%C3%B3n%20en%20caja"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-bold text-emerald-300 hover:text-white transition-colors"
+      >
+        <span>📲 Caja WhatsApp</span>
+      </a>
+    </div>
+
     <!-- Preguntas frecuentes rápidas -->
-    <div class="px-3.5 py-2.5 bg-[#0f131a] border-b border-white/[0.06] flex flex-wrap gap-1.5">
+    <div class="px-3.5 py-2.5 bg-[#10141d] border-b border-white/[0.06] flex flex-wrap gap-1.5">
       <button
         type="button"
-        data-ai-quick="¿Cómo compro Créditos en Bs para mi billetera?"
-        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+        data-ai-quick="¿Cómo pago por Binance Pay a Alias: xzjhoel (ID: 1054706158)?"
+        class="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-[11px] text-amber-200 cursor-pointer transition-colors"
       >
-        💳 ¿Cómo compro Créditos?
+        🪙 Datos Binance (xzjhoel)
       </button>
       <button
         type="button"
-        data-ai-quick="¿Cómo funcionan los GamerPoints y el Rango VIP?"
-        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+        data-ai-quick="¿Cómo funciona la garantía de 48 horas o devolución?"
+        class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
       >
-        💎 GamerPoints y VIP
+        🛡️ Garantía 48h
       </button>
       <button
         type="button"
         data-ai-quick="¿Cuáles son los precios de Diamantes de Free Fire?"
-        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
+        class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-white cursor-pointer transition-colors"
       >
         🔥 Precios Free Fire
       </button>
       <button
         type="button"
-        data-ai-quick="Tengo un problema con mi pago QR y necesito hablar con el Admin"
-        class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-400/40 text-[11px] text-emerald-300 cursor-pointer transition-colors"
+        data-ai-quick="Quiero hablar con el Administrador sobre mi pedido"
+        class="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 text-[11px] text-emerald-300 cursor-pointer transition-colors"
       >
-        📲 Hablar con un humano
+        👤 Hablar con Admin
       </button>
     </div>
 
     <!-- Historial de mensajes -->
     <div
       id="ai-support-messages"
-      class="p-4 space-y-3 max-h-[310px] overflow-y-auto text-xs bg-[#0b0e13]"
+      class="p-4 space-y-3 max-h-[300px] overflow-y-auto text-xs bg-[#090c10]"
     >
-      <div class="p-3 rounded-xl bg-[#141a24] border border-white/10 text-gray-200 leading-relaxed">
-        👋 ¡Hola! Soy la <strong class="text-neon">IA de Soporte de GAMERECHARGES</strong>. Puedo ayudarte con precios de paquetes, <strong class="text-emerald-400">Créditos (Bs)</strong>, <strong class="text-neon">GamerPoints (GP)</strong>, la <strong class="text-white">Ruleta Diaria</strong> o consultar tu pedido <strong class="text-white">#GR-XXXX</strong>. Si tu duda requiere atención personal, te enviaré directo al <strong class="text-emerald-400">WhatsApp Oficial</strong>.
+      <div class="p-3.5 rounded-xl bg-[#131822] border border-white/10 text-gray-200 leading-relaxed space-y-1.5">
+        <p class="font-bold text-amber-300">👋 Bienvenido a la Mesa de Ayuda GAMERECHARGES</p>
+        <p>
+          Consulta precios en <strong class="text-white">Bs / USD (1 USD = 12.11 Bs)</strong>, pagos a <strong class="text-amber-300">Binance (Alias: xzjhoel · ID: 1054706158)</strong>, QR Bolivia o escribe tu código <strong class="text-neon">#GR-XXXX</strong>.
+        </p>
       </div>
     </div>
 
     <!-- Formulario de envío -->
-    <form id="ai-support-form" class="p-3 bg-[#0d1118] border-t border-white/10 space-y-2">
+    <form id="ai-support-form" class="p-3 bg-[#0e1218] border-t border-white/10 space-y-2">
       <div class="flex items-center gap-2">
         <input
           type="text"
           id="ai-support-input"
-          placeholder="Escribe tu duda o código #GR-XXXX..."
+          placeholder="Escribe tu consulta o ticket #GR-XXXX..."
           required
-          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090b0f] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#080a0e] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
         />
         <button
           type="submit"
           id="ai-support-submit"
-          class="btn-neon px-4 py-2.5 rounded-xl font-display font-bold text-xs cursor-pointer whitespace-nowrap"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs cursor-pointer whitespace-nowrap transition-colors"
         >
-          Enviar
+          Consultar
         </button>
-      </div>
-
-      <div class="flex items-center justify-between text-[11px] text-gray-400 pt-0.5">
-        <span>¿Prefieres atención directa?</span>
-        <a
-          href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20ayuda%20personalizada%20con%20una%20recarga"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-emerald-400 hover:underline font-semibold"
-        >
-          Ir a WhatsApp (+<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>) →
-        </a>
       </div>
     </form>
   </div>
@@ -172,7 +191,7 @@
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-              Proof Real Verificado
+              Entrega Verificada
             </span>
             <span id="live-proof-code" class="text-[10px] font-mono text-neon"></span>
           </div>
@@ -180,10 +199,10 @@
           <p id="live-proof-subtitle" class="text-[11px] text-gray-300 truncate"></p>
           <a
             id="live-proof-link"
-            href="#proofs-reales"
+            href="/proofs"
             class="inline-block text-[10px] font-semibold text-neon hover:underline mt-0.5"
           >
-            Ver Comprobante Proof →
+            Ver en #proofs →
           </a>
         </div>
       </div>
@@ -198,40 +217,69 @@
     </div>
   </div>
 
-  <!-- BOTONES FLOTANTES: ASISTENTE IA + SOPORTE WHATSAPP -->
-  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
-    <button
-      type="button"
-      id="open-ai-support"
-      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111621] hover:bg-[#192131] text-white border border-cyan-400/50 font-display font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-transform hover:-translate-y-0.5 cursor-pointer"
-      aria-label="Abrir Asistente IA de Soporte"
-    >
-      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-      <span>🤖 Asistente IA</span>
-    </button>
+  <!-- BOTONES FLOTANTES REDISEÑADOS: CENTRO DE AYUDA + DISCORD + WHATSAPP -->
+  <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div class="flex items-center gap-2">
+      <a
+        href="https://discord.gg/ujcudhKPpb"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white font-display font-bold text-xs shadow-lg shadow-[#5865F2]/30 transition-transform hover:-translate-y-0.5"
+        title="Unirse al Discord Oficial de GAMERECHARGES"
+      >
+        <span>👾 Discord</span>
+      </a>
+
+      <button
+        type="button"
+        id="open-ai-support"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#141923] hover:bg-[#1c2331] text-white border border-amber-400/50 font-display font-bold text-xs shadow-xl shadow-black/50 transition-transform hover:-translate-y-0.5 cursor-pointer"
+        aria-label="Abrir Mesa de Ayuda en Línea"
+      >
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+        </span>
+        <svg class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+        <span>Centro de Ayuda</span>
+      </button>
+    </div>
 
     <a
-      href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20ayuda%20con%20una%20recarga"
+      href="https://wa.me/<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES,%20necesito%20ayuda%20con%20un%20pedido"
       target="_blank"
       rel="noopener noreferrer"
-      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs shadow-lg shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
       aria-label="Soporte por WhatsApp"
     >
       <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
         <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
       </svg>
-      <span>Soporte WhatsApp</span>
+      <span>Caja WhatsApp</span>
     </a>
   </div>
 
   <!-- FOOTER PRINCIPAL -->
   <footer class="mt-auto border-t border-white/[0.07] bg-[#0a0c0e] py-8">
-    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="font-display font-extrabold text-sm tracking-wider text-white">
-        GAME<span class="text-neon">RECHARGES</span>
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-display font-extrabold text-sm tracking-wider text-white">
+          GAME<span class="text-neon">RECHARGES</span>
+        </span>
+        <span class="text-gray-600">•</span>
+        <span class="text-xs text-amber-300 font-medium">
+          🪙 Binance Pay: <strong>Alias: xzjhoel</strong> (ID: <span class="font-mono">1054706158</span>)
+        </span>
       </div>
-      <div class="text-xs text-gray-500">
-        © 2026 GAMERECHARGES · Recargas de videojuegos en Bolivia
+      <div class="flex flex-wrap items-center gap-4 text-xs text-gray-400">
+        <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-white font-semibold">
+          👾 Discord Oficial
+        </a>
+        <a href="/proofs" class="hover:text-white">Comprobantes (#proofs)</a>
+        <a href="/resenas" class="hover:text-white">Valoraciones</a>
+        <span class="text-gray-500">© 2026 GAMERECHARGES Bolivia</span>
       </div>
     </div>
   </footer>

@@ -6,7 +6,7 @@
     "whatsappNumber": "59174652185",
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
-    "lastBackupAt": "2026-11-01T19:20:25.904Z",
+    "lastBackupAt": "2026-11-05T05:33:47.641Z",
     "doubleGpEvent": {
       "active": false,
       "expiresAt": null,
@@ -15,18 +15,24 @@
       "label": "Evento Happy Hour 2x GP"
     },
     "binanceAvailable": false,
-    "binancePayId": "591746521",
-    "binanceAccountName": "Hector Zelada Vera",
+    "binancePayId": "1054706158",
+    "binanceAccountName": "xzjhoel",
     "binanceUsdtNetwork": "USDT (Binance Pay / TRC-20)",
     "usdExchangeRate": 12.11,
-    "lastUpdated": 1793561059908
+    "resellmeApiKey": "sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7",
+    "resellmeProviderName": "ResellMe (Proveedor #1)",
+    "lastUpdated": 1793856927838,
+    "binancePayEnabled": true,
+    "binanceAlias": "xzjhoel",
+    "binanceQrImage": "/assets/aistudio/image_5bd10551.png",
+    "discordInviteUrl": "https://discord.gg/ujcudhKPpb"
   },
   "users": [
     {
       "id": "admin-001",
       "nick": "JoseJhoelAdmin",
       "email": "zjosejhoel@gmail.com",
-      "password": "$2b$10$eoFKcXoCPwf3/5vy83L0pOvEIWFba95oGaNLrbkq1XJmBFln96H.y",
+      "password": "$2b$10$e9BAfA4rM3VOGW7P..xrpeKuB6edxJTGMZR6GUo0PL1WNxI8O5JV6",
       "role": "admin",
       "credits": 0,
       "gamerPoints": 2150,
@@ -98,6 +104,31 @@
           "createdAt": "2026-10-28T22:36:44.702Z"
         }
       ]
+    },
+    {
+      "id": "usr-admin-shirley",
+      "nick": "ShirleyAdmin",
+      "email": "shirleydanisebas@gmail.com",
+      "whatsapp": "59174652185",
+      "password": "$2b$10$BZVrIVcF86TRqn/xn4mGNOPU62ytkr91ZAaxm8HpNFMTqpD131T4G",
+      "role": "admin",
+      "credits": 0,
+      "gamerPoints": 0,
+      "isVip": false,
+      "dailyStreak": 1,
+      "lastLoginDate": "2026-11-05",
+      "rechargeStreak": 0,
+      "lastWheelSpin": null,
+      "referralCode": "SQUAD-SHIRL777",
+      "referredBy": null,
+      "referredByUserId": null,
+      "referralRewardClaimed": false,
+      "referralsCount": 0,
+      "referralGpEarned": 0,
+      "savedPlayerIds": {},
+      "claimedMissions": [],
+      "blocked": false,
+      "createdAt": "2026-11-05T05:26:18.786Z"
     }
   ],
   "products": [
@@ -118,11 +149,12 @@
           "bonus": "+10 bono",
           "type": "currency",
           "priceBs": 10,
-          "creditsCost": 10,
-          "gamerPointsEarned": 25,
+          "usdPrice": 0.83,
           "providerCostBs": 8,
           "providerCostUsd": 0.66,
-          "usdPrice": 0.83
+          "flashDiscountPct": 0,
+          "creditsCost": 10,
+          "gamerPointsEarned": 25
         },
         {
           "id": "ff-310",
@@ -130,11 +162,12 @@
           "bonus": "+31 bono",
           "type": "currency",
           "priceBs": 29.5,
-          "creditsCost": 29.5,
-          "gamerPointsEarned": 73,
+          "usdPrice": 2.44,
           "providerCostBs": 23.6,
           "providerCostUsd": 1.95,
-          "usdPrice": 2.44
+          "flashDiscountPct": 0,
+          "creditsCost": 29.5,
+          "gamerPointsEarned": 73
         },
         {
           "id": "ff-520",
@@ -142,11 +175,12 @@
           "bonus": "+52 bono",
           "type": "currency",
           "priceBs": 48.7,
-          "creditsCost": 48.7,
-          "gamerPointsEarned": 121,
+          "usdPrice": 4.02,
           "providerCostBs": 38.96,
           "providerCostUsd": 3.22,
-          "usdPrice": 4.02
+          "flashDiscountPct": 0,
+          "creditsCost": 48.7,
+          "gamerPointsEarned": 121
         },
         {
           "id": "ff-1060",
@@ -154,11 +188,12 @@
           "bonus": "+106 bono",
           "type": "currency",
           "priceBs": 90,
-          "creditsCost": 90,
-          "gamerPointsEarned": 225,
+          "usdPrice": 7.43,
           "providerCostBs": 72,
           "providerCostUsd": 5.95,
-          "usdPrice": 7.43
+          "flashDiscountPct": 0,
+          "creditsCost": 90,
+          "gamerPointsEarned": 225
         },
         {
           "id": "ff-2180",
@@ -166,11 +201,12 @@
           "bonus": "+218 bono",
           "type": "currency",
           "priceBs": 175,
-          "creditsCost": 175,
-          "gamerPointsEarned": 437,
+          "usdPrice": 14.45,
           "providerCostBs": 140,
           "providerCostUsd": 11.56,
-          "usdPrice": 14.45
+          "flashDiscountPct": 0,
+          "creditsCost": 175,
+          "gamerPointsEarned": 437
         },
         {
           "id": "ff-5600",
@@ -178,11 +214,12 @@
           "bonus": "+560 bono",
           "type": "currency",
           "priceBs": 430,
-          "creditsCost": 430,
-          "gamerPointsEarned": 1075,
+          "usdPrice": 35.51,
           "providerCostBs": 344,
           "providerCostUsd": 28.41,
-          "usdPrice": 35.51
+          "flashDiscountPct": 0,
+          "creditsCost": 430,
+          "gamerPointsEarned": 1075
         },
         {
           "id": "ff-booyah",
@@ -190,11 +227,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 24,
-          "creditsCost": 24,
-          "gamerPointsEarned": 60,
+          "usdPrice": 1.98,
           "providerCostBs": 19.2,
           "providerCostUsd": 1.59,
-          "usdPrice": 1.98
+          "flashDiscountPct": 0,
+          "creditsCost": 24,
+          "gamerPointsEarned": 60
         },
         {
           "id": "ff-pase-nivel",
@@ -202,11 +240,12 @@
           "bonus": "Hasta 1.000 💎",
           "type": "pass",
           "priceBs": 26.5,
-          "creditsCost": 26.5,
-          "gamerPointsEarned": 66,
+          "usdPrice": 2.19,
           "providerCostBs": 21.2,
           "providerCostUsd": 1.75,
-          "usdPrice": 2.19
+          "flashDiscountPct": 0,
+          "creditsCost": 26.5,
+          "gamerPointsEarned": 66
         },
         {
           "id": "ff-sem-basica",
@@ -214,11 +253,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 6.4,
-          "creditsCost": 6.4,
-          "gamerPointsEarned": 16,
+          "usdPrice": 0.53,
           "providerCostBs": 5.12,
           "providerCostUsd": 0.42,
-          "usdPrice": 0.53
+          "flashDiscountPct": 0,
+          "creditsCost": 6.4,
+          "gamerPointsEarned": 16
         },
         {
           "id": "ff-semanal",
@@ -226,11 +266,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 20,
-          "creditsCost": 20,
-          "gamerPointsEarned": 50,
+          "usdPrice": 1.65,
           "providerCostBs": 16,
           "providerCostUsd": 1.32,
-          "usdPrice": 1.65
+          "flashDiscountPct": 0,
+          "creditsCost": 20,
+          "gamerPointsEarned": 50
         },
         {
           "id": "ff-mensual",
@@ -238,11 +279,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 81.6,
-          "creditsCost": 81.6,
-          "gamerPointsEarned": 204,
+          "usdPrice": 6.74,
           "providerCostBs": 65.28,
           "providerCostUsd": 5.39,
-          "usdPrice": 6.74
+          "flashDiscountPct": 0,
+          "creditsCost": 81.6,
+          "gamerPointsEarned": 204
         }
       ],
       "section": "games"
@@ -264,11 +306,12 @@
           "bonus": "+5 bono",
           "type": "currency",
           "priceBs": 9.5,
-          "creditsCost": 9.5,
-          "gamerPointsEarned": 23,
+          "usdPrice": 0.78,
           "providerCostBs": 7.6,
           "providerCostUsd": 0.63,
-          "usdPrice": 0.78
+          "flashDiscountPct": 0,
+          "creditsCost": 9.5,
+          "gamerPointsEarned": 23
         },
         {
           "id": "bs-300",
@@ -276,11 +319,12 @@
           "bonus": "+20 bono",
           "type": "currency",
           "priceBs": 27,
-          "creditsCost": 27,
-          "gamerPointsEarned": 67,
+          "usdPrice": 2.23,
           "providerCostBs": 21.6,
           "providerCostUsd": 1.78,
-          "usdPrice": 2.23
+          "flashDiscountPct": 0,
+          "creditsCost": 27,
+          "gamerPointsEarned": 67
         },
         {
           "id": "bs-500",
@@ -288,11 +332,12 @@
           "bonus": "+40 bono",
           "type": "currency",
           "priceBs": 45,
-          "creditsCost": 45,
-          "gamerPointsEarned": 112,
+          "usdPrice": 3.72,
           "providerCostBs": 36,
           "providerCostUsd": 2.97,
-          "usdPrice": 3.72
+          "flashDiscountPct": 0,
+          "creditsCost": 45,
+          "gamerPointsEarned": 112
         },
         {
           "id": "bs-1000",
@@ -300,11 +345,12 @@
           "bonus": "+100 bono",
           "type": "currency",
           "priceBs": 88,
-          "creditsCost": 88,
-          "gamerPointsEarned": 220,
+          "usdPrice": 7.27,
           "providerCostBs": 70.4,
           "providerCostUsd": 5.81,
-          "usdPrice": 7.27
+          "flashDiscountPct": 0,
+          "creditsCost": 88,
+          "gamerPointsEarned": 220
         },
         {
           "id": "bs-2000",
@@ -312,11 +358,12 @@
           "bonus": "+260 bono",
           "type": "currency",
           "priceBs": 172,
-          "creditsCost": 172,
-          "gamerPointsEarned": 430,
+          "usdPrice": 14.2,
           "providerCostBs": 137.6,
           "providerCostUsd": 11.36,
-          "usdPrice": 14.2
+          "flashDiscountPct": 0,
+          "creditsCost": 172,
+          "gamerPointsEarned": 430
         },
         {
           "id": "bs-pase",
@@ -324,11 +371,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 35,
-          "creditsCost": 35,
-          "gamerPointsEarned": 87,
+          "usdPrice": 2.89,
           "providerCostBs": 28,
           "providerCostUsd": 2.31,
-          "usdPrice": 2.89
+          "flashDiscountPct": 0,
+          "creditsCost": 35,
+          "gamerPointsEarned": 87
         }
       ],
       "section": "games"
@@ -350,11 +398,12 @@
           "bonus": null,
           "type": "currency",
           "priceBs": 10.5,
-          "creditsCost": 10.5,
-          "gamerPointsEarned": 26,
+          "usdPrice": 0.87,
           "providerCostBs": 8.4,
           "providerCostUsd": 0.69,
-          "usdPrice": 0.87
+          "flashDiscountPct": 0,
+          "creditsCost": 10.5,
+          "gamerPointsEarned": 26
         },
         {
           "id": "pubg-300",
@@ -362,11 +411,12 @@
           "bonus": "+25 UC",
           "type": "currency",
           "priceBs": 49,
-          "creditsCost": 49,
-          "gamerPointsEarned": 122,
+          "usdPrice": 4.05,
           "providerCostBs": 39.2,
           "providerCostUsd": 3.24,
-          "usdPrice": 4.05
+          "flashDiscountPct": 0,
+          "creditsCost": 49,
+          "gamerPointsEarned": 122
         },
         {
           "id": "pubg-600",
@@ -374,11 +424,12 @@
           "bonus": "+60 UC",
           "type": "currency",
           "priceBs": 96,
-          "creditsCost": 96,
-          "gamerPointsEarned": 240,
+          "usdPrice": 7.93,
           "providerCostBs": 76.8,
           "providerCostUsd": 6.34,
-          "usdPrice": 7.93
+          "flashDiscountPct": 0,
+          "creditsCost": 96,
+          "gamerPointsEarned": 240
         },
         {
           "id": "pubg-1500",
@@ -386,11 +437,12 @@
           "bonus": "+300 UC",
           "type": "currency",
           "priceBs": 235,
-          "creditsCost": 235,
-          "gamerPointsEarned": 587,
+          "usdPrice": 19.41,
           "providerCostBs": 188,
           "providerCostUsd": 15.52,
-          "usdPrice": 19.41
+          "flashDiscountPct": 0,
+          "creditsCost": 235,
+          "gamerPointsEarned": 587
         },
         {
           "id": "pubg-3000",
@@ -398,11 +450,12 @@
           "bonus": "+850 UC",
           "type": "currency",
           "priceBs": 460,
-          "creditsCost": 460,
-          "gamerPointsEarned": 1150,
+          "usdPrice": 37.99,
           "providerCostBs": 368,
           "providerCostUsd": 30.39,
-          "usdPrice": 37.99
+          "flashDiscountPct": 0,
+          "creditsCost": 460,
+          "gamerPointsEarned": 1150
         },
         {
           "id": "pubg-rp",
@@ -410,11 +463,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 78,
-          "creditsCost": 78,
-          "gamerPointsEarned": 195,
+          "usdPrice": 6.44,
           "providerCostBs": 62.4,
           "providerCostUsd": 5.15,
-          "usdPrice": 6.44
+          "flashDiscountPct": 0,
+          "creditsCost": 78,
+          "gamerPointsEarned": 195
         }
       ],
       "section": "games"
@@ -436,11 +490,12 @@
           "bonus": "+6 bono",
           "type": "currency",
           "priceBs": 11,
-          "creditsCost": 11,
-          "gamerPointsEarned": 27,
+          "usdPrice": 0.91,
           "providerCostBs": 8.8,
           "providerCostUsd": 0.73,
-          "usdPrice": 0.91
+          "flashDiscountPct": 0,
+          "creditsCost": 11,
+          "gamerPointsEarned": 27
         },
         {
           "id": "ab-310",
@@ -448,11 +503,12 @@
           "bonus": "+25 bono",
           "type": "currency",
           "priceBs": 52,
-          "creditsCost": 52,
-          "gamerPointsEarned": 130,
+          "usdPrice": 4.29,
           "providerCostBs": 41.6,
           "providerCostUsd": 3.44,
-          "usdPrice": 4.29
+          "flashDiscountPct": 0,
+          "creditsCost": 52,
+          "gamerPointsEarned": 130
         },
         {
           "id": "ab-630",
@@ -460,11 +516,12 @@
           "bonus": "+45 bono",
           "type": "currency",
           "priceBs": 102,
-          "creditsCost": 102,
-          "gamerPointsEarned": 255,
+          "usdPrice": 8.42,
           "providerCostBs": 81.6,
           "providerCostUsd": 6.74,
-          "usdPrice": 8.42
+          "flashDiscountPct": 0,
+          "creditsCost": 102,
+          "gamerPointsEarned": 255
         },
         {
           "id": "ab-1580",
@@ -472,11 +529,12 @@
           "bonus": "+110 bono",
           "type": "currency",
           "priceBs": 245,
-          "creditsCost": 245,
-          "gamerPointsEarned": 612,
+          "usdPrice": 20.23,
           "providerCostBs": 196,
           "providerCostUsd": 16.18,
-          "usdPrice": 20.23
+          "flashDiscountPct": 0,
+          "creditsCost": 245,
+          "gamerPointsEarned": 612
         },
         {
           "id": "ab-case",
@@ -484,11 +542,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 32,
-          "creditsCost": 32,
-          "gamerPointsEarned": 80,
+          "usdPrice": 2.64,
           "providerCostBs": 25.6,
           "providerCostUsd": 2.11,
-          "usdPrice": 2.64
+          "flashDiscountPct": 0,
+          "creditsCost": 32,
+          "gamerPointsEarned": 80
         }
       ],
       "section": "games"
@@ -510,11 +569,12 @@
           "bonus": "+8 bono",
           "type": "currency",
           "priceBs": 14.5,
-          "creditsCost": 14.5,
-          "gamerPointsEarned": 36,
+          "usdPrice": 1.2,
           "providerCostBs": 11.6,
           "providerCostUsd": 0.96,
-          "usdPrice": 1.2
+          "flashDiscountPct": 0,
+          "creditsCost": 14.5,
+          "gamerPointsEarned": 36
         },
         {
           "id": "ml-172",
@@ -522,11 +582,12 @@
           "bonus": "+16 bono",
           "type": "currency",
           "priceBs": 28.5,
-          "creditsCost": 28.5,
-          "gamerPointsEarned": 71,
+          "usdPrice": 2.35,
           "providerCostBs": 22.8,
           "providerCostUsd": 1.88,
-          "usdPrice": 2.35
+          "flashDiscountPct": 0,
+          "creditsCost": 28.5,
+          "gamerPointsEarned": 71
         },
         {
           "id": "ml-257",
@@ -534,11 +595,12 @@
           "bonus": "+23 bono",
           "type": "currency",
           "priceBs": 42,
-          "creditsCost": 42,
-          "gamerPointsEarned": 105,
+          "usdPrice": 3.47,
           "providerCostBs": 33.6,
           "providerCostUsd": 2.77,
-          "usdPrice": 3.47
+          "flashDiscountPct": 0,
+          "creditsCost": 42,
+          "gamerPointsEarned": 105
         },
         {
           "id": "ml-706",
@@ -546,11 +608,12 @@
           "bonus": "+81 bono",
           "type": "currency",
           "priceBs": 112,
-          "creditsCost": 112,
-          "gamerPointsEarned": 280,
+          "usdPrice": 9.25,
           "providerCostBs": 89.6,
           "providerCostUsd": 7.4,
-          "usdPrice": 9.25
+          "flashDiscountPct": 0,
+          "creditsCost": 112,
+          "gamerPointsEarned": 280
         },
         {
           "id": "ml-2195",
@@ -558,11 +621,12 @@
           "bonus": "+335 bono",
           "type": "currency",
           "priceBs": 335,
-          "creditsCost": 335,
-          "gamerPointsEarned": 837,
+          "usdPrice": 27.66,
           "providerCostBs": 268,
           "providerCostUsd": 22.13,
-          "usdPrice": 27.66
+          "flashDiscountPct": 0,
+          "creditsCost": 335,
+          "gamerPointsEarned": 837
         },
         {
           "id": "ml-weekly",
@@ -570,11 +634,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 18.5,
-          "creditsCost": 18.5,
-          "gamerPointsEarned": 46,
+          "usdPrice": 1.53,
           "providerCostBs": 14.8,
           "providerCostUsd": 1.22,
-          "usdPrice": 1.53
+          "flashDiscountPct": 0,
+          "creditsCost": 18.5,
+          "gamerPointsEarned": 46
         }
       ],
       "section": "games"
@@ -596,11 +661,12 @@
           "bonus": "+8 bono",
           "type": "currency",
           "priceBs": 10,
-          "creditsCost": 10,
-          "gamerPointsEarned": 25,
+          "usdPrice": 0.83,
           "providerCostBs": 8,
           "providerCostUsd": 0.66,
-          "usdPrice": 0.83
+          "flashDiscountPct": 0,
+          "creditsCost": 10,
+          "gamerPointsEarned": 25
         },
         {
           "id": "hok-240",
@@ -608,11 +674,12 @@
           "bonus": "+17 bono",
           "type": "currency",
           "priceBs": 29,
-          "creditsCost": 29,
-          "gamerPointsEarned": 72,
+          "usdPrice": 2.39,
           "providerCostBs": 23.2,
           "providerCostUsd": 1.92,
-          "usdPrice": 2.39
+          "flashDiscountPct": 0,
+          "creditsCost": 29,
+          "gamerPointsEarned": 72
         },
         {
           "id": "hok-400",
@@ -620,11 +687,12 @@
           "bonus": "+32 bono",
           "type": "currency",
           "priceBs": 48,
-          "creditsCost": 48,
-          "gamerPointsEarned": 120,
+          "usdPrice": 3.96,
           "providerCostBs": 38.4,
           "providerCostUsd": 3.17,
-          "usdPrice": 3.96
+          "flashDiscountPct": 0,
+          "creditsCost": 48,
+          "gamerPointsEarned": 120
         },
         {
           "id": "hok-800",
@@ -632,11 +700,12 @@
           "bonus": "+65 bono",
           "type": "currency",
           "priceBs": 94,
-          "creditsCost": 94,
-          "gamerPointsEarned": 235,
+          "usdPrice": 7.76,
           "providerCostBs": 75.2,
           "providerCostUsd": 6.21,
-          "usdPrice": 7.76
+          "flashDiscountPct": 0,
+          "creditsCost": 94,
+          "gamerPointsEarned": 235
         },
         {
           "id": "hok-2400",
@@ -644,11 +713,12 @@
           "bonus": "+208 bono",
           "type": "currency",
           "priceBs": 275,
-          "creditsCost": 275,
-          "gamerPointsEarned": 687,
+          "usdPrice": 22.71,
           "providerCostBs": 220,
           "providerCostUsd": 18.17,
-          "usdPrice": 22.71
+          "flashDiscountPct": 0,
+          "creditsCost": 275,
+          "gamerPointsEarned": 687
         },
         {
           "id": "hok-weekly",
@@ -656,11 +726,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 12,
-          "creditsCost": 12,
-          "gamerPointsEarned": 30,
+          "usdPrice": 0.99,
           "providerCostBs": 9.6,
           "providerCostUsd": 0.79,
-          "usdPrice": 0.99
+          "flashDiscountPct": 0,
+          "creditsCost": 12,
+          "gamerPointsEarned": 30
         }
       ],
       "section": "games"
@@ -682,11 +753,12 @@
           "bonus": null,
           "type": "currency",
           "priceBs": 9.5,
-          "creditsCost": 9.5,
-          "gamerPointsEarned": 23,
+          "usdPrice": 0.78,
           "providerCostBs": 7.6,
           "providerCostUsd": 0.63,
-          "usdPrice": 0.78
+          "flashDiscountPct": 0,
+          "creditsCost": 9.5,
+          "gamerPointsEarned": 23
         },
         {
           "id": "gi-300",
@@ -694,11 +766,12 @@
           "bonus": "+30 bono",
           "type": "currency",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         },
         {
           "id": "gi-980",
@@ -706,11 +779,12 @@
           "bonus": "+110 bono",
           "type": "currency",
           "priceBs": 138,
-          "creditsCost": 138,
-          "gamerPointsEarned": 345,
+          "usdPrice": 11.4,
           "providerCostBs": 110.4,
           "providerCostUsd": 9.12,
-          "usdPrice": 11.4
+          "flashDiscountPct": 0,
+          "creditsCost": 138,
+          "gamerPointsEarned": 345
         },
         {
           "id": "gi-1980",
@@ -718,11 +792,12 @@
           "bonus": "+260 bono",
           "type": "currency",
           "priceBs": 270,
-          "creditsCost": 270,
-          "gamerPointsEarned": 675,
+          "usdPrice": 22.3,
           "providerCostBs": 216,
           "providerCostUsd": 17.84,
-          "usdPrice": 22.3
+          "flashDiscountPct": 0,
+          "creditsCost": 270,
+          "gamerPointsEarned": 675
         },
         {
           "id": "gi-3280",
@@ -730,11 +805,12 @@
           "bonus": "+600 bono",
           "type": "currency",
           "priceBs": 445,
-          "creditsCost": 445,
-          "gamerPointsEarned": 1112,
+          "usdPrice": 36.75,
           "providerCostBs": 356,
           "providerCostUsd": 29.4,
-          "usdPrice": 36.75
+          "flashDiscountPct": 0,
+          "creditsCost": 445,
+          "gamerPointsEarned": 1112
         },
         {
           "id": "gi-welkin",
@@ -742,11 +818,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         }
       ],
       "section": "games"
@@ -768,11 +845,12 @@
           "bonus": null,
           "type": "currency",
           "priceBs": 9.5,
-          "creditsCost": 9.5,
-          "gamerPointsEarned": 23,
+          "usdPrice": 0.78,
           "providerCostBs": 7.6,
           "providerCostUsd": 0.63,
-          "usdPrice": 0.78
+          "flashDiscountPct": 0,
+          "creditsCost": 9.5,
+          "gamerPointsEarned": 23
         },
         {
           "id": "zzz-300",
@@ -780,11 +858,12 @@
           "bonus": "+30 bono",
           "type": "currency",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         },
         {
           "id": "zzz-980",
@@ -792,11 +871,12 @@
           "bonus": "+110 bono",
           "type": "currency",
           "priceBs": 138,
-          "creditsCost": 138,
-          "gamerPointsEarned": 345,
+          "usdPrice": 11.4,
           "providerCostBs": 110.4,
           "providerCostUsd": 9.12,
-          "usdPrice": 11.4
+          "flashDiscountPct": 0,
+          "creditsCost": 138,
+          "gamerPointsEarned": 345
         },
         {
           "id": "zzz-1980",
@@ -804,11 +884,12 @@
           "bonus": "+260 bono",
           "type": "currency",
           "priceBs": 270,
-          "creditsCost": 270,
-          "gamerPointsEarned": 675,
+          "usdPrice": 22.3,
           "providerCostBs": 216,
           "providerCostUsd": 17.84,
-          "usdPrice": 22.3
+          "flashDiscountPct": 0,
+          "creditsCost": 270,
+          "gamerPointsEarned": 675
         },
         {
           "id": "zzz-internot",
@@ -816,11 +897,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         }
       ],
       "section": "games"
@@ -842,11 +924,12 @@
           "bonus": null,
           "type": "currency",
           "priceBs": 9.5,
-          "creditsCost": 9.5,
-          "gamerPointsEarned": 23,
+          "usdPrice": 0.78,
           "providerCostBs": 7.6,
           "providerCostUsd": 0.63,
-          "usdPrice": 0.78
+          "flashDiscountPct": 0,
+          "creditsCost": 9.5,
+          "gamerPointsEarned": 23
         },
         {
           "id": "hsr-300",
@@ -854,11 +937,12 @@
           "bonus": "+30 bono",
           "type": "currency",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         },
         {
           "id": "hsr-980",
@@ -866,11 +950,12 @@
           "bonus": "+110 bono",
           "type": "currency",
           "priceBs": 138,
-          "creditsCost": 138,
-          "gamerPointsEarned": 345,
+          "usdPrice": 11.4,
           "providerCostBs": 110.4,
           "providerCostUsd": 9.12,
-          "usdPrice": 11.4
+          "flashDiscountPct": 0,
+          "creditsCost": 138,
+          "gamerPointsEarned": 345
         },
         {
           "id": "hsr-1980",
@@ -878,11 +963,12 @@
           "bonus": "+260 bono",
           "type": "currency",
           "priceBs": 270,
-          "creditsCost": 270,
-          "gamerPointsEarned": 675,
+          "usdPrice": 22.3,
           "providerCostBs": 216,
           "providerCostUsd": 17.84,
-          "usdPrice": 22.3
+          "flashDiscountPct": 0,
+          "creditsCost": 270,
+          "gamerPointsEarned": 675
         },
         {
           "id": "hsr-express",
@@ -890,11 +976,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 46,
-          "creditsCost": 46,
-          "gamerPointsEarned": 115,
+          "usdPrice": 3.8,
           "providerCostBs": 36.8,
           "providerCostUsd": 3.04,
-          "usdPrice": 3.8
+          "flashDiscountPct": 0,
+          "creditsCost": 46,
+          "gamerPointsEarned": 115
         }
       ],
       "section": "games"
@@ -916,11 +1003,12 @@
           "bonus": null,
           "type": "currency",
           "priceBs": 11,
-          "creditsCost": 11,
-          "gamerPointsEarned": 27,
+          "usdPrice": 0.91,
           "providerCostBs": 8.8,
           "providerCostUsd": 0.73,
-          "usdPrice": 0.91
+          "flashDiscountPct": 0,
+          "creditsCost": 11,
+          "gamerPointsEarned": 27
         },
         {
           "id": "rbx-400",
@@ -928,11 +1016,12 @@
           "bonus": "+40 bono",
           "type": "currency",
           "priceBs": 48,
-          "creditsCost": 48,
-          "gamerPointsEarned": 120,
+          "usdPrice": 3.96,
           "providerCostBs": 38.4,
           "providerCostUsd": 3.17,
-          "usdPrice": 3.96
+          "flashDiscountPct": 0,
+          "creditsCost": 48,
+          "gamerPointsEarned": 120
         },
         {
           "id": "rbx-800",
@@ -940,11 +1029,12 @@
           "bonus": "+80 bono",
           "type": "currency",
           "priceBs": 95,
-          "creditsCost": 95,
-          "gamerPointsEarned": 237,
+          "usdPrice": 7.84,
           "providerCostBs": 76,
           "providerCostUsd": 6.28,
-          "usdPrice": 7.84
+          "flashDiscountPct": 0,
+          "creditsCost": 95,
+          "gamerPointsEarned": 237
         },
         {
           "id": "rbx-1700",
@@ -952,11 +1042,12 @@
           "bonus": "+170 bono",
           "type": "currency",
           "priceBs": 192,
-          "creditsCost": 192,
-          "gamerPointsEarned": 480,
+          "usdPrice": 15.85,
           "providerCostBs": 153.6,
           "providerCostUsd": 12.68,
-          "usdPrice": 15.85
+          "flashDiscountPct": 0,
+          "creditsCost": 192,
+          "gamerPointsEarned": 480
         },
         {
           "id": "rbx-4500",
@@ -964,11 +1055,12 @@
           "bonus": "+450 bono",
           "type": "currency",
           "priceBs": 475,
-          "creditsCost": 475,
-          "gamerPointsEarned": 1187,
+          "usdPrice": 39.22,
           "providerCostBs": 380,
           "providerCostUsd": 31.38,
-          "usdPrice": 39.22
+          "flashDiscountPct": 0,
+          "creditsCost": 475,
+          "gamerPointsEarned": 1187
         },
         {
           "id": "rbx-premium",
@@ -976,11 +1068,12 @@
           "bonus": null,
           "type": "pass",
           "priceBs": 52,
-          "creditsCost": 52,
-          "gamerPointsEarned": 130,
+          "usdPrice": 4.29,
           "providerCostBs": 41.6,
           "providerCostUsd": 3.44,
-          "usdPrice": 4.29
+          "flashDiscountPct": 0,
+          "creditsCost": 52,
+          "gamerPointsEarned": 130
         }
       ],
       "section": "games"
@@ -1004,7 +1097,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 24,
-          "usdPrice": 3.45,
+          "usdPrice": 1.98,
           "creditsCost": 24,
           "gamerPointsEarned": 60,
           "providerCostBs": 19.2,
@@ -1031,7 +1124,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 45,
-          "usdPrice": 6.47,
+          "usdPrice": 3.72,
           "creditsCost": 45,
           "gamerPointsEarned": 112,
           "providerCostBs": 36,
@@ -1047,22 +1140,47 @@
       "category": "Streaming",
       "categoryColor": "red",
       "section": "streaming",
-      "currencyName": "Perfiles / Cuentas",
+      "currencyName": "Planes Anuales 4K",
       "status": "operativo",
       "image": "/images/games/netflix.jpg",
-      "description": "Películas, series y documentales ilimitados en Ultra HD 4K con pin privado.",
+      "description": "Planes de largo plazo (Anual 12 Meses) en calidad 4K Ultra HD con tu propio PIN de seguridad y garantía total.",
       "packages": [
         {
-          "id": "netflix-1-perfil",
-          "name": "1 Perfil Netflix Ultra HD",
-          "bonus": "1 Perfil PIN",
+          "id": "netflix-perfil-anual",
+          "name": "Perfil Individual (1 Perfil) · Plan Anual (12 Meses)",
+          "bonus": "Anual · 1 Perfil 4K",
           "type": "currency",
-          "priceBs": 45,
-          "usdPrice": 6.47,
-          "creditsCost": 45,
-          "gamerPointsEarned": 112,
-          "providerCostBs": 36,
-          "providerCostUsd": 2.97
+          "priceBs": 144,
+          "usdPrice": 11.89,
+          "creditsCost": 144,
+          "gamerPointsEarned": 360,
+          "providerCostBs": 115.2,
+          "providerCostUsd": 9.51,
+          "features": [
+            "Calidad 4K Ultra HD",
+            "Tu propio PIN de seguridad",
+            "Todo el catálogo sin anuncios",
+            "Descargas ilimitadas (12 Meses)"
+          ]
+        },
+        {
+          "id": "netflix-cuenta-completa-anual",
+          "name": "Cuenta Completa (5 Perfiles) · Plan Anual (12 Meses)",
+          "bonus": "Anual · 5 Perfiles 4K",
+          "type": "currency",
+          "priceBs": 600,
+          "usdPrice": 49.6,
+          "creditsCost": 600,
+          "gamerPointsEarned": 1500,
+          "providerCostBs": 480,
+          "providerCostUsd": 39.64,
+          "features": [
+            "5 perfiles con PIN de seguridad",
+            "Calidad 4K Ultra HD",
+            "Sin interrupciones",
+            "Garantía total de 12 meses",
+            "Un solo pago por todo el año"
+          ]
         }
       ]
     },
@@ -1085,7 +1203,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 35,
-          "usdPrice": 5.03,
+          "usdPrice": 2.89,
           "creditsCost": 35,
           "gamerPointsEarned": 87,
           "providerCostBs": 28,
@@ -1112,7 +1230,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 26,
-          "usdPrice": 3.74,
+          "usdPrice": 2.15,
           "creditsCost": 26,
           "gamerPointsEarned": 65,
           "providerCostBs": 20.8,
@@ -1139,7 +1257,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 50,
-          "usdPrice": 7.18,
+          "usdPrice": 4.13,
           "creditsCost": 50,
           "gamerPointsEarned": 125,
           "providerCostBs": 40,
@@ -1166,7 +1284,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 35,
-          "usdPrice": 5.03,
+          "usdPrice": 2.89,
           "creditsCost": 35,
           "gamerPointsEarned": 87,
           "providerCostBs": 28,
@@ -1193,7 +1311,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 45,
-          "usdPrice": 6.47,
+          "usdPrice": 3.72,
           "creditsCost": 45,
           "gamerPointsEarned": 112,
           "providerCostBs": 36,
@@ -1220,7 +1338,7 @@
           "bonus": "1 Perfil",
           "type": "currency",
           "priceBs": 20,
-          "usdPrice": 2.87,
+          "usdPrice": 1.65,
           "creditsCost": 20,
           "gamerPointsEarned": 50,
           "providerCostBs": 16,
@@ -1229,86 +1347,35 @@
       ]
     },
     {
-      "id": "stream-gemini-pro",
-      "slug": "gemini-pro",
-      "name": "Gemini Pro (Google AI)",
-      "badgeCode": "Gemini",
+      "id": "stream-youtube-premium",
+      "slug": "youtube-premium",
+      "name": "YouTube Premium",
+      "badgeCode": "YOUTUBE",
       "category": "Streaming",
-      "categoryColor": "amber",
+      "categoryColor": "red",
       "section": "streaming",
-      "currencyName": "Cuentas AI",
+      "currencyName": "Plan Anual",
       "status": "operativo",
-      "image": "/images/games/gemini-pro.jpg",
-      "description": "Gemini Advanced + 2TB Google One en Docs, Gmail, Drive y Fotos.",
+      "image": "/images/games/youtube-premium.svg",
+      "description": "Plan Anual (12 Meses): Sin anuncios molestos, YouTube Music incluido, descarga tus videos y reproducción en segundo plano.",
       "packages": [
         {
-          "id": "gemini-pro-1-perfil",
-          "name": "1 Perfil Gemini Pro (1 Mes)",
-          "bonus": "1 Mes AI",
+          "id": "youtube-premium-anual",
+          "name": "YouTube Premium · Plan Anual (12 Meses)",
+          "bonus": "Anual · YT Music",
           "type": "currency",
-          "priceBs": 80,
-          "usdPrice": 11.49,
-          "creditsCost": 80,
-          "gamerPointsEarned": 200,
-          "providerCostBs": 64,
-          "providerCostUsd": 5.28
-        }
-      ]
-    },
-    {
-      "id": "service-paginas-web",
-      "slug": "paginas-web",
-      "name": "Venta de Páginas Web",
-      "badgeCode": "WEB",
-      "category": "Servicios Web",
-      "categoryColor": "emerald",
-      "section": "services",
-      "currencyName": "Planes",
-      "status": "operativo",
-      "image": "/images/games/paginas-web.jpg",
-      "description": "Tu presencia digital profesional: Landing Pages, Sitios de Negocio y Sistemas completos.",
-      "packages": [
-        {
-          "id": "web-le",
-          "name": "Landing Esencial",
-          "bonus": "desde 9 USD",
-          "type": "currency",
-          "priceBs": 690,
-          "usdPrice": 99,
-          "badgeCode": "LE",
-          "description": "Una página clara y rápida para presentar tu negocio y llevar al cliente directamente a WhatsApp.",
-          "gamerPointsEarned": 1725,
-          "creditsCost": 690,
-          "providerCostBs": 552,
-          "providerCostUsd": 45.58
-        },
-        {
-          "id": "web-wn",
-          "name": "Web Negocio",
-          "bonus": "desde 99 USD",
-          "type": "currency",
-          "priceBs": 2090,
-          "usdPrice": 299,
-          "badgeCode": "WN",
-          "description": "Sitio multi-páginas con catálogo interactivo, galería de productos y posicionamiento SEO.",
-          "gamerPointsEarned": 5225,
-          "creditsCost": 2090,
-          "providerCostBs": 1672,
-          "providerCostUsd": 138.07
-        },
-        {
-          "id": "web-sc",
-          "name": "Sistema Completo",
-          "bonus": "desde 99 USD",
-          "type": "currency",
-          "priceBs": 5590,
-          "usdPrice": 799,
-          "badgeCode": "SC",
-          "description": "Plataforma web a medida con panel de control administrador, base de datos y pagos online.",
-          "gamerPointsEarned": 13975,
-          "creditsCost": 5590,
-          "providerCostBs": 4472,
-          "providerCostUsd": 369.28
+          "priceBs": 150,
+          "usdPrice": 12.39,
+          "creditsCost": 150,
+          "gamerPointsEarned": 375,
+          "providerCostBs": 37.1,
+          "providerCostUsd": 3.06,
+          "features": [
+            "Sin anuncios molestos",
+            "YouTube Music incluido",
+            "Descarga tus videos",
+            "Reproducción en segundo plano (12 Meses)"
+          ]
         }
       ]
     },
@@ -1331,7 +1398,7 @@
           "bonus": "Código Digital",
           "type": "currency",
           "priceBs": 110.15,
-          "usdPrice": 15.8,
+          "usdPrice": 9.1,
           "gamerPointsEarned": 275,
           "creditsCost": 110.15,
           "providerCostBs": 88.12,
@@ -1343,7 +1410,7 @@
           "bonus": "Código Digital",
           "type": "currency",
           "priceBs": 210.91,
-          "usdPrice": 30.3,
+          "usdPrice": 17.42,
           "gamerPointsEarned": 527,
           "creditsCost": 210.91,
           "providerCostBs": 168.73,
@@ -1661,7 +1728,7 @@
           "bonus": "Código Digital",
           "type": "currency",
           "priceBs": 150.5,
-          "usdPrice": 9.6,
+          "usdPrice": 12.43,
           "gamerPointsEarned": 376,
           "creditsCost": 150.5,
           "providerCostBs": 120.4,
@@ -1673,7 +1740,7 @@
           "bonus": "Código Digital",
           "type": "currency",
           "priceBs": 300,
-          "usdPrice": 19.35,
+          "usdPrice": 24.77,
           "gamerPointsEarned": 750,
           "creditsCost": 300,
           "providerCostBs": 240,
@@ -1685,7 +1752,7 @@
           "bonus": "Código Digital",
           "type": "currency",
           "priceBs": 598,
-          "usdPrice": 38.7,
+          "usdPrice": 49.38,
           "gamerPointsEarned": 1495,
           "creditsCost": 598,
           "providerCostBs": 478.4,
@@ -2186,119 +2253,425 @@
       ]
     },
     {
-      "id": "soft-autodesk",
-      "slug": "autodesk-suite",
-      "name": "Autodesk Suite 2026",
-      "badgeCode": "AD",
+      "id": "soft-win11-pro",
+      "slug": "windows-11-pro",
+      "name": "Windows 11 Pro (Licencia Permanente)",
+      "badgeCode": "W11",
       "category": "Software & Licencias",
-      "categoryColor": "cyan",
+      "categoryColor": "indigo",
       "section": "software",
-      "currencyName": "Licencias a tu Correo",
+      "currencyName": "Licencia Permanente",
       "status": "operativo",
-      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
-      "description": "Licencia oficial educativa / anual Autodesk para AutoCAD, Revit, Civil 3D, 3ds Max, Maya e Inventor con activación directa a tu correo.",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "imageCropPosition": "16% 18%",
+      "stockCount": 65,
+      "providerLabel": "GUILE_WILSON_SOFT",
+      "discountBadge": "-44%",
+      "deliveryBadge": "A pedido · Activación Directa",
+      "description": "WINDOWS 11 PRO (Licencia Permanente) ACTIVACIÓN DIRECTA. Clave original permanente para 1 PC.",
       "packages": [
         {
-          "id": "autodesk-6-meses",
-          "name": "Autodesk Original 6 Meses (A tu Correo)",
-          "bonus": "AutoCAD + Revit + Maya (6 Meses)",
+          "id": "pkg-win11-pro-perm",
+          "name": "Windows 11 Pro (Licencia Permanente) Activación Directa",
+          "bonus": "Licencia Permanente · 1 PC",
           "type": "currency",
-          "priceBs": 84.77,
-          "usdPrice": 7,
-          "providerCostBs": 21.19,
-          "providerCostUsd": 1.75,
-          "creditsCost": 84.77,
-          "gamerPointsEarned": 210
-        },
-        {
-          "id": "autodesk-1-ano",
-          "name": "Autodesk Suite 1 Año (EDU o Anual a tu Correo)",
-          "bonus": "Suite Completa 12 Meses",
-          "type": "currency",
-          "priceBs": 145.32,
-          "usdPrice": 12,
-          "providerCostBs": 48.44,
-          "providerCostUsd": 4,
-          "creditsCost": 145.32,
-          "gamerPointsEarned": 360
+          "usdPrice": 10,
+          "priceBs": 121.1,
+          "providerCostUsd": 5,
+          "providerCostBs": 60.55,
+          "creditsCost": 121.1,
+          "gamerPointsEarned": 302
         }
       ]
     },
     {
-      "id": "soft-s10",
+      "id": "soft-win10-pro-oem",
+      "slug": "windows-10-pro-oem",
+      "name": "Windows 10 Pro OEM (Licencia Permanente)",
+      "badgeCode": "W10",
+      "category": "Software & Licencias",
+      "categoryColor": "indigo",
+      "section": "software",
+      "currencyName": "Licencia Permanente OEM",
+      "status": "operativo",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "imageCropPosition": "50% 18%",
+      "stockCount": 69,
+      "providerLabel": "GUILE_WILSON_SOFT",
+      "discountBadge": "-41%",
+      "deliveryBadge": "A pedido · Clave OEM",
+      "description": "WINDOWS 10 PRO OEM (Licencia Permanente). Activación oficial directa en Windows 10 Pro.",
+      "packages": [
+        {
+          "id": "pkg-win10-pro-oem",
+          "name": "Windows 10 Pro OEM (Licencia Permanente)",
+          "bonus": "Licencia Permanente OEM",
+          "type": "currency",
+          "usdPrice": 10,
+          "priceBs": 121.1,
+          "providerCostUsd": 5,
+          "providerCostBs": 60.55,
+          "creditsCost": 121.1,
+          "gamerPointsEarned": 302
+        }
+      ]
+    },
+    {
+      "id": "soft-win10-11-retail",
+      "slug": "windows-10-11-pro-home",
+      "name": "Win10/11 Pro/Home OEM/Retail",
+      "badgeCode": "WIN",
+      "category": "Software & Licencias",
+      "categoryColor": "cyan",
+      "section": "software",
+      "currencyName": "Licencia OEM / Retail",
+      "status": "operativo",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "imageCropPosition": "84% 18%",
+      "stockCount": 26,
+      "providerLabel": "MATTZEN",
+      "discountBadge": "-15%",
+      "deliveryBadge": "Activación Inmediata",
+      "description": "Licencia digital compatible con Windows 10 y Windows 11 en ediciones Pro y Home (OEM / Retail).",
+      "packages": [
+        {
+          "id": "pkg-win10-11-retail",
+          "name": "Win10/11 Pro/Home OEM/Retail (Licencia Digital)",
+          "bonus": "OEM / Retail Oficial",
+          "type": "currency",
+          "usdPrice": 10,
+          "priceBs": 121.1,
+          "providerCostUsd": 5,
+          "providerCostBs": 60.55,
+          "creditsCost": 121.1,
+          "gamerPointsEarned": 302
+        }
+      ]
+    },
+    {
+      "id": "soft-autodesk-6m",
+      "slug": "autodesk-6-meses",
+      "name": "Autodesk Original 6 Meses (A tu Correo)",
+      "badgeCode": "AD6",
+      "category": "Software & Licencias",
+      "categoryColor": "emerald",
+      "section": "software",
+      "currencyName": "Suscripción 6 Meses",
+      "status": "operativo",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "imageCropPosition": "15% 15%",
+      "stockCount": 49,
+      "providerLabel": "GUILE_WILSON_SOFT",
+      "discountBadge": "-79%",
+      "deliveryBadge": "A tu correo personal",
+      "description": "🔥 AUTODESK ORIGINAL 6 MESES A TU CORREO 🔥 Incluye AutoCAD, Revit, Civil 3D, 3ds Max, Maya e Inventor.",
+      "packages": [
+        {
+          "id": "pkg-autodesk-6m",
+          "name": "Autodesk Original 6 Meses a tu Correo",
+          "bonus": "Activación en tu propio correo",
+          "type": "currency",
+          "usdPrice": 7,
+          "priceBs": 84.77,
+          "providerCostUsd": 1.75,
+          "providerCostBs": 21.19,
+          "creditsCost": 84.77,
+          "gamerPointsEarned": 211
+        }
+      ]
+    },
+    {
+      "id": "soft-s10-presupuestos",
       "slug": "s10-presupuestos",
       "name": "S10 Presupuestos (Software)",
       "badgeCode": "S10",
       "category": "Software & Licencias",
       "categoryColor": "emerald",
       "section": "software",
-      "currencyName": "Instalador + Licencia",
+      "currencyName": "Software + Guía",
       "status": "operativo",
       "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
-      "description": "Software profesional de presupuestos y costos para ingeniería y construcción. Descarga directa desde Google Drive con guía paso a paso.",
+      "imageCropPosition": "43% 15%",
+      "stockCount": 30,
+      "providerLabel": "MATTZEN",
+      "discountBadge": "Nuevo",
+      "deliveryBadge": "En stock · Google Drive",
+      "description": "S10 PRESUPUESTOS (SOFTWARE). Descarga directa desde Google Drive, acceso inmediato y guía de instalación incluida.",
       "packages": [
         {
-          "id": "s10-presupuestos-full",
+          "id": "pkg-s10-presupuestos",
           "name": "S10 Presupuestos (Descarga Google Drive + Guía)",
-          "bonus": "Instalador Completo + Licencia Permanente",
+          "bonus": "Compatible con Windows",
           "type": "currency",
-          "priceBs": 121.1,
           "usdPrice": 10,
-          "providerCostBs": 42.63,
+          "priceBs": 121.1,
           "providerCostUsd": 3.52,
+          "providerCostBs": 42.63,
           "creditsCost": 121.1,
-          "gamerPointsEarned": 300
+          "gamerPointsEarned": 302
         }
       ]
     },
     {
-      "id": "soft-windows",
-      "slug": "windows-licencias",
-      "name": "Windows 10 / 11 Pro (Licencias)",
-      "badgeCode": "WIN",
+      "id": "soft-autodesk-1y",
+      "slug": "autodesk-1-ano",
+      "name": "Autodesk 1 Año (EDU o Anual)",
+      "badgeCode": "AD1Y",
+      "category": "Software & Licencias",
+      "categoryColor": "cyan",
+      "section": "software",
+      "currencyName": "Suscripción 1 Año",
+      "status": "operativo",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "imageCropPosition": "72% 15%",
+      "stockCount": 86,
+      "providerLabel": "MATTZEN / GUILE",
+      "discountBadge": "-56%",
+      "deliveryBadge": "EDU o Anual · A tu correo",
+      "description": "Suite Autodesk 1 Año (EDU o Anual) activado directamente a tu correo personal: AutoCAD, Revit, Inventor, Civil 3D, 3ds Max y Maya.",
+      "packages": [
+        {
+          "id": "pkg-autodesk-1y-edu",
+          "name": "Autodesk 1 Año (EDU o Anual a tu Correo)",
+          "bonus": "12 Meses · Suite Completa",
+          "type": "currency",
+          "usdPrice": 12,
+          "priceBs": 145.32,
+          "providerCostUsd": 4,
+          "providerCostBs": 48.44,
+          "creditsCost": 145.32,
+          "gamerPointsEarned": 363
+        }
+      ]
+    },
+    {
+      "id": "soft-office-2021",
+      "slug": "office-2021-pro-plus",
+      "name": "Office 2021 Pro Plus (Licencia Permanente)",
+      "badgeCode": "OFFICE",
+      "category": "Software & Licencias",
+      "categoryColor": "amber",
+      "section": "software",
+      "currencyName": "Licencia Permanente",
+      "status": "operativo",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "imageCropPosition": "84% 18%",
+      "stockCount": 25,
+      "providerLabel": "MATTZEN",
+      "discountBadge": "-50%",
+      "deliveryBadge": "1 PC · Activación Directa",
+      "description": "Licencia digital original permanente de Microsoft Office 2021 Pro Plus para 1 PC (Word, Excel, PowerPoint, Outlook, Access). Activación directa oficial de por vida.",
+      "packages": [
+        {
+          "id": "pkg-office-2021-perm",
+          "name": "Office 2021 Pro Plus (Permanente 1 PC)",
+          "bonus": "Word, Excel, PowerPoint, Outlook",
+          "type": "currency",
+          "usdPrice": 8,
+          "priceBs": 96.88,
+          "providerCostUsd": 3,
+          "providerCostBs": 36.33,
+          "creditsCost": 96.88,
+          "gamerPointsEarned": 242,
+          "stockCount": 25
+        }
+      ]
+    },
+    {
+      "id": "soft-canva-pro-1y",
+      "slug": "canva-pro-1-ano",
+      "name": "Canva Pro (1 Año a tu Correo Personal)",
+      "badgeCode": "CANVA",
+      "category": "Software & Licencias",
+      "categoryColor": "cyan",
+      "section": "software",
+      "currencyName": "Suscripción 1 Año",
+      "status": "operativo",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "imageCropPosition": "43% 15%",
+      "stockCount": 30,
+      "providerLabel": "GUILE_WILSON_SOFT",
+      "discountBadge": "-70%",
+      "deliveryBadge": "A tu correo personal",
+      "description": "Activación de 1 Año de Canva Pro directamente a tu correo personal. Acceso completo a plantillas premium, quitafondos IA, kit de marcas y banco de imágenes ilimitado.",
+      "packages": [
+        {
+          "id": "pkg-canva-pro-1y",
+          "name": "Canva Pro 1 Año (A tu Correo Personal)",
+          "bonus": "Kit de marcas + Quitafondos IA",
+          "type": "currency",
+          "usdPrice": 6,
+          "priceBs": 72.66,
+          "providerCostUsd": 2,
+          "providerCostBs": 24.22,
+          "creditsCost": 72.66,
+          "gamerPointsEarned": 181,
+          "stockCount": 30
+        }
+      ]
+    },
+    {
+      "id": "soft-capcut-pro-1y",
+      "slug": "capcut-pro-1-ano",
+      "name": "CapCut Pro (1 Año PC & Móvil)",
+      "badgeCode": "CAPCUT",
       "category": "Software & Licencias",
       "categoryColor": "indigo",
       "section": "software",
-      "currencyName": "Clave Digital Permanente",
+      "currencyName": "Suscripción 1 Año",
       "status": "operativo",
-      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
-      "description": "Licencias digitales originales de activación directa permanente para Windows 11 Pro y Windows 10 Pro OEM/Retail.",
+      "image": "/assets/aistudio/_6026FEE0-123F-4B5A-BE6B-FB2706ED003C__60ba1741.png",
+      "imageCropPosition": "72% 15%",
+      "stockCount": 18,
+      "providerLabel": "MATTZEN",
+      "discountBadge": "-45%",
+      "deliveryBadge": "PC & Móvil · Sin Marca de Agua",
+      "description": "Suscripción anual de CapCut Pro para PC y móvil. Acceso a efectos pro, eliminación de fondo con IA, subtítulos automáticos multilingües y exportación 4K a 60fps.",
       "packages": [
         {
-          "id": "win11-pro-permanente",
-          "name": "Windows 11 Pro (Activación Directa Permanente)",
-          "bonus": "Activación Online Oficial",
+          "id": "pkg-capcut-pro-1y",
+          "name": "CapCut Pro 1 Año (PC y Móvil)",
+          "bonus": "Efectos Pro + 4K 60fps",
           "type": "currency",
-          "priceBs": 60.55,
-          "usdPrice": 5,
-          "providerCostBs": 18.17,
-          "providerCostUsd": 1.5,
-          "creditsCost": 60.55,
-          "gamerPointsEarned": 150
-        },
+          "usdPrice": 7,
+          "priceBs": 84.77,
+          "providerCostUsd": 2.5,
+          "providerCostBs": 30.28,
+          "creditsCost": 84.77,
+          "gamerPointsEarned": 211,
+          "stockCount": 18
+        }
+      ]
+    },
+    {
+      "id": "soft-eset-security-1y",
+      "slug": "eset-internet-security-1-ano",
+      "name": "ESET Internet Security (1 Año / 1 PC)",
+      "badgeCode": "ESET",
+      "category": "Software & Licencias",
+      "categoryColor": "emerald",
+      "section": "software",
+      "currencyName": "Licencia Digital 1 Año",
+      "status": "operativo",
+      "image": "/assets/aistudio/_EB664206-426A-4033-A067-152D51588126__96b74b6e.png",
+      "imageCropPosition": "16% 18%",
+      "stockCount": 20,
+      "providerLabel": "MATTZEN",
+      "discountBadge": "-30%",
+      "deliveryBadge": "Antivirus + Escudo Web",
+      "description": "Licencia digital original de ESET Internet Security / NOD32 por 1 año para 1 PC. Protección antivirus en tiempo real, antiphishing, escudo contra ransomware y banca electrónica segura.",
+      "packages": [
         {
-          "id": "win10-pro-oem",
-          "name": "Windows 10 Pro OEM (Licencia Permanente)",
-          "bonus": "Clave Digital Permanente",
+          "id": "pkg-eset-security-1y",
+          "name": "ESET Internet Security 1 Año (1 PC)",
+          "bonus": "Antivirus + Escudo Web Oficial",
           "type": "currency",
-          "priceBs": 60.55,
-          "usdPrice": 5,
-          "providerCostBs": 18.17,
-          "providerCostUsd": 1.5,
-          "creditsCost": 60.55,
-          "gamerPointsEarned": 150
-        },
+          "usdPrice": 9,
+          "priceBs": 108.99,
+          "providerCostUsd": 3.5,
+          "providerCostBs": 42.39,
+          "creditsCost": 108.99,
+          "gamerPointsEarned": 272,
+          "stockCount": 20
+        }
+      ]
+    },
+    {
+      "id": "service-landing-esencial",
+      "slug": "landing-esencial",
+      "name": "Landing Esencial (Página Web)",
+      "badgeCode": "LE",
+      "category": "Servicios Web",
+      "categoryColor": "emerald",
+      "section": "services",
+      "currencyName": "Plan Web",
+      "status": "operativo",
+      "image": "/images/games/paginas-web.jpg",
+      "description": "Una página clara, ultrarrápida y optimizada para presentar tu negocio, mostrar tus productos o servicios y llevar al cliente directamente a tu WhatsApp oficial.",
+      "packages": [
         {
-          "id": "win10-11-retail",
-          "name": "Win10/11 Pro/Home OEM/Retail",
-          "bonus": "Licencia Retail / OEM",
+          "id": "web-le-pkg",
+          "name": "Plan Landing Esencial · Pago Único",
+          "bonus": "Entrega 48-72h",
           "type": "currency",
-          "priceBs": 60.55,
-          "usdPrice": 5,
-          "providerCostBs": 18.17,
-          "providerCostUsd": 1.5,
-          "creditsCost": 60.55,
-          "gamerPointsEarned": 150
+          "priceBs": 1198.89,
+          "usdPrice": 99,
+          "providerCostBs": 419.61,
+          "providerCostUsd": 34.65,
+          "creditsCost": 1198.89,
+          "gamerPointsEarned": 2997,
+          "features": [
+            "Diseño 100% adaptable a móviles y PC",
+            "Botón flotante a WhatsApp y catálogo",
+            "No incluye dominio web ni hosting",
+            "Entrega rápida en 48 a 72 horas"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service-web-negocio",
+      "slug": "web-negocio",
+      "name": "Web Negocio Completa",
+      "badgeCode": "WN",
+      "category": "Servicios Web",
+      "categoryColor": "cyan",
+      "section": "services",
+      "currencyName": "Plan Web",
+      "status": "operativo",
+      "image": "/images/games/paginas-web.jpg",
+      "description": "Sitio web completo de hasta 5 secciones (Inicio, Catálogo interactivo de productos, Nosotros, Galería y Contacto) con posicionamiento SEO en Google.",
+      "packages": [
+        {
+          "id": "web-wn-pkg",
+          "name": "Plan Web Negocio Completa · Pago Único",
+          "bonus": "Hasta 5 secciones",
+          "type": "currency",
+          "priceBs": 3620.89,
+          "usdPrice": 299,
+          "providerCostBs": 1267.31,
+          "providerCostUsd": 104.65,
+          "creditsCost": 3620.89,
+          "gamerPointsEarned": 9052,
+          "features": [
+            "Hasta 5 páginas completas personalizadas",
+            "Catálogo interactivo con buscador y filtros",
+            "No incluye correos corporativos",
+            "Indexación en Google Maps y Search Console"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "service-sistema-completo",
+      "slug": "sistema-completo",
+      "name": "Sistema Completo a Medida (E-Commerce)",
+      "badgeCode": "SC",
+      "category": "Servicios Web",
+      "categoryColor": "purple",
+      "section": "services",
+      "currencyName": "Sistema Web",
+      "status": "operativo",
+      "image": "/images/games/paginas-web.jpg",
+      "description": "Plataforma web avanzada con usuarios registrados, panel de control de inventario y pedidos, base de datos en tiempo real, cobros QR/Binance y alertas.",
+      "packages": [
+        {
+          "id": "web-sc-pkg",
+          "name": "Plan Sistema Completo a Medida · Pago Único",
+          "bonus": "Panel Admin + BD",
+          "type": "currency",
+          "priceBs": 9675.89,
+          "usdPrice": 799,
+          "providerCostBs": 3386.56,
+          "providerCostUsd": 279.65,
+          "creditsCost": 9675.89,
+          "gamerPointsEarned": 24189,
+          "features": [
+            "Panel administrativo con métricas reales",
+            "Base de datos en la nube con respaldo automático",
+            "Pasarela de pago QR / Yape, Binance y billetera",
+            "Bots de notificación automática"
+          ]
         }
       ]
     }
@@ -2310,7 +2683,7 @@
       "userId": "usr-1793226984310",
       "userNick": "marctec",
       "userEmail": "marcosebastian595@gmail.com",
-      "whatsapp": "marcosebastian595@gmail.com",
+      "whatsapp": "59174652185",
       "gameSlug": "creditos",
       "gameName": "Billetera GAMERECHARGES (Créditos Bs)",
       "packageId": "cred-10",
@@ -2335,28 +2708,6 @@
       "fraudReview": false,
       "receiptReference": "28102026/295/398/031/2606",
       "receiptImage": "/uploads/receipts/comprobante-gr-7910-1793227044651-12e92ecd.jpg",
-      "aiVerification": {
-        "isValid": true,
-        "dateMatchesToday": true,
-        "recipientMatches": true,
-        "amountMatches": true,
-        "normalizedDateIso": "2026-10-28",
-        "expectedDateIso": "2026-10-28",
-        "expectedDateDisplay": "28/10/26",
-        "expectedRecipient": "Hector Zelada Vera",
-        "detectedDateRaw": "28/10/2026",
-        "detectedTime": "12:39",
-        "detectedRecipient": "HECTOR ZELADA VERA",
-        "detectedSender": "HECTOR ZELADA VERA",
-        "detectedAmountBs": 10,
-        "detectedReference": "28102026/295/398/031/2606",
-        "detectedBankOrApp": "Banco Sol",
-        "observations": "Comprobante de pago de Banco Sol (Altoke) por 10.00 Bs, realizado el 28/10/2026. El remitente y el destinatario son la misma persona.",
-        "rejectionReasons": [],
-        "summaryMessage": "✅ Comprobante verificado por IA: Fecha de hoy (28/10/2026) · Destinatario: HECTOR ZELADA VERA · Monto: 10.00 Bs. Listo para enviar al Administrador.",
-        "aiModel": "Gemini Argon (gemini-3.1-flash-lite)"
-      },
-      "adminQrUrl": "/assets/aistudio/qr_1792969528225_455af176.png",
       "status": "entregado",
       "createdAt": "2026-10-28T22:37:24.653Z",
       "deliveredAt": "2026-10-28T22:39:55.662Z",
@@ -2367,54 +2718,5 @@
   "coupons": [],
   "feedback": [],
   "news": [],
-  "reviews": [
-    {
-      "id": "rev-1",
-      "nick": "Carlos_LP",
-      "city": "La Paz",
-      "gameName": "Free Fire",
-      "packageName": "1060 Diamantes (+106 bono)",
-      "orderCode": "#GR-9182",
-      "rating": 5,
-      "comment": "¡Súper rápido! Pagué por QR Yape y en menos de 3 minutos ya tenía los diamantes en mi cuenta. Recomendado 100%.",
-      "createdAt": "2026-10-29T14:20:00.000Z",
-      "verified": true
-    },
-    {
-      "id": "rev-2",
-      "nick": "Valeria_Cochala",
-      "city": "Cochabamba",
-      "gameName": "Roblox",
-      "packageName": "1000 Robux",
-      "orderCode": "#GR-6721",
-      "rating": 5,
-      "comment": "La mejor tienda gamer de Bolivia. Compré con mis créditos acumulados de la ruleta y me salió baratísimo.",
-      "createdAt": "2026-10-30T18:45:00.000Z",
-      "verified": true
-    },
-    {
-      "id": "rev-3",
-      "nick": "Alex_SCZ",
-      "city": "Santa Cruz",
-      "gameName": "Steam",
-      "packageName": "19.35 USD (Gift Card)",
-      "orderCode": "#GR-4410",
-      "rating": 5,
-      "comment": "El código de Steam funcionó a la primera en mi cuenta de Bolivia. La atención por WhatsApp es de 10.",
-      "createdAt": "2026-10-31T20:10:00.000Z",
-      "verified": true
-    },
-    {
-      "id": "rev-4",
-      "nick": "Mauricio_TJA",
-      "city": "Tarija",
-      "gameName": "Crunchyroll",
-      "packageName": "1 Perfil (1 Mes)",
-      "orderCode": "#GR-3819",
-      "rating": 5,
-      "comment": "Streaming funcionando sin caídas. Me mandaron el comprobante digital y la cuenta al instante por WhatsApp.",
-      "createdAt": "2026-11-01T02:15:00.000Z",
-      "verified": true
-    }
-  ]
+  "reviews": []
 }

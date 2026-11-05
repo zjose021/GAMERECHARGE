@@ -557,9 +557,34 @@
                     <% } %>
                     · Monto: <strong class="text-emerald-400"><%= formatBs(o.amountBs) %> Bs</strong> (+<%= o.gpEarnedTotal || 0 %> GP)
                   </p>
+                  <%
+                    const prodObj = (typeof products !== 'undefined' && Array.isArray(products))
+                      ? products.find((p) => p.slug === o.gameSlug)
+                      : null;
+                    const isGameRechargeOrder =
+                      (prodObj && (prodObj.section === 'games' || prodObj.section === 'account_recharge')) ||
+                      o.modality === 'wallet_topup';
+                  %>
+                  <% if (!isGameRechargeOrder && o.deliveredCredentials) { %>
+                    <div class="mt-2 rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-amber-300">
+                          🔐 Datos de la Cuenta / Licencia Entregada
+                        </span>
+                        <button
+                          type="button"
+                          data-copy-text="<%= o.deliveredCredentials %>"
+                          class="px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[10px] cursor-pointer"
+                        >
+                          📋 Copiar Datos
+                        </button>
+                      </div>
+                      <pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] border border-white/10 rounded-lg p-2.5"><%= o.deliveredCredentials %></pre>
+                    </div>
+                  <% } %>
                   <% if (o.receiptImage) { %>
                     <p class="text-[11px] text-emerald-400/90 flex items-center gap-1">
-                      <span>📸 Comprobante verificado por IA</span>
+                      <span>📸 Comprobante adjunto verificado por Caja</span>
                       <a href="<%= o.receiptImage %>" target="_blank" rel="noopener noreferrer" class="underline text-emerald-300 hover:text-white">
                         (Abrir imagen original)
                       </a>
@@ -567,7 +592,24 @@
                   <% } %>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0 self-end md:self-center">
+              <div class="flex flex-wrap items-center gap-2 shrink-0 self-end md:self-center">
+                <%
+                  const waAdminNumber = (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185';
+                  const purchaseDateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Reciente';
+                  const warrantyMsg = `¡Hola GAMERECHARGES! Solicito soporte/garantía para mi pedido con ticket ${o.code} de ${o.gameName} (${o.packageName}). Importe: ${formatBs(o.amountBs)} Bs. Fecha: ${purchaseDateStr}. Cuenta/ID: ${o.playerId || user.email}. Estado: ${o.status}. Tengo el siguiente inconveniente: `;
+                  const warrantyWaUrl = `https://wa.me/${waAdminNumber}?text=${encodeURIComponent(warrantyMsg)}`;
+                %>
+                <!-- IDEA 2: Garantía de Reemplazo y Soporte Técnico en 1 Clic desde el Perfil -->
+                <a
+                  href="<%= warrantyWaUrl %>"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-display font-bold text-emerald-300 inline-flex items-center gap-1.5 transition-all shadow-sm"
+                  title="Solicitar soporte técnico oficial o garantía en WhatsApp con tus datos reales de compra"
+                >
+                  <span>🛡️ Soporte / Garantía</span>
+                </a>
+
                 <a
                   href="/orden/recibo/<%= encodeURIComponent(o.code.replace(/^#/, '')) %>"
                   class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-display font-bold text-neon"

@@ -20,6 +20,12 @@ const {
 } = require('../models/economy');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const { saveDatabaseToCloud } = require('../models/cloudPersistence');
+const {
+  getResellMeBalance,
+  getResellMeProducts,
+  createResellMeOrder,
+  DEFAULT_API_KEY,
+} = require('../models/resellme');
 
 /**
  * Middleware de protección de ruta Admin
@@ -60,14 +66,75 @@ async function renderDashboard(req, res) {
       req.session.user.gamerPoints = Number(adminRecord.gamerPoints || 0);
     }
 
-    // Calcular métricas financieras reales desde database.json
-    const deliveredOrders = db.orders.filter((o) => o.status === 'entregado');
-    const totalRevenueBs = deliveredOrders.reduce((acc, o) => acc + Number(o.amountBs || 0), 0);
-    const totalProviderCostBs = deliveredOrders.reduce(
-      (acc, o) => acc + Number(o.providerCostBs || Number(o.amountBs || 0) * 0.82),
-      0
-    );
-    const netProfitBs = totalRevenueBs - totalProviderCostBs;
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+
+    // Mapa de costo de proveedor por paquete para órdenes históricas
+    const pkgCostLookup = new Map();
+    for (const p of db.products || []) {
+      for (const pk of p.packages || []) {
+        if (pk.providerCostBs) {
+          pkgCostLookup.set(`${p.slug}:${pk.id}`, Number(pk.providerCostBs));
+          pkgCostLookup.set(`${p.slug}:${pk.name}`, Number(pk.providerCostBs));
+        }
+      }
+    }
+
+    const resolveOrderCostBs = (o) => {
+      if (o.providerCostBs && Number(o.providerCostBs) > 0) return Number(o.providerCostBs);
+      const fromPkg =
+        pkgCostLookup.get(`${o.gameSlug}:${o.packageId}`) ||
+        pkgCostLookup.get(`${o.gameSlug}:${o.packageName}`);
+      if (fromPkg) return fromPkg;
+      return Number((Number(o.amountBs || 0) * 0.80).toFixed(2));
+    };
+
+    const calcPeriodSummary = (list) => {
+      const revenueBs = list.reduce((acc, o) => acc + Number(o.amountBs || 0), 0);
+      const costBs = list.reduce((acc, o) => acc + resolveOrderCostBs(o), 0);
+      const profitBs = revenueBs - costBs;
+      const marginPct = revenueBs > 0 ? Number(((profitBs / revenueBs) * 100).toFixed(1)) : 0;
+      return {
+        ordersCount: list.length,
+        revenueBs: Number(revenueBs.toFixed(2)),
+        revenueUsd: Number((revenueBs / usdRate).toFixed(2)),
+        costBs: Number(costBs.toFixed(2)),
+        costUsd: Number((costBs / usdRate).toFixed(2)),
+        profitBs: Number(profitBs.toFixed(2)),
+        profitUsd: Number((profitBs / usdRate).toFixed(2)),
+        marginPct,
+      };
+    };
+
+    // Calcular métricas financieras reales desde database.json (Hoy, 7 Días, 30 Días, Total)
+    const deliveredOrders = db.orders.filter((o) => o.status === 'entregado' && !o.isTestNotification);
+    const nowMs = Date.now();
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayMs = startOfToday.getTime();
+    const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+    const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+    const getOrderTimestamp = (o) => {
+      const ts = new Date(o.deliveredAt || o.createdAt || Date.now()).getTime();
+      return Number.isFinite(ts) ? ts : nowMs;
+    };
+
+    const todayOrders = deliveredOrders.filter((o) => getOrderTimestamp(o) >= todayMs);
+    const weekOrders = deliveredOrders.filter((o) => getOrderTimestamp(o) >= sevenDaysAgoMs);
+    const monthOrders = deliveredOrders.filter((o) => getOrderTimestamp(o) >= thirtyDaysAgoMs);
+
+    const allTimeSummary = calcPeriodSummary(deliveredOrders);
+    const financialPeriods = {
+      today: calcPeriodSummary(todayOrders),
+      week: calcPeriodSummary(weekOrders),
+      month: calcPeriodSummary(monthOrders),
+      allTime: allTimeSummary,
+      usdRate,
+    };
+
+    const totalRevenueBs = allTimeSummary.revenueBs;
+    const totalProviderCostBs = allTimeSummary.costBs;
+    const netProfitBs = allTimeSummary.profitBs;
 
     // Filtro de búsqueda por Nick, WhatsApp o #GR-XXXX
     const searchQuery = req.query.q ? String(req.query.q).trim().toLowerCase() : '';
@@ -93,10 +160,150 @@ async function renderDashboard(req, res) {
       (o) => (Number(o.amountBs || 0) > 1000 || o.fraudReview) && o.status !== 'entregado'
     );
 
+    // Idea 10: Top Ventas de la Semana en Bolivia (Cálculo Real basado en órdenes en db.orders)
+    const salesCountBySlug = new Map();
+    const salesRevenueBySlug = new Map();
+
+    for (const o of deliveredOrders) {
+      const ts = getOrderTimestamp(o);
+      if (ts >= sevenDaysAgoMs || deliveredOrders.length <= 15) {
+        const slug = o.gameSlug;
+        if (slug && slug !== 'creditos' && slug !== 'membresia-vip') {
+          salesCountBySlug.set(slug, (salesCountBySlug.get(slug) || 0) + 1);
+          salesRevenueBySlug.set(slug, (salesRevenueBySlug.get(slug) || 0) + Number(o.amountBs || 0));
+        }
+      }
+    }
+
+    const topWeeklySellers = Array.from(salesCountBySlug.entries())
+      .map(([slug, count]) => {
+        const p = (db.products || []).find((prod) => prod.slug === slug);
+        return {
+          slug,
+          name: p ? p.name : slug,
+          category: p ? p.category : 'General',
+          count,
+          totalBs: Number((salesRevenueBySlug.get(slug) || 0).toFixed(2)),
+          image: p ? p.image : null,
+        };
+      })
+      .sort((a, b) => b.count - a.count || b.totalBs - a.totalBs);
+
+    // Idea 6: Alertas de Vencimiento Automáticas para Clientes de Streaming y Software
+    const expiringSubscriptions = [];
+    const host = req.headers && req.headers.host ? req.headers.host : 'gamerecharges.bo';
+    for (const o of deliveredOrders) {
+      const prod = (db.products || []).find((p) => p.slug === o.gameSlug);
+      const isStreamingOrSoftware =
+        (prod && (prod.section === 'streaming' || prod.section === 'software')) ||
+        (o.gameSlug && (
+          o.gameSlug.includes('netflix') ||
+          o.gameSlug.includes('disney') ||
+          o.gameSlug.includes('spotify') ||
+          o.gameSlug.includes('crunchyroll') ||
+          o.gameSlug.includes('max') ||
+          o.gameSlug.includes('magis') ||
+          o.gameSlug.includes('flujo') ||
+          o.gameSlug.includes('prime') ||
+          o.gameSlug.includes('autodesk') ||
+          o.gameSlug.includes('s10') ||
+          o.gameSlug.includes('office') ||
+          o.gameSlug.includes('canva') ||
+          o.gameSlug.includes('capcut') ||
+          o.gameSlug.includes('eset') ||
+          o.gameSlug.includes('win')
+        ));
+
+      if (isStreamingOrSoftware) {
+        const pkgName = String(o.packageName || '').toLowerCase();
+        let durationDays = 30; // default mensual
+        if (pkgName.includes('6 meses') || pkgName.includes('6m') || pkgName.includes('180 d')) {
+          durationDays = 180;
+        } else if (pkgName.includes('1 año') || pkgName.includes('anual') || pkgName.includes('12 meses') || pkgName.includes('365 d')) {
+          durationDays = 365;
+        } else if (pkgName.includes('permanente') || pkgName.includes('vitalicia')) {
+          durationDays = 9999;
+        }
+
+        if (durationDays < 9999) {
+          const orderDateMs = getOrderTimestamp(o);
+          const expiresAtMs = orderDateMs + durationDays * 24 * 60 * 60 * 1000;
+          const daysLeft = Math.ceil((expiresAtMs - nowMs) / (24 * 60 * 60 * 1000));
+          const expiresAtDisplay = new Date(expiresAtMs).toLocaleDateString('es-BO', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          });
+
+          const renewWaText = `¡Hola ${o.userNick || 'Cliente'}! Te recordamos desde GAMERECHARGES que tu suscripción de ${o.gameName} (${o.packageName}) vence el ${expiresAtDisplay} (${daysLeft > 0 ? `le quedan ${daysLeft} días` : 'ya venció'}). Para renovar tu cuenta sin corte de servicio y mantener tus datos, puedes realizar el pago QR aquí: https://${host}/juego/${o.gameSlug}. ¡Gracias por preferirnos!`;
+
+          expiringSubscriptions.push({
+            orderCode: o.code,
+            userNick: o.userNick || 'Cliente',
+            userEmail: o.userEmail,
+            whatsapp: o.whatsapp || '59174652185',
+            gameName: o.gameName,
+            gameSlug: o.gameSlug,
+            packageName: o.packageName,
+            deliveredAt: o.deliveredAt || o.createdAt,
+            expiresAtDisplay,
+            daysLeft,
+            durationDays,
+            isUrgent: daysLeft <= 5 && daysLeft >= 0,
+            isExpired: daysLeft < 0,
+            whatsappRenewalUrl: `https://wa.me/${String(o.whatsapp || '59174652185').replace(/\D/g, '')}?text=${encodeURIComponent(renewWaText)}`,
+          });
+        }
+      }
+    }
+    expiringSubscriptions.sort((a, b) => a.daysLeft - b.daysLeft);
+
+    // Consulta en vivo al Proveedor #1: ResellMe (resellme.xyz)
+    let resellmeData = {
+      connected: false,
+      balanceEur: 0,
+      email: 'zjosejhoel@gmail.com',
+      currency: 'EUR',
+      tier: { percent: 0, sales_this_month: 0, next_tier_at: 100, next_tier_percent: 12 },
+      tiers: [],
+      productsCount: 0,
+      products: [],
+      error: null,
+    };
+
+    try {
+      const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+      const [balResult, prodResult] = await Promise.all([
+        getResellMeBalance(apiKey),
+        getResellMeProducts(apiKey),
+      ]);
+      if (balResult && balResult.connected) {
+        resellmeData = {
+          connected: true,
+          balanceEur: balResult.balanceEur || 0,
+          email: balResult.email || 'zjosejhoel@gmail.com',
+          currency: balResult.currency || 'EUR',
+          tier: balResult.tier || {},
+          tiers: balResult.tiers || [],
+          productsCount: (prodResult && prodResult.products) ? prodResult.products.length : 0,
+          products: (prodResult && prodResult.products) ? prodResult.products : [],
+          error: null,
+        };
+      } else {
+        resellmeData.error = balResult.error || 'No se pudo conectar con ResellMe';
+      }
+    } catch (e) {
+      resellmeData.error = e.message;
+    }
+
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
       user: req.session.user,
       settings: db.settings,
+      financialPeriods,
+      topWeeklySellers,
+      expiringSubscriptions,
+      resellmeData,
       metrics: {
         totalRevenueBs,
         totalProviderCostBs,
@@ -105,6 +312,7 @@ async function renderDashboard(req, res) {
         pendingOrders: db.orders.filter((o) => o.status !== 'entregado').length,
         totalUsers: db.users.length,
         highValueCount: highValueOrders.length,
+        usdRate,
       },
       searchQuery: req.query.q || '',
       adminNotice: req.query.notice || null,
@@ -323,12 +531,29 @@ async function approveOrder(req, res) {
       return res.redirect('/admin');
     }
 
+    const rawDeliveredCredentials =
+      req.body && req.body.deliveredCredentials ? String(req.body.deliveredCredentials).trim() : '';
+    const rawDeliveryProofImage =
+      req.body && req.body.deliveryProofImage ? String(req.body.deliveryProofImage).trim() : '';
+
     let approvedOrder = null;
     let generatedCode = null;
 
     await updateDB((data) => {
       const order = data.orders.find((o) => o.id === orderId || o.code === orderId);
       if (!order) return data;
+
+      const prod = (data.products || []).find((p) => p.slug === order.gameSlug);
+      const isGameRecharge =
+        (prod && (prod.section === 'games' || prod.section === 'account_recharge')) ||
+        order.modality === 'wallet_topup';
+
+      if (rawDeliveredCredentials && !isGameRecharge) {
+        order.deliveredCredentials = rawDeliveredCredentials;
+      }
+      if (rawDeliveryProofImage) {
+        order.deliveryProofImage = rawDeliveryProofImage;
+      }
 
       const buyer = data.users.find(
         (u) => u.id === order.userId || u.email === order.userEmail
@@ -604,11 +829,17 @@ async function updateAdminConfig(req, res) {
       if (req.body.binanceUsdtNetwork !== undefined) {
         data.settings.binanceUsdtNetwork = String(req.body.binanceUsdtNetwork).trim();
       }
+      if (req.body.usdExchangeRate !== undefined) {
+        const parsedRate = Number(req.body.usdExchangeRate);
+        if (Number.isFinite(parsedRate) && parsedRate > 1) {
+          data.settings.usdExchangeRate = Number(parsedRate.toFixed(2));
+        }
+      }
       return data;
     });
 
     return res.redirect(
-      '/admin?notice=Configuraci%C3%B3n+de+Discord+Webhook+%28Pedidos+y+Proofs%29+y+WhatsApp+guardada'
+      '/admin?notice=Configuraci%C3%B3n+de+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada'
     );
   } catch (error) {
     console.error('[ADMIN updateAdminConfig ERROR]:', error);
@@ -756,6 +987,9 @@ async function addPackage(req, res) {
     const bonusRaw = req.body && req.body.bonus ? String(req.body.bonus).trim() : '';
     const type = req.body && req.body.type === 'pass' ? 'pass' : 'currency';
     const priceBs = Number(req.body && req.body.priceBs ? req.body.priceBs : 0);
+    const providerCostInput = req.body && req.body.providerCostBs !== undefined && req.body.providerCostBs !== ''
+      ? Number(req.body.providerCostBs)
+      : null;
     const flashDiscountPct = Math.min(
       90,
       Math.max(0, Number(req.body && req.body.flashDiscountPct ? req.body.flashDiscountPct : 0))
@@ -768,10 +1002,15 @@ async function addPackage(req, res) {
     }
 
     const cleanPriceBs = Number(priceBs.toFixed(2));
+    const cleanCostBs =
+      providerCostInput !== null && Number.isFinite(providerCostInput) && providerCostInput >= 0
+        ? Number(providerCostInput.toFixed(2))
+        : Number((cleanPriceBs * 0.80).toFixed(2));
     const gamerPointsEarned = calculateGamerPoints(cleanPriceBs);
     let targetGameName = '';
 
     await updateDB((data) => {
+      const rate = Number((data.settings && data.settings.usdExchangeRate) || 12.11);
       const product = data.products.find((p) => p.slug === slug);
       if (product) {
         targetGameName = product.name;
@@ -784,6 +1023,9 @@ async function addPackage(req, res) {
           bonus: bonusRaw ? bonusRaw : null,
           type,
           priceBs: cleanPriceBs,
+          usdPrice: Number((cleanPriceBs / rate).toFixed(2)),
+          providerCostBs: cleanCostBs,
+          providerCostUsd: Number((cleanCostBs / rate).toFixed(2)),
           flashDiscountPct,
           creditsCost: cleanPriceBs,
           gamerPointsEarned,
@@ -796,9 +1038,10 @@ async function addPackage(req, res) {
       return res.redirect('/admin?error=Juego+no+encontrado+en+el+cat%C3%A1logo#gestor-catalogo');
     }
 
+    const netGain = Number((cleanPriceBs - cleanCostBs).toFixed(2));
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `Nuevo paquete "${name}" (${formatBs(cleanPriceBs)} Bs | +${gamerPointsEarned} GP) añadido a ${targetGameName}`
+        `Nuevo paquete "${name}" (${formatBs(cleanPriceBs)} Bs | Ganancia neta: +${formatBs(netGain)} Bs | +${gamerPointsEarned} GP) añadido a ${targetGameName}`
       )}#catalogo-${slug}`
     );
   } catch (error) {
@@ -808,7 +1051,7 @@ async function addPackage(req, res) {
 }
 
 /**
- * Edita un paquete existente (nombre/cantidad, bono, tipo, precio en Bs, descuento Flash y recalcula Créditos + GP) (POST /admin/catalogo/editar-paquete)
+ * Edita un paquete existente (nombre/cantidad, bono, tipo, precio en Bs, costo proveedor, descuento Flash y recalcula Créditos + GP) (POST /admin/catalogo/editar-paquete)
  */
 async function updatePackage(req, res) {
   try {
@@ -818,6 +1061,10 @@ async function updatePackage(req, res) {
     const bonusRaw = req.body && req.body.bonus !== undefined ? String(req.body.bonus).trim() : '';
     const type = req.body && req.body.type === 'pass' ? 'pass' : 'currency';
     const priceBs = Number(req.body && req.body.priceBs ? req.body.priceBs : 0);
+    const providerCostInput =
+      req.body && req.body.providerCostBs !== undefined && req.body.providerCostBs !== ''
+        ? Number(req.body.providerCostBs)
+        : null;
     const flashDiscountPct = Math.min(
       90,
       Math.max(0, Number(req.body && req.body.flashDiscountPct ? req.body.flashDiscountPct : 0))
@@ -833,8 +1080,10 @@ async function updatePackage(req, res) {
     const gamerPointsEarned = calculateGamerPoints(cleanPriceBs);
     let updated = false;
     let gameName = '';
+    let finalCostBs = 0;
 
     await updateDB((data) => {
+      const rate = Number((data.settings && data.settings.usdExchangeRate) || 12.11);
       const product = data.products.find((p) => p.slug === slug);
       if (product && Array.isArray(product.packages)) {
         const pkg = product.packages.find((item) => item.id === packageId);
@@ -843,6 +1092,18 @@ async function updatePackage(req, res) {
           pkg.bonus = bonusRaw ? bonusRaw : null;
           pkg.type = type;
           pkg.priceBs = cleanPriceBs;
+          pkg.usdPrice = Number((cleanPriceBs / rate).toFixed(2));
+          if (req.body && req.body.stockCount !== undefined && req.body.stockCount !== '') {
+            pkg.stockCount = Math.max(0, parseInt(req.body.stockCount, 10) || 0);
+          }
+          finalCostBs =
+            providerCostInput !== null && Number.isFinite(providerCostInput) && providerCostInput >= 0
+              ? Number(providerCostInput.toFixed(2))
+              : pkg.providerCostBs
+              ? Number(pkg.providerCostBs)
+              : Number((cleanPriceBs * 0.80).toFixed(2));
+          pkg.providerCostBs = finalCostBs;
+          pkg.providerCostUsd = Number((finalCostBs / rate).toFixed(2));
           pkg.flashDiscountPct = flashDiscountPct;
           pkg.creditsCost = cleanPriceBs;
           pkg.gamerPointsEarned = gamerPointsEarned;
@@ -857,11 +1118,10 @@ async function updatePackage(req, res) {
       return res.redirect('/admin?error=No+se+encontr%C3%B3+el+paquete+para+actualizar#gestor-catalogo');
     }
 
+    const netGain = Number((cleanPriceBs - finalCostBs).toFixed(2));
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `Paquete "${name}" de ${gameName} actualizado a ${formatBs(cleanPriceBs)} Bs${
-          flashDiscountPct > 0 ? ` (Oferta Flash -${flashDiscountPct}%)` : ''
-        } (+${gamerPointsEarned} GP)`
+        `Paquete "${name}" de ${gameName} actualizado a ${formatBs(cleanPriceBs)} Bs (Costo prov.: ${formatBs(finalCostBs)} Bs | Ganancia neta: +${formatBs(netGain)} Bs)`
       )}#catalogo-${slug}`
     );
   } catch (error) {
@@ -1291,9 +1551,314 @@ async function forceCloudSyncNow(req, res) {
   }
 }
 
+/**
+ * IDEA 3: Generador de Catálogo y Flyer Descargable para Estados de WhatsApp en 9:16 (GET /admin/flyer-estados)
+ */
+async function renderFlyerEstados(req, res) {
+  try {
+    const db = await readDB();
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+    const products = db.products || [];
+    return res.render('admin/flyer', {
+      title: 'Generador de Flyer para Estados de WhatsApp (9:16) · GAMERECHARGES',
+      user: req.session.user,
+      settings: db.settings,
+      products,
+      usdRate,
+      formatBs,
+    });
+  } catch (error) {
+    console.error('[ADMIN renderFlyerEstados ERROR]:', error);
+    return res.redirect('/admin');
+  }
+}
+
+/**
+ * IDEA 7: Actualiza el stock de un producto o software (POST /admin/catalogo/actualizar-stock)
+ */
+async function updateProductStock(req, res) {
+  try {
+    const slug = req.body && req.body.slug ? String(req.body.slug).trim() : '';
+    const stockCount = Math.max(0, parseInt(req.body && req.body.stockCount, 10) || 0);
+
+    if (!slug) {
+      return res.redirect('/admin#gestor-catalogo');
+    }
+
+    let prodName = '';
+    await updateDB((data) => {
+      const p = data.products.find((item) => item.slug === slug);
+      if (p) {
+        p.stockCount = stockCount;
+        prodName = p.name;
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `Stock de "${prodName}" actualizado a ${stockCount} unidades disponibles.`
+      )}#catalogo-${slug}`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateProductStock ERROR]:', error);
+    return res.redirect('/admin');
+  }
+}
+
+/**
+ * Consulta en tiempo real el saldo de ResellMe (GET /admin/resellme/balance)
+ */
+async function getResellMeLiveBalance(req, res) {
+  try {
+    const db = await readDB();
+    const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+    const balance = await getResellMeBalance(apiKey);
+    return res.json({ ok: true, balance });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+}
+
+/**
+ * Consulta el catálogo de productos de ResellMe (GET /admin/resellme/products)
+ */
+async function getResellMeLiveProducts(req, res) {
+  try {
+    const db = await readDB();
+    const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+    const productsData = await getResellMeProducts(apiKey);
+    return res.json({ ok: true, data: productsData });
+  } catch (error) {
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+}
+
+/**
+ * Guarda o rota la API Key de ResellMe (POST /admin/resellme/save-key)
+ */
+async function saveResellMeKey(req, res) {
+  try {
+    const newKey = String(req.body.resellmeApiKey || '').trim();
+    if (!newKey) {
+      return res.redirect('/admin?error=La+API+Key+no+puede+estar+vacia#proveedor-resellme');
+    }
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.resellmeApiKey = newKey;
+      return data;
+    });
+    return res.redirect('/admin?notice=API+Key+de+ResellMe+guardada+correctamente#proveedor-resellme');
+  } catch (error) {
+    console.error('[ADMIN saveResellMeKey ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+guardar+la+clave+API#proveedor-resellme');
+  }
+}
+
+/**
+ * Importa o añade un producto de ResellMe al catálogo de GAMERECHARGES (POST /admin/resellme/import-product)
+ */
+async function importResellMeProduct(req, res) {
+  try {
+    const {
+      name,
+      variantName,
+      section,
+      category,
+      costEur,
+      priceBs,
+      priceUsd,
+      stock,
+      deliveryType,
+      resellmeProductId,
+      resellmeVariantId,
+    } = req.body;
+
+    if (!name) {
+      return res.redirect('/admin?error=Nombre+de+producto+requerido#proveedor-resellme');
+    }
+
+    const db = await readDB();
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+    const parsedCostEur = Number(costEur || 0);
+    const parsedCostBs = Number((parsedCostEur * 1.08 * usdRate).toFixed(2));
+    const parsedPriceBs = Number(priceBs || (parsedCostBs * 1.4).toFixed(2));
+    const parsedPriceUsd = Number(priceUsd || (parsedPriceBs / usdRate).toFixed(2));
+    const parsedStock = stock !== undefined && stock !== '' && !isNaN(Number(stock)) ? Number(stock) : 50;
+
+    const baseSlug = String(name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)+/g, '');
+
+    const finalSlug = `rm-${baseSlug}`;
+
+    let image = '/images/games/streaming-crunchyroll.jpg';
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes('disney')) image = '/images/games/streaming-disney.jpg';
+    else if (lowerName.includes('netflix')) image = '/images/games/streaming-netflix.jpg';
+    else if (lowerName.includes('prime')) image = '/images/games/streaming-prime.jpg';
+    else if (lowerName.includes('spotify')) image = '/images/games/streaming-spotify.jpg';
+    else if (lowerName.includes('youtube')) image = '/images/games/streaming-youtube.jpg';
+    else if (lowerName.includes('canva') || lowerName.includes('capcut')) image = '/images/games/streaming-magis.jpg';
+    else if (lowerName.includes('chatgpt') || lowerName.includes('claude') || lowerName.includes('ai')) image = '/images/games/streaming-flujo.jpg';
+    else if (lowerName.includes('steam')) image = '/images/games/giftcard-steam.jpg';
+
+    await updateDB((data) => {
+      let existing = data.products.find((p) => p.slug === finalSlug);
+      const pkgId = `pkg-${Date.now()}`;
+      const packageName = variantName ? `${name} - ${variantName}` : name;
+      const gpEarned = Math.max(10, Math.floor((parsedPriceBs / 4) * 10));
+
+      const newPackage = {
+        id: pkgId,
+        name: packageName,
+        priceBs: parsedPriceBs,
+        usdPrice: parsedPriceUsd,
+        effectivePriceBs: parsedPriceBs,
+        providerCostBs: parsedCostBs,
+        gamerPointsEarned: gpEarned,
+        stockCount: parsedStock,
+        type: 'subscription',
+        resellmeProductId: resellmeProductId || null,
+        resellmeVariantId: resellmeVariantId || null,
+        resellmeDeliveryType: deliveryType || 'keys',
+      };
+
+      if (existing) {
+        if (!existing.packages) existing.packages = [];
+        existing.packages.push(newPackage);
+        existing.stockCount = (existing.stockCount || 0) + parsedStock;
+      } else {
+        data.products.push({
+          id: `prod-${Date.now()}`,
+          name,
+          slug: finalSlug,
+          category: category || 'Streaming & Software',
+          categoryColor: 'amber',
+          section: section || 'streaming',
+          currencyName: 'Licencia / Perfil',
+          status: 'operativo',
+          image,
+          description: `${name} provisto con entrega automática de credenciales oficiales a través de nuestro Proveedor #1 ResellMe.`,
+          providerLabel: 'RESELLME OFICIAL',
+          providerCostBs: parsedCostBs,
+          stockCount: parsedStock,
+          packages: [newPackage],
+        });
+      }
+
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `¡Producto "${name}" importado exitosamente desde ResellMe con precio ${parsedPriceBs} Bs ($${parsedPriceUsd} USD)!`
+      )}#proveedor-resellme`
+    );
+  } catch (error) {
+    console.error('[ADMIN importResellMeProduct ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+importar+producto+de+ResellMe#proveedor-resellme');
+  }
+}
+
+/**
+ * Despacha una orden con ResellMe API (POST /admin/resellme/dispatch-order)
+ */
+async function dispatchOrderWithResellMe(req, res) {
+  try {
+    const { orderCode, resellmeProductId, resellmeVariantId } = req.body;
+    const db = await readDB();
+    const order = (db.orders || []).find((o) => o.code === orderCode);
+    if (!order) {
+      return res.redirect('/admin?error=Pedido+no+encontrado#gestor-pedidos');
+    }
+
+    const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+    const items = [
+      {
+        product_id: resellmeProductId,
+        variant_id: resellmeVariantId || undefined,
+        quantity: 1,
+      },
+    ];
+
+    const apiRes = await createResellMeOrder(items, apiKey);
+    if (!apiRes.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          `Error en ResellMe: ${apiRes.error || 'Saldo insuficiente (402) o sin stock (409) en ResellMe'}`
+        )}#gestor-pedidos`
+      );
+    }
+
+    let deliveredKeys = [];
+    if (apiRes.data && apiRes.data.items) {
+      for (const it of apiRes.data.items) {
+        if (Array.isArray(it.keys)) deliveredKeys.push(...it.keys);
+      }
+    }
+
+    await updateDB((data) => {
+      const o = data.orders.find((item) => item.code === orderCode);
+      if (o) {
+        o.status = 'entregado';
+        o.resellmeOrderId = apiRes.data.order_id || null;
+        o.resellmeKeys = deliveredKeys;
+        o.deliveredAt = new Date().toISOString();
+        if (deliveredKeys.length > 0) {
+          o.receiptReference = `Entregado por ResellMe: ${deliveredKeys.join(' | ')}`;
+        }
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `¡Pedido ${orderCode} despachado exitosamente con ResellMe! Credenciales: ${deliveredKeys.join(', ') || 'Orden procesada'}`
+      )}#gestor-pedidos`
+    );
+  } catch (error) {
+    console.error('[ADMIN dispatchOrderWithResellMe ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+despachar+orden+con+ResellMe#gestor-pedidos');
+  }
+}
+
+/**
+ * Endpoint en vivo para alerta sonora de nuevos pedidos manuales en /admin (Idea 10)
+ * GET /admin/api/pending-orders-check
+ */
+async function checkPendingOrders(req, res) {
+  try {
+    const db = await readDB();
+    const pending = (db.orders || []).filter((o) => o.status !== 'entregado' && !o.isTestNotification);
+    const latest = pending[0] || null;
+    return res.json({
+      ok: true,
+      pendingCount: pending.length,
+      latestOrder: latest
+        ? {
+            id: latest.id,
+            code: latest.code,
+            userNick: latest.userNick || 'Cliente',
+            gameName: latest.gameName || 'Producto',
+            packageName: latest.packageName || 'Paquete',
+            amountBs: Number(latest.amountBs || 0),
+            paymentMethod: latest.paymentMethod || 'qr',
+            createdAt: latest.createdAt,
+          }
+        : null,
+    });
+  } catch (error) {
+    return res.status(500).json({ ok: false, pendingCount: 0 });
+  }
+}
+
 module.exports = {
   requireAdmin,
   renderDashboard,
+  renderFlyerEstados,
+  updateProductStock,
   exportFinancialCsv,
   toggleAdminStatus,
   toggleMaintenance,
@@ -1320,5 +1885,11 @@ module.exports = {
   deleteCoupon,
   forceCloudSyncNow,
   toggleDoubleGpEvent,
+  getResellMeLiveBalance,
+  getResellMeLiveProducts,
+  saveResellMeKey,
+  importResellMeProduct,
+  dispatchOrderWithResellMe,
+  checkPendingOrders,
 };
 

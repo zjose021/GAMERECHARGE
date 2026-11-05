@@ -28,6 +28,21 @@
         >
           <span>📲 Avisar Pedido por WhatsApp</span>
         </a>
+        <%
+          const waNum = (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185';
+          const rDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('es-BO') : 'Reciente';
+          const wMsg = `¡Hola GAMERECHARGES! Solicito soporte/garantía para mi pedido con ticket ${order.code} de ${order.gameName} (${order.packageName}). Monto: ${formatBs(order.amountBs)} Bs. Fecha: ${rDate}. Cuenta/ID: ${order.playerId || order.userEmail}. Estado: ${order.status}. Inconveniente: `;
+          const wUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(wMsg)}`;
+        %>
+        <a
+          href="<%= wUrl %>"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-display font-bold text-emerald-300 inline-flex items-center gap-1.5 transition-all"
+          title="Contactar soporte técnico oficial en WhatsApp para este ticket"
+        >
+          <span>🛡️ Soporte / Garantía WhatsApp</span>
+        </a>
         <button
           type="button"
           onclick="window.print()"
@@ -178,12 +193,66 @@
           </div>
         </div>
 
-        <!-- Feature 1 & 10: Comprobante Real Verificado por IA (si existe imagen subida) -->
+        <%
+          const receiptProd = (typeof products !== 'undefined' && Array.isArray(products))
+            ? products.find((p) => p.slug === order.gameSlug)
+            : null;
+          const isReceiptGameRecharge =
+            (receiptProd && (receiptProd.section === 'games' || receiptProd.section === 'account_recharge')) ||
+            order.modality === 'wallet_topup';
+        %>
+        <% if (!isReceiptGameRecharge && order.deliveredCredentials) { %>
+          <!-- DATOS DE LA CUENTA / LICENCIA ENTREGADA (EXCLUSIVO PARA STREAMING, SOFTWARE, GIFT CARDS Y PÁGINAS WEB) -->
+          <div class="rounded-xl bg-amber-500/10 border border-amber-400/50 p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-display font-extrabold uppercase tracking-wider text-amber-300 block">
+                  🔐 Información de la Cuenta / Licencia Entregada
+                </span>
+                <p class="text-[11px] text-gray-300 mt-0.5">
+                  Credenciales o clave oficial despachada por el Administrador para tu pedido <strong><%= order.gameName %></strong>:
+                </p>
+              </div>
+              <button
+                type="button"
+                data-copy-text="<%= order.deliveredCredentials %>"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer shrink-0"
+              >
+                📋 Copiar Credenciales
+              </button>
+            </div>
+            <pre class="font-mono text-xs sm:text-sm text-white whitespace-pre-wrap break-all bg-[#090c10] border border-amber-400/30 rounded-xl p-3.5"><%= order.deliveredCredentials %></pre>
+          </div>
+        <% } %>
+
+        <% if (order.deliveryProofImage) { %>
+          <!-- CAPTURA REAL DE ENTREGA ADJUNTADA POR EL ADMIN (Idea 7) -->
+          <div class="rounded-xl bg-[#0d0f12] border border-cyan-500/40 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                🖼️ Captura Oficial de Despacho / Entrega
+              </span>
+              <a
+                href="<%= order.deliveryProofImage %>"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs text-cyan-300 hover:text-white underline font-semibold"
+              >
+                Ver pantalla completa ↗
+              </a>
+            </div>
+            <a href="<%= order.deliveryProofImage %>" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden border border-white/15 bg-black/50 max-h-64">
+              <img src="<%= order.deliveryProofImage %>" alt="Prueba de entrega <%= order.code %>" class="w-full h-56 object-contain" />
+            </a>
+          </div>
+        <% } %>
+
+        <!-- Comprobante de Pago Adjunto (si existe imagen subida) -->
         <% if (order.receiptImage) { %>
           <div class="rounded-xl bg-[#0d0f12] border border-emerald-500/35 p-5 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                📸 Comprobante Verificado por IA
+                📸 Comprobante de Pago Verificado por Caja / Admin
               </span>
               <a
                 href="<%= order.receiptImage %>"
@@ -211,8 +280,8 @@
 
               <div class="flex-1 w-full space-y-1.5 text-xs text-gray-300">
                 <p class="text-emerald-300 font-semibold flex items-center gap-1">
-                  <span>✅ Estado IA:</span>
-                  <span><%= (order.aiVerification && order.aiVerification.isValid) ? 'Aprobado y Verificado' : 'Revisión Manual' %></span>
+                  <span>✅ Estado de Caja:</span>
+                  <span><%= order.status === 'entregado' ? 'Pago Aprobado y Pedido Despachado' : 'En Revisión Manual por Caja' %></span>
                 </p>
                 <% if (order.aiVerification && order.aiVerification.detectedRecipient) { %>
                   <p><span class="text-gray-400">Titular Leído:</span> <strong class="text-white"><%= order.aiVerification.detectedRecipient %></strong></p>
@@ -231,6 +300,15 @@
           </div>
         <% } %>
 
+        <!-- Garantía Oficial de 48 Horas o Devolución -->
+        <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 text-xs text-gray-200 flex items-start gap-2.5">
+          <span class="text-base shrink-0">🛡️</span>
+          <p class="leading-relaxed">
+            <strong class="text-emerald-300">Garantía Oficial GAMERECHARGES:</strong>
+            Si no contamos con stock inmediato para tu producto, el tiempo máximo de entrega es de <strong class="text-white">48 horas</strong>; en caso contrario se realiza la <strong class="text-emerald-300">devolución del 100% de tu dinero</strong>.
+          </p>
+        </div>
+
         <!-- Firma Criptográfica Proof -->
         <div class="rounded-xl bg-[#0a0d12] border border-cyan-500/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -243,7 +321,7 @@
           </div>
           <% if (order.status === 'entregado') { %>
             <span class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
-              🔔 Enviado a Discord Proof Webhook
+              🔔 Publicado en #proofs y Discord Oficial
             </span>
           <% } %>
         </div>

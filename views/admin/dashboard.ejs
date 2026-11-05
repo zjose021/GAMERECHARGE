@@ -36,6 +36,25 @@
         </button>
       </form>
 
+      <!-- Proveedor #1 ResellMe API -->
+      <a
+        href="#proveedor-resellme"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-display font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5 shadow-md shadow-cyan-500/10"
+      >
+        <span>🚀 Proveedor #1 ResellMe</span>
+        <% if (typeof resellmeData !== 'undefined' && resellmeData && resellmeData.connected) { %>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <% } %>
+      </a>
+
+      <!-- IDEA 3: Flyer para Estados de WhatsApp -->
+      <a
+        href="/admin/flyer-estados"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon font-display font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+      >
+        <span>📸 Flyer Estados (9:16)</span>
+      </a>
+
       <!-- Exportar a Excel / CSV -->
       <a
         href="/admin/export-csv"
@@ -66,30 +85,54 @@
     </div>
   <% } %>
 
-  <!-- DASHBOARD FINANCIERO (MÉTRICAS REALES DESDE DATABASE.JSON) -->
+  <!-- DASHBOARD FINANCIERO + IDEA 10: REPORTE DE GANANCIA NETA (DÍA, SEMANA, MES EN BS Y USD) -->
+  <%
+    const fp = (typeof financialPeriods !== 'undefined' && financialPeriods) ? financialPeriods : {
+      today: { ordersCount: 0, revenueBs: 0, revenueUsd: 0, costBs: 0, costUsd: 0, profitBs: 0, profitUsd: 0, marginPct: 0 },
+      week: { ordersCount: 0, revenueBs: 0, revenueUsd: 0, costBs: 0, costUsd: 0, profitBs: 0, profitUsd: 0, marginPct: 0 },
+      month: { ordersCount: 0, revenueBs: 0, revenueUsd: 0, costBs: 0, costUsd: 0, profitBs: 0, profitUsd: 0, marginPct: 0 },
+      allTime: {
+        ordersCount: metrics.totalOrders || 0,
+        revenueBs: metrics.totalRevenueBs || 0,
+        revenueUsd: Number(((metrics.totalRevenueBs || 0) / 12.11).toFixed(2)),
+        costBs: metrics.totalProviderCostBs || 0,
+        costUsd: Number(((metrics.totalProviderCostBs || 0) / 12.11).toFixed(2)),
+        profitBs: metrics.netProfitBs || 0,
+        profitUsd: Number(((metrics.netProfitBs || 0) / 12.11).toFixed(2)),
+        marginPct: 20
+      },
+      usdRate: (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.11
+    };
+  %>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-5">
-      <span class="text-xs uppercase tracking-wider text-gray-400">Ingresos Totales (Bs)</span>
+      <span class="text-xs uppercase tracking-wider text-gray-400">Ingresos Totales (Bs / USD)</span>
       <p class="font-display font-black text-2xl text-emerald-400 mt-1 tabular-nums">
         <%= formatBs(metrics.totalRevenueBs) %> Bs
       </p>
-      <p class="text-[11px] text-gray-500 mt-1">Pedidos entregados acumulados</p>
+      <p class="text-[11px] text-gray-400 font-mono mt-1">
+        Equiv.: $<%= fp.allTime.revenueUsd.toFixed(2) %> USD (1 USD = <%= fp.usdRate %> Bs)
+      </p>
     </div>
 
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-5">
-      <span class="text-xs uppercase tracking-wider text-gray-400">Costos de Proveedor (Bs)</span>
+      <span class="text-xs uppercase tracking-wider text-gray-400">Costos de Proveedor</span>
       <p class="font-display font-black text-2xl text-gray-200 mt-1 tabular-nums">
         <%= formatBs(metrics.totalProviderCostBs) %> Bs
       </p>
-      <p class="text-[11px] text-gray-500 mt-1">Costo base de recargas entregadas</p>
+      <p class="text-[11px] text-gray-400 font-mono mt-1">
+        Equiv.: $<%= fp.allTime.costUsd.toFixed(2) %> USD en recargas entregadas
+      </p>
     </div>
 
-    <div class="rounded-2xl bg-[#11151c] border border-white/10 p-5">
-      <span class="text-xs uppercase tracking-wider text-gray-400">Ganancia Neta Limpia</span>
+    <div class="rounded-2xl bg-[#11151c] border border-cyan-400/30 p-5">
+      <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Ganancia Neta Limpia</span>
       <p class="font-display font-black text-2xl text-neon mt-1 tabular-nums">
-        <%= formatBs(metrics.netProfitBs) %> Bs
+        +<%= formatBs(metrics.netProfitBs) %> Bs
       </p>
-      <p class="text-[11px] text-gray-500 mt-1">Ingresos menos costo proveedor</p>
+      <p class="text-[11px] text-emerald-400 font-mono mt-1">
+        +$<%= fp.allTime.profitUsd.toFixed(2) %> USD limpio · Margen <%= fp.allTime.marginPct %>%
+      </p>
     </div>
 
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-5">
@@ -102,6 +145,162 @@
       </p>
     </div>
   </div>
+
+  <!-- IDEA 10: REPORTE FINANCIERO POR PERIODO (HOY, SEMANA, MES) + CALCULADORA DE GANANCIA NETA -->
+  <div id="calculadora-financiera" class="rounded-2xl bg-[#11151c] border border-emerald-500/30 p-6 space-y-6">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">📊 Idea 10 · Control de Rentabilidad & Tipo de Cambio</span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Reporte de Ganancia Neta Real (Día, Semana y Mes) + Calculadora de Margen
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Calculado automáticamente restando el <strong class="text-white">Costo de Proveedor</strong> de cada paquete al precio de venta cobrado. Tipo de cambio activo: <strong class="text-amber-300">1 USD = <%= fp.usdRate %> Bs</strong>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="/admin/export-csv"
+          class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-display font-bold transition-colors"
+        >
+          📥 Descargar Excel / CSV Financiero
+        </a>
+      </div>
+    </div>
+
+    <!-- Tarjetas de Ganancia Neta: Hoy, Últimos 7 Días, Últimos 30 Días -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- HOY -->
+      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">📅 Ganancia de Hoy</span>
+          <span class="text-[11px] font-mono text-gray-400"><%= fp.today.ordersCount %> ventas hoy</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <p class="font-display font-black text-2xl text-neon tabular-nums">+<%= formatBs(fp.today.profitBs) %> Bs</p>
+          <span class="text-xs font-mono font-bold text-emerald-400">+$<%= fp.today.profitUsd.toFixed(2) %> USD</span>
+        </div>
+        <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-gray-400 font-mono">
+          <span>Ventas: <%= formatBs(fp.today.revenueBs) %> Bs</span>
+          <span>Costo: <%= formatBs(fp.today.costBs) %> Bs</span>
+        </div>
+      </div>
+
+      <!-- SEMANA (7 DÍAS) -->
+      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📆 Últimos 7 Días</span>
+          <span class="text-[11px] font-mono text-gray-400"><%= fp.week.ordersCount %> entregados</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <p class="font-display font-black text-2xl text-amber-300 tabular-nums">+<%= formatBs(fp.week.profitBs) %> Bs</p>
+          <span class="text-xs font-mono font-bold text-amber-400">+$<%= fp.week.profitUsd.toFixed(2) %> USD</span>
+        </div>
+        <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-gray-400 font-mono">
+          <span>Ventas: <%= formatBs(fp.week.revenueBs) %> Bs</span>
+          <span>Costo: <%= formatBs(fp.week.costBs) %> Bs</span>
+        </div>
+      </div>
+
+      <!-- MES (30 DÍAS) -->
+      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">🗓️ Últimos 30 Días (Mes)</span>
+          <span class="text-[11px] font-mono text-gray-400"><%= fp.month.ordersCount %> entregados</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <p class="font-display font-black text-2xl text-emerald-400 tabular-nums">+<%= formatBs(fp.month.profitBs) %> Bs</p>
+          <span class="text-xs font-mono font-bold text-emerald-300">+$<%= fp.month.profitUsd.toFixed(2) %> USD</span>
+        </div>
+        <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-gray-400 font-mono">
+          <span>Ventas: <%= formatBs(fp.month.revenueBs) %> Bs</span>
+          <span>Costo: <%= formatBs(fp.month.costBs) %> Bs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulador Interactivo de Ganancia Neta y Conversor USD <-> Bs (1 USD = 12.11 Bs) -->
+    <div class="rounded-xl bg-[#0d121a] border border-cyan-500/25 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-display font-bold text-sm text-white">
+          🧮 Calculadora Rápida de Ganancia Neta y Conversor USD ⇄ Bs (1 USD = <%= fp.usdRate %> Bs)
+        </h3>
+        <span class="text-[11px] text-gray-400">Prueba cuánto ganas en Bs y USD antes de fijar un precio</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label class="block text-[10px] uppercase text-gray-400 mb-1">Moneda de Entrada</label>
+          <select id="calc-currency-mode" onchange="window.runAdminProfitCalc()" class="w-full px-3 py-2 rounded-lg bg-[#080a0e] border border-white/15 text-xs text-white font-semibold">
+            <option value="USD">Dólares ($ USD)</option>
+            <option value="BOB">Bolivianos (Bs)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase text-gray-400 mb-1">Costo Proveedor</label>
+          <input
+            type="number"
+            id="calc-provider-cost"
+            step="0.01"
+            value="5.00"
+            oninput="window.runAdminProfitCalc()"
+            class="w-full px-3 py-2 rounded-lg bg-[#080a0e] border border-white/15 text-xs text-white font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase text-gray-400 mb-1">Precio Venta al Cliente</label>
+          <input
+            type="number"
+            id="calc-sale-price"
+            step="0.01"
+            value="10.00"
+            oninput="window.runAdminProfitCalc()"
+            class="w-full px-3 py-2 rounded-lg bg-[#080a0e] border border-neon/40 text-xs text-white font-mono font-bold"
+          />
+        </div>
+
+        <div class="rounded-lg bg-[#080a0e] border border-white/10 p-2.5">
+          <span class="block text-[10px] uppercase text-gray-400">Precio Venta en Tienda</span>
+          <p id="calc-out-sale" class="font-display font-bold text-sm text-white mt-0.5">121,10 Bs ($10.00 USD)</p>
+        </div>
+
+        <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-2.5">
+          <span class="block text-[10px] uppercase text-emerald-300 font-bold">Tu Ganancia Limpia</span>
+          <p id="calc-out-profit" class="font-display font-black text-sm text-emerald-400 mt-0.5">+60,55 Bs (+$5.00 USD · 50%)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.runAdminProfitCalc = function () {
+      var rate = <%= fp.usdRate || 12.11 %>;
+      var modeEl = document.getElementById('calc-currency-mode');
+      var costEl = document.getElementById('calc-provider-cost');
+      var saleEl = document.getElementById('calc-sale-price');
+      var outSale = document.getElementById('calc-out-sale');
+      var outProfit = document.getElementById('calc-out-profit');
+      if (!modeEl || !costEl || !saleEl || !outSale || !outProfit) return;
+
+      var mode = modeEl.value;
+      var rawCost = parseFloat(costEl.value) || 0;
+      var rawSale = parseFloat(saleEl.value) || 0;
+
+      var costBs = mode === 'USD' ? rawCost * rate : rawCost;
+      var saleBs = mode === 'USD' ? rawSale * rate : rawSale;
+      var costUsd = mode === 'USD' ? rawCost : rawCost / rate;
+      var saleUsd = mode === 'USD' ? rawSale : rawSale / rate;
+
+      var profitBs = saleBs - costBs;
+      var profitUsd = saleUsd - costUsd;
+      var pct = saleBs > 0 ? Math.round((profitBs / saleBs) * 100) : 0;
+
+      outSale.textContent = saleBs.toFixed(2).replace('.', ',') + ' Bs ($' + saleUsd.toFixed(2) + ' USD)';
+      var sign = profitBs >= 0 ? '+' : '';
+      outProfit.textContent = sign + profitBs.toFixed(2).replace('.', ',') + ' Bs (' + sign + '$' + profitUsd.toFixed(2) + ' USD · ' + pct + '%)';
+    };
+  </script>
 
   <!-- CONTROL RÁPIDO: EVENTO DOBLE GP / HAPPY HOUR (FEATURE 2) -->
   <%
@@ -161,8 +360,583 @@
     </form>
   </div>
 
+  <!-- IDEA 10: RANKING REAL TOP VENTAS DE LA SEMANA EN BOLIVIA ("🔥 Top Ventas en Bolivia") -->
+  <div id="top-ventas-semana" class="rounded-2xl bg-[#11151c] border border-amber-500/30 p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-amber-400 font-bold block">
+          🔥 IDEA 10 · RANKING EN VIVO CALCULADO DE DATABASE.JSON
+        </span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Top Productos Más Vendidos de la Semana en Bolivia
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Calculado en tiempo real a partir de los pedidos entregados en los últimos 7 días. Los puestos #1, #2 y #3 muestran insignias automáticas en la tienda.
+        </p>
+      </div>
+      <div>
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">
+          <%= (typeof topWeeklySellers !== 'undefined' && topWeeklySellers) ? topWeeklySellers.length : 0 %> Productos en Ranking
+        </span>
+      </div>
+    </div>
+
+    <% if (!topWeeklySellers || topWeeklySellers.length === 0) { %>
+      <div class="rounded-xl bg-[#0d0f12] p-5 text-center text-xs text-gray-400 border border-white/5">
+        Aún no hay suficientes ventas registradas esta semana para calcular el podio.
+      </div>
+    <% } else { %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <% topWeeklySellers.slice(0, 4).forEach(function(item, idx) { %>
+          <div class="rounded-xl bg-[#0d0f12] border <%= idx === 0 ? 'border-amber-400/50 bg-amber-950/20 shadow-md shadow-amber-500/10' : 'border-white/10' %> p-4 flex flex-col justify-between space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-display font-black <%= idx === 0 ? 'bg-amber-500 text-black shadow-sm' : idx === 1 ? 'bg-gray-300 text-black' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-white/10 text-gray-300' %>">
+                #<%= idx + 1 %> Top Ventas
+              </span>
+              <span class="text-[11px] font-mono text-emerald-400 font-bold">
+                <%= item.count %> <%= item.count === 1 ? 'pedido' : 'pedidos' %>
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-display font-bold text-sm text-white line-clamp-1"><%= item.name %></h3>
+              <p class="text-[11px] text-gray-400 mt-0.5"><%= item.category %></p>
+            </div>
+
+            <div class="pt-2 border-t border-white/5 flex items-baseline justify-between text-xs font-mono">
+              <span class="text-gray-400">Total recaudado:</span>
+              <strong class="text-neon font-display"><%= formatBs(item.totalBs) %> Bs</strong>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- IDEA 6: CONTROL DE RENOVACIONES & VENCIMIENTOS DE STREAMING Y SOFTWARE -->
+  <div id="control-renovaciones" class="rounded-2xl bg-[#11151c] border border-cyan-500/30 p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-cyan-400 font-bold block">
+          ⏰ IDEA 6 · GESTOR DE RETENCIÓN & VENCIMIENTOS
+        </span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Control de Renovaciones de Streaming y Software (Avisos en 1 Clic)
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Monitorea suscripciones entregadas (Netflix, Disney, Spotify, Autodesk, Canva, Office, etc.), detecta clientes que vencen en &le; 5 días y envía recordatorio a su WhatsApp en 1 clic.
+        </p>
+      </div>
+
+      <%
+        const urgentCount = (typeof expiringSubscriptions !== 'undefined' && expiringSubscriptions)
+          ? expiringSubscriptions.filter(s => s.isUrgent).length
+          : 0;
+      %>
+      <div class="flex items-center gap-2">
+        <% if (urgentCount > 0) { %>
+          <span class="px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 font-mono text-xs font-bold animate-pulse">
+            ⚠️ <%= urgentCount %> Suscripciones por Vencer (&le; 5 días)
+          </span>
+        <% } else { %>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
+            ✓ Sin vencimientos urgentes hoy
+          </span>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (!expiringSubscriptions || expiringSubscriptions.length === 0) { %>
+      <div class="rounded-xl bg-[#0d0f12] p-5 text-center text-xs text-gray-400 border border-white/5">
+        No hay suscripciones de streaming o licencias registradas actualmente en database.json.
+      </div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-gray-300">
+          <thead class="bg-[#0d0f12] text-gray-400 uppercase font-mono text-[10px] tracking-wider">
+            <tr>
+              <th class="px-4 py-3 rounded-l-xl">Ticket & Cliente</th>
+              <th class="px-4 py-3">Producto / Plan</th>
+              <th class="px-4 py-3">Fecha de Vencimiento</th>
+              <th class="px-4 py-3">Estado de Renovación</th>
+              <th class="px-4 py-3 rounded-r-xl text-right">Acción WhatsApp</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/[0.06]">
+            <% expiringSubscriptions.forEach(function(sub) { %>
+              <tr class="hover:bg-white/[0.02] transition-colors <%= sub.isUrgent ? 'bg-amber-500/5' : '' %>">
+                <td class="px-4 py-3 font-mono">
+                  <span class="font-bold text-neon"><%= sub.orderCode %></span>
+                  <span class="block text-white text-[11px] font-sans font-semibold"><%= sub.userNick %></span>
+                  <span class="block text-gray-500 text-[10px]"><%= sub.userEmail %></span>
+                </td>
+                <td class="px-4 py-3">
+                  <strong class="text-white block"><%= sub.gameName %></strong>
+                  <span class="text-gray-400 text-[11px]"><%= sub.packageName %> (<%= sub.durationDays %> días)</span>
+                </td>
+                <td class="px-4 py-3 font-mono">
+                  <span class="text-white font-bold"><%= sub.expiresAtDisplay %></span>
+                  <span class="block text-[11px] <%= sub.isExpired ? 'text-red-400' : sub.isUrgent ? 'text-amber-400 font-bold' : 'text-gray-400' %>">
+                    <%= sub.isExpired ? `Venció hace ${Math.abs(sub.daysLeft)} d` : `${sub.daysLeft} días restantes` %>
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  <% if (sub.isExpired) { %>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/40 inline-block">
+                      ❌ Ya Venció
+                    </span>
+                  <% } else if (sub.isUrgent) { %>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 inline-block animate-pulse">
+                      ⚠️ Vence en <%= sub.daysLeft %> días
+                    </span>
+                  <% } else { %>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 inline-block">
+                      🟢 Activo (<%= sub.daysLeft %> d)
+                    </span>
+                  <% } %>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <a
+                    href="<%= sub.whatsappRenewalUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-display font-bold text-emerald-300 inline-flex items-center gap-1.5 transition-all shadow-sm"
+                    title="Enviar aviso de renovación con mensaje prellenado a <%= sub.whatsapp %>"
+                  >
+                    <span>📲 Avisar Renovación</span>
+                  </a>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SECCIÓN DESTACADA: PROVEEDOR #1 RESELLME (resellme.xyz) - API EN VIVO      -->
+  <!-- ========================================================================= -->
+  <%
+    const rmData = (typeof resellmeData !== 'undefined' && resellmeData) ? resellmeData : {
+      connected: false,
+      balanceEur: 0,
+      email: 'zjosejhoel@gmail.com',
+      currency: 'EUR',
+      tier: { percent: 0, sales_this_month: 0 },
+      productsCount: 0,
+      products: [],
+      error: null
+    };
+    const eurToUsd = 1.08;
+    const usdToBs = fp.usdRate || 12.11;
+  %>
+  <div id="proveedor-resellme" class="rounded-3xl bg-gradient-to-br from-[#121826] via-[#10141e] to-[#0c1017] border border-cyan-400/40 p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden">
+    <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Header del Proveedor -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-5 relative z-10">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-neon font-display font-black text-xs uppercase tracking-wider">
+            🚀 PROVEEDOR #1 OFICIAL EN LÍNEA
+          </span>
+          <% if (rmData.connected) { %>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              API Conectada &amp; Operativa
+            </span>
+          <% } else { %>
+            <span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[11px] font-bold">
+              ⚠️ <%= rmData.error || 'Verificando Conexión' %>
+            </span>
+          <% } %>
+        </div>
+        <h2 class="font-display font-black text-2xl sm:text-3xl text-white">
+          Panel de Proveedor: ResellMe (<a href="https://resellme.xyz/customer/reseller" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline">resellme.xyz</a>)
+        </h2>
+        <p class="text-xs text-gray-300">
+          Cuenta vinculada: <strong class="text-white"><%= rmData.email %></strong> · Catálogo mayorista conectado con stock en tiempo real y conversión directa a Bolivianos (Bs) y Dólares ($ USD).
+        </p>
+      </div>
+
+      <!-- Acciones de Saldo y Enlace -->
+      <div class="flex flex-wrap items-center gap-2.5 relative z-10">
+        <a
+          href="https://resellme.xyz/products"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-display font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1.5 shadow-md"
+        >
+          <span>🛍️ Catálogo Web ResellMe</span>
+          <span>↗️</span>
+        </a>
+        <a
+          href="https://resellme.xyz/customer/reseller"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-display font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1.5 shadow-md"
+        >
+          <span>💳 Recargar Saldo en ResellMe</span>
+          <span>↗️</span>
+        </a>
+        <button
+          type="button"
+          onclick="document.getElementById('modal-edit-resellme-key').classList.remove('hidden')"
+          class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs text-gray-300 hover:text-white font-semibold transition-all cursor-pointer"
+        >
+          🔑 Clave API
+        </button>
+      </div>
+    </div>
+
+    <!-- Métricas en Vivo de ResellMe -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+      <div class="p-4 rounded-2xl bg-[#090d14] border border-emerald-500/30">
+        <span class="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">Tu Saldo en ResellMe</span>
+        <div class="flex items-baseline gap-2 mt-1">
+          <p class="font-display font-black text-2xl text-emerald-400 font-mono">
+            <%= Number(rmData.balanceEur || 0).toFixed(2) %> € EUR
+          </p>
+        </div>
+        <p class="text-[11px] text-gray-400 mt-0.5">
+          Equiv.: ~$<%= (Number(rmData.balanceEur || 0) * eurToUsd).toFixed(2) %> USD · <%= (Number(rmData.balanceEur || 0) * eurToUsd * usdToBs).toFixed(2) %> Bs
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-[#090d14] border border-amber-500/30">
+        <span class="text-[11px] uppercase tracking-wider text-amber-300 font-bold block">Nivel de Descuento (Tier)</span>
+        <p class="font-display font-black text-2xl text-amber-300 mt-1 font-mono">
+          -<%= (rmData.tier && rmData.tier.percent) || 0 %>% Descuento
+        </p>
+        <p class="text-[11px] text-gray-400 mt-0.5">
+          Ventas mes: <%= (rmData.tier && rmData.tier.sales_this_month) || 0 %> · Próximo: 12% a las 100 ventas
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-[#090d14] border border-cyan-400/30">
+        <span class="text-[11px] uppercase tracking-wider text-cyan-300 font-bold block">Productos Mayoristas en Vivo</span>
+        <p class="font-display font-black text-2xl text-neon mt-1 font-mono">
+          <%= rmData.productsCount || (rmData.products ? rmData.products.length : 0) %> Productos
+        </p>
+        <p class="text-[11px] text-gray-400 mt-0.5">
+          Streaming, Cuentas IA, VPN, Software y Licencias
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-[#090d14] border border-white/10">
+        <span class="text-[11px] uppercase tracking-wider text-gray-400 font-bold block">Conversor de Moneda Mayorista</span>
+        <p class="font-display font-black text-lg text-white mt-1 font-mono">
+          1 EUR ≈ $1.08 USD
+        </p>
+        <p class="text-[11px] text-emerald-400 mt-0.5 font-mono">
+          1 EUR ≈ <%= (eurToUsd * usdToBs).toFixed(2) %> Bs (1 USD = <%= usdToBs %> Bs)
+        </p>
+      </div>
+    </div>
+
+    <!-- Buscador y Tabla de Productos Mayoristas de ResellMe -->
+    <div class="space-y-3 relative z-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="font-display font-bold text-base text-white">
+            Catálogo Mayorista de ResellMe (Stock Real &amp; Costos)
+          </h3>
+          <p class="text-xs text-gray-400">
+            Haz clic en <strong class="text-emerald-400">"➕ Importar a Catálogo"</strong> para publicar cualquiera de estos productos en GAMERECHARGES con tu margen de ganancia.
+          </p>
+        </div>
+
+        <input
+          type="text"
+          id="resellme-filter-input"
+          placeholder="Buscar producto (ej: Disney, Canva, ChatGPT, Steam, Prime)..."
+          class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-[#090d14] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          oninput="filterResellmeProducts(this.value)"
+        />
+      </div>
+
+      <% const rmProducts = rmData.products || []; %>
+      <% if (rmProducts.length === 0) { %>
+        <div class="rounded-xl bg-[#0d1017] p-6 text-center text-xs text-gray-400 border border-white/5">
+          No se pudieron cargar los productos en este momento o la API Key requiere fondos en ResellMe.
+        </div>
+      <% } else { %>
+        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#0a0d14] max-h-[460px] overflow-y-auto">
+          <table class="w-full text-left text-xs text-gray-300">
+            <thead class="bg-[#121622] text-[11px] uppercase font-bold text-gray-400 sticky top-0 z-20 border-b border-white/10">
+              <tr>
+                <th class="py-3 px-4">Producto ResellMe</th>
+                <th class="py-3 px-3">Variante / Duración</th>
+                <th class="py-3 px-3">Stock Mayorista</th>
+                <th class="py-3 px-3">Costo (€ EUR)</th>
+                <th class="py-3 px-3">Costo en Bs</th>
+                <th class="py-3 px-3">PVS Sugerido (Bs / USD)</th>
+                <th class="py-3 px-4 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5" id="resellme-products-tbody">
+              <% rmProducts.forEach(function(prod) { %>
+                <%
+                  const variants = (prod.variants && prod.variants.length > 0)
+                    ? prod.variants
+                    : [{ id: '', name: 'Estándar', price: prod.price, stock: prod.stock }];
+                %>
+                <% variants.forEach(function(v, vIdx) { %>
+                  <%
+                    const costEurVal = Number(v.price || prod.price || 0);
+                    const costBsVal = Number((costEurVal * eurToUsd * usdToBs).toFixed(2));
+                    // Margen sugerido: costo * 1.5 o al menos +5 Bs
+                    const suggestedBs = Math.max(costBsVal + 5, Number((costBsVal * 1.45).toFixed(2)));
+                    const suggestedUsd = Number((suggestedBs / usdToBs).toFixed(2));
+                    const stockDisplay = (v.stock !== null && v.stock !== undefined) ? v.stock : (prod.stock !== null ? prod.stock : '-');
+                    const hasStock = stockDisplay === '-' || Number(stockDisplay) > 0;
+                  %>
+                  <tr class="hover:bg-white/[0.03] transition-colors resellme-product-row" data-name="<%= (prod.name + ' ' + (v.name || '')).toLowerCase() %>">
+                    <td class="py-3 px-4">
+                      <div class="flex items-center gap-2">
+                        <span class="font-display font-bold text-white"><%= prod.name %></span>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase <%= prod.delivery_type === 'keys' ? 'bg-cyan-500/15 text-cyan-300' : 'bg-amber-500/15 text-amber-300' %>">
+                          <%= prod.delivery_type || 'keys' %>
+                        </span>
+                      </div>
+                      <span class="text-[10px] text-gray-500 font-mono"><%= prod.slug %></span>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-gray-200">
+                      <%= v.name || 'Estándar' %>
+                    </td>
+                    <td class="py-3 px-3">
+                      <% if (stockDisplay === 0 || stockDisplay === '0') { %>
+                        <span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">0 (Agotado)</span>
+                      <% } else { %>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold font-mono">
+                          <%= stockDisplay %> u.
+                        </span>
+                      <% } %>
+                    </td>
+                    <td class="py-3 px-3 font-mono font-bold text-amber-300">
+                      <%= costEurVal.toFixed(2) %> €
+                    </td>
+                    <td class="py-3 px-3 font-mono font-bold text-gray-300">
+                      <%= costBsVal.toFixed(2) %> Bs
+                    </td>
+                    <td class="py-3 px-3 font-mono">
+                      <span class="text-emerald-400 font-bold"><%= suggestedBs.toFixed(2) %> Bs</span>
+                      <span class="text-[10px] text-gray-400 block font-normal">($<%= suggestedUsd.toFixed(2) %> USD)</span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onclick="openResellmeImportModal('<%= prod.name.replace(/'/g, "\\'") %>', '<%= (v.name || '').replace(/'/g, "\\'") %>', <%= costEurVal %>, <%= costBsVal %>, <%= suggestedBs %>, <%= suggestedUsd %>, '<%= stockDisplay %>', '<%= prod.id %>', '<%= v.id || '' %>', '<%= prod.delivery_type || 'keys' %>')"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-display font-bold text-[11px] cursor-pointer transition-all inline-flex items-center gap-1"
+                      >
+                        <span>➕ Importar</span>
+                      </button>
+                    </td>
+                  </tr>
+                <% }); %>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAR PRODUCTO DESDE RESELLME -->
+  <div id="modal-import-resellme" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#11151e] border border-cyan-400/50 p-6 sm:p-7 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400 block">Proveedor #1 ResellMe</span>
+          <h3 class="font-display font-black text-xl text-white" id="import-modal-title">Importar Producto al Catálogo</h3>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('modal-import-resellme').classList.add('hidden')"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form action="/admin/resellme/import-product" method="POST" class="space-y-3.5">
+        <input type="hidden" name="name" id="import-form-name" />
+        <input type="hidden" name="variantName" id="import-form-variant" />
+        <input type="hidden" name="resellmeProductId" id="import-form-pid" />
+        <input type="hidden" name="resellmeVariantId" id="import-form-vid" />
+        <input type="hidden" name="deliveryType" id="import-form-delivery" />
+        <input type="hidden" name="costEur" id="import-form-cost-eur" />
+
+        <div class="p-3.5 rounded-2xl bg-[#090d14] border border-white/10 space-y-1">
+          <p class="text-xs text-gray-400">Producto a Importar:</p>
+          <p class="font-display font-black text-base text-white" id="import-display-name"></p>
+          <div class="flex items-center gap-3 pt-1 text-xs font-mono">
+            <span>Costo Mayorista: <strong class="text-amber-300" id="import-display-cost-eur"></strong></span>
+            <span>≈ <strong class="text-gray-300" id="import-display-cost-bs"></strong> Bs</span>
+            <span>Stock: <strong class="text-emerald-400" id="import-display-stock"></strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Sección de Destino:</label>
+            <select name="section" class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white">
+              <option value="streaming" selected>🎬 Streaming</option>
+              <option value="software">💻 Software &amp; Licencias</option>
+              <option value="games">🎮 Videojuegos</option>
+              <option value="giftcards">🎁 Gift Cards</option>
+              <option value="account_recharge">📲 Recargas por Cuenta</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Categoría:</label>
+            <input
+              type="text"
+              name="category"
+              value="Streaming &amp; Cuentas"
+              class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-emerald-400 mb-1">Precio Venta (Bs):</label>
+            <input
+              type="number"
+              step="0.5"
+              name="priceBs"
+              id="import-form-price-bs"
+              required
+              class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-emerald-400/50 font-mono font-bold text-xs text-emerald-300"
+              oninput="recalcImportPriceUsd(this.value)"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-cyan-300 mb-1">Precio Venta (USD):</label>
+            <input
+              type="number"
+              step="0.05"
+              name="priceUsd"
+              id="import-form-price-usd"
+              required
+              class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-cyan-400/50 font-mono font-bold text-xs text-cyan-300"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Stock a Asignar:</label>
+            <input
+              type="number"
+              name="stock"
+              id="import-form-stock"
+              class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 font-mono text-xs text-white"
+            />
+          </div>
+        </div>
+
+        <p class="text-[11px] text-gray-400">
+          💡 El producto se publicará automáticamente en tu tienda con el logo y descripción correspondiente, y podrás cambiar su precio o stock en cualquier momento.
+        </p>
+
+        <button
+          type="submit"
+          class="btn-neon w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg"
+        >
+          🚀 Confirmar e Importar al Catálogo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR / ROTAR API KEY RESELLME -->
+  <div id="modal-edit-resellme-key" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="relative w-full max-w-md rounded-3xl bg-[#11151e] border border-cyan-400/50 p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400 block">Configuración de Proveedor</span>
+          <h3 class="font-display font-black text-lg text-white">Clave API de ResellMe</h3>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('modal-edit-resellme-key').classList.add('hidden')"
+          class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form action="/admin/resellme/save-key" method="POST" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">API Key Secreta (sk_live_...):</label>
+          <input
+            type="password"
+            name="resellmeApiKey"
+            value="<%= (settings && settings.resellmeApiKey) ? settings.resellmeApiKey : 'sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7' %>"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white font-mono placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          />
+          <p class="text-[11px] text-gray-400 mt-1">
+            Obtenida en tu panel de <a href="https://resellme.xyz/customer/reseller" target="_blank" class="text-cyan-400 underline">resellme.xyz/customer/reseller</a>.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="btn-neon w-full py-2.5 px-4 rounded-xl font-display font-bold text-xs uppercase tracking-wider cursor-pointer"
+        >
+          💾 Guardar Clave API
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function filterResellmeProducts(query) {
+      var q = String(query || '').toLowerCase().trim();
+      var rows = document.querySelectorAll('.resellme-product-row');
+      rows.forEach(function(row) {
+        var name = row.getAttribute('data-name') || '';
+        if (!q || name.indexOf(q) !== -1) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    function openResellmeImportModal(name, variant, costEur, costBs, sugBs, sugUsd, stock, pid, vid, delivery) {
+      document.getElementById('import-form-name').value = name;
+      document.getElementById('import-form-variant').value = variant;
+      document.getElementById('import-form-pid').value = pid;
+      document.getElementById('import-form-vid').value = vid;
+      document.getElementById('import-form-delivery').value = delivery;
+      document.getElementById('import-form-cost-eur').value = costEur;
+
+      document.getElementById('import-display-name').textContent = variant ? (name + ' - ' + variant) : name;
+      document.getElementById('import-display-cost-eur').textContent = costEur.toFixed(2) + ' € EUR';
+      document.getElementById('import-display-cost-bs').textContent = costBs.toFixed(2);
+      document.getElementById('import-display-stock').textContent = (stock === '-' ? '50 u. (estimado)' : stock + ' u.');
+
+      document.getElementById('import-form-price-bs').value = sugBs.toFixed(2);
+      document.getElementById('import-form-price-usd').value = sugUsd.toFixed(2);
+      document.getElementById('import-form-stock').value = (stock !== '-' && !isNaN(Number(stock))) ? stock : 50;
+
+      document.getElementById('modal-import-resellme').classList.remove('hidden');
+    }
+
+    function recalcImportPriceUsd(priceBs) {
+      var rate = <%= usdToBs %>;
+      var bs = parseFloat(priceBs) || 0;
+      var usd = (bs / rate).toFixed(2);
+      var usdEl = document.getElementById('import-form-price-usd');
+      if (usdEl) usdEl.value = usd;
+    }
+  </script>
+
   <!-- GESTOR DE PEDIDOS AVANZADO CON BUSCADOR, ACCIONES Y VISOR CON LUPA -->
-  <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-5">
+  <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-5" id="gestor-pedidos">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <p class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Gestor de Pedidos (#GR-XXXX)</p>
@@ -318,7 +1092,82 @@
               </div>
             <% } %>
 
-            <!-- BARRA DE 7 ACCIONES ADMINISTRATIVAS -->
+            <%
+              const orderProd = (products || []).find((p) => p.slug === o.gameSlug);
+              const isOrderGameRecharge =
+                (orderProd && (orderProd.section === 'games' || orderProd.section === 'account_recharge')) ||
+                o.modality === 'wallet_topup';
+            %>
+
+            <% if (!isOrderGameRecharge && o.deliveredCredentials) { %>
+              <div class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 text-xs space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-bold text-amber-300 uppercase tracking-wider text-[11px]">
+                    🔐 Datos de la Cuenta / Licencia Entregada al Cliente
+                  </span>
+                  <button
+                    type="button"
+                    data-copy-text="<%= o.deliveredCredentials %>"
+                    class="px-2 py-0.5 rounded bg-amber-500 text-black font-bold text-[10px] cursor-pointer"
+                  >
+                    📋 Copiar
+                  </button>
+                </div>
+                <pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] rounded-lg p-2 border border-white/10"><%= o.deliveredCredentials %></pre>
+              </div>
+            <% } %>
+
+            <% if (o.status !== 'entregado') { %>
+              <!-- FORMULARIO DE APROBACIÓN Y ENTREGA MANUAL (CON DATOS DE CUENTA PARA NO-RECARGAS DE JUEGOS + CAPTURA DE ENTREGA) -->
+              <form action="/admin/aprobar-pedido" method="POST" class="rounded-xl bg-[#131823] border border-emerald-500/35 p-3.5 space-y-3">
+                <input type="hidden" name="orderId" value="<%= o.id %>" />
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <% if (!isOrderGameRecharge) { %>
+                    <div>
+                      <label class="block text-[11px] font-display font-bold text-amber-300 uppercase tracking-wider mb-1">
+                        🔐 Datos de la Cuenta / Licencia Entregada (Correo, Clave, PIN o Link)
+                      </label>
+                      <input
+                        type="text"
+                        name="deliveredCredentials"
+                        value="<%= o.deliveredCredentials || '' %>"
+                        placeholder="Ej: Correo: usuario@mail.com | Clave: 123456 | Perfil 1"
+                        class="w-full px-3 py-2 rounded-lg bg-[#0a0d12] border border-amber-400/40 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  <% } %>
+                  <div class="<%= isOrderGameRecharge ? 'md:col-span-2' : '' %>">
+                    <label class="block text-[11px] font-display font-bold text-cyan-300 uppercase tracking-wider mb-1">
+                      🖼️ URL de Captura de Entrega para #proofs (Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      name="deliveryProofImage"
+                      value="<%= o.deliveryProofImage || '' %>"
+                      placeholder="Opcional: URL de captura de la entrega completada..."
+                      class="w-full px-3 py-2 rounded-lg bg-[#0a0d12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] text-gray-400">
+                    <% if (!isOrderGameRecharge) { %>
+                      💡 El cliente verá las credenciales entregadas en su Perfil y en su Recibo Digital.
+                    <% } else { %>
+                      💡 Recarga directa de juego: se acreditarán los GamerPoints y se publicará en #proofs.
+                    <% } %>
+                  </span>
+                  <button
+                    type="submit"
+                    class="btn-neon px-4 py-2 rounded-lg font-display font-extrabold text-xs cursor-pointer"
+                  >
+                    <%= o.modality === 'gift' ? '🎁 Aprobar Pago y Generar Código (8 Letras)' : '✅ Aprobar Pago y Entregar Pedido' %>
+                  </button>
+                </div>
+              </form>
+            <% } %>
+
+            <!-- BARRA DE ACCIONES ADMINISTRATIVAS -->
             <div class="pt-3 border-t border-white/[0.06] flex flex-wrap items-center gap-2">
               <!-- 1. [Copiar ID Jugador] -->
               <button
@@ -328,19 +1177,6 @@
               >
                 📋 Copiar ID Jugador
               </button>
-
-              <!-- 2. [Aprobar Pago y Generar Código] / [Aprobar Entrega] -->
-              <% if (o.status !== 'entregado') { %>
-                <form action="/admin/aprobar-pedido" method="POST" class="inline">
-                  <input type="hidden" name="orderId" value="<%= o.id %>" />
-                  <button
-                    type="submit"
-                    class="btn-neon px-3.5 py-1.5 rounded-lg font-display font-bold text-[11px] cursor-pointer"
-                  >
-                    <%= o.modality === 'gift' ? '🎁 Aprobar Pago y Generar Código (8 Letras)' : '✅ Aprobar Pago y Marcar Entregado' %>
-                  </button>
-                </form>
-              <% } %>
 
               <!-- 3. [Enviar QR por WhatsApp] -->
               <a
@@ -393,7 +1229,7 @@
               </form>
 
               <!-- 6. [Bloquear Cliente] -->
-              <% if (o.userEmail && o.userEmail !== 'zjosejhoel@gmail.com') { %>
+              <% if (o.userEmail && o.userEmail !== 'zjosejhoel@gmail.com' && o.userEmail !== 'shirleydanisebas@gmail.com') { %>
                 <form action="/admin/bloquear-cliente" method="POST" class="inline ml-auto">
                   <input type="hidden" name="email" value="<%= o.userEmail %>" />
                   <button
@@ -989,11 +1825,27 @@
             <!-- 1. Lista Editable de Paquetes Existentes -->
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-gray-300">
-                  Paquetes Actuales de <%= game.name %> (<%= game.packages.length %>)
-                </h4>
+                <div class="flex flex-wrap items-center gap-3">
+                  <h4 class="font-display font-bold text-xs uppercase tracking-wider text-gray-300">
+                    Paquetes Actuales de <%= game.name %> (<%= game.packages.length %>)
+                  </h4>
+                  <form action="/admin/catalogo/actualizar-stock" method="POST" class="inline-flex items-center gap-1.5 bg-[#090b10] border border-white/10 px-2.5 py-1 rounded-lg">
+                    <input type="hidden" name="slug" value="<%= game.slug %>" />
+                    <span class="text-[10px] text-emerald-400 font-mono">Stock Global:</span>
+                    <input
+                      type="number"
+                      name="stockCount"
+                      min="0"
+                      value="<%= typeof game.stockCount === 'number' ? game.stockCount : 50 %>"
+                      class="w-14 px-1.5 py-0.5 rounded bg-black border border-white/20 text-xs text-white font-mono font-bold text-center"
+                    />
+                    <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black text-[10px] font-bold cursor-pointer">
+                      Guardar Stock
+                    </button>
+                  </form>
+                </div>
                 <span class="text-[11px] text-gray-400">
-                  Modifica cualquier campo (incluyendo <strong class="text-rose-400">Oferta Flash %</strong>) y pulsa <strong class="text-neon">Guardar</strong>
+                  Modifica cualquier campo (incluyendo <strong class="text-rose-400">Flash %</strong> y <strong class="text-emerald-400">Stock</strong>) y pulsa <strong class="text-neon">💾</strong>
                 </span>
               </div>
 
@@ -1048,7 +1900,7 @@
 
                         <!-- Precio en Bs (y Créditos 1:1) -->
                         <div class="lg:col-span-2">
-                          <label class="block text-[10px] uppercase text-gray-400 mb-0.5">Precio (Bs)</label>
+                          <label class="block text-[10px] uppercase text-gray-400 mb-0.5">Precio Venta (Bs)</label>
                           <input
                             type="number"
                             name="priceBs"
@@ -1060,9 +1912,22 @@
                           />
                         </div>
 
-                        <!-- Oferta Flash % (#1) -->
+                        <!-- Costo Proveedor en Bs (Idea 10) -->
                         <div class="lg:col-span-2">
-                          <label class="block text-[10px] uppercase text-rose-400 mb-0.5">⚡ Flash % Dto.</label>
+                          <label class="block text-[10px] uppercase text-amber-300 mb-0.5">Costo Prov. (Bs)</label>
+                          <input
+                            type="number"
+                            name="providerCostBs"
+                            step="0.01"
+                            min="0"
+                            value="<%= pkg.providerCostBs !== undefined ? pkg.providerCostBs : Number((pkg.priceBs * 0.80).toFixed(2)) %>"
+                            class="w-full px-3 py-1.5 rounded-lg bg-[#090b0f] border border-amber-500/40 text-xs text-amber-200 font-mono focus:border-amber-400 focus:outline-none"
+                          />
+                        </div>
+
+                        <!-- Oferta Flash % (#1) -->
+                        <div class="lg:col-span-1">
+                          <label class="block text-[10px] uppercase text-rose-400 mb-0.5">Flash %</label>
                           <input
                             type="number"
                             name="flashDiscountPct"
@@ -1070,7 +1935,20 @@
                             min="0"
                             max="80"
                             value="<%= pkg.flashDiscountPct || 0 %>"
-                            class="w-full px-3 py-1.5 rounded-lg bg-[#090b0f] border border-rose-500/35 text-xs text-rose-300 font-mono font-bold focus:border-rose-400 focus:outline-none"
+                            class="w-full px-2 py-1.5 rounded-lg bg-[#090b0f] border border-rose-500/35 text-xs text-rose-300 font-mono font-bold focus:border-rose-400 focus:outline-none"
+                          />
+                        </div>
+
+                        <!-- Stock Count (Idea 7) -->
+                        <div class="lg:col-span-1">
+                          <label class="block text-[10px] uppercase text-emerald-400 mb-0.5">Stock</label>
+                          <input
+                            type="number"
+                            name="stockCount"
+                            min="0"
+                            value="<%= typeof pkg.stockCount === 'number' ? pkg.stockCount : (typeof game.stockCount === 'number' ? game.stockCount : 50) %>"
+                            class="w-full px-2 py-1.5 rounded-lg bg-[#090b0f] border border-emerald-500/35 text-xs text-emerald-300 font-mono font-bold focus:border-emerald-400 focus:outline-none"
+                            title="Unidades en stock (0 = Agotado)"
                           />
                         </div>
 
@@ -1086,8 +1964,16 @@
                         </div>
                       </form>
 
-                      <!-- Info GP calculados + Botón Eliminar -->
-                      <div class="flex items-center justify-between lg:justify-end gap-2 pt-2 lg:pt-4 border-t lg:border-t-0 border-white/10 shrink-0">
+                      <!-- Info Ganancia Neta + GP calculados + Botón Eliminar -->
+                      <%
+                        const pkgCost = pkg.providerCostBs !== undefined ? Number(pkg.providerCostBs) : Number((pkg.priceBs * 0.80).toFixed(2));
+                        const pkgProfit = Number((pkg.priceBs - pkgCost).toFixed(2));
+                        const pkgUsd = Number((pkg.priceBs / ((settings && settings.usdExchangeRate) || 12.11)).toFixed(2));
+                      %>
+                      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 pt-2 lg:pt-4 border-t lg:border-t-0 border-white/10 shrink-0">
+                        <span class="px-2 py-1 rounded bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-mono text-emerald-300" title="Ganancia neta limpia por venta de este paquete">
+                          Ganancia: +<%= formatBs(pkgProfit) %> Bs ($<%= pkgUsd.toFixed(2) %> USD)
+                        </span>
                         <span class="px-2 py-1 rounded bg-purple-500/15 border border-purple-500/30 text-[11px] font-mono text-purple-300" title="GamerPoints otorgados automáticamente al comprar">
                           +<%= pkg.gamerPointsEarned %> GP
                         </span>
@@ -1150,7 +2036,7 @@
                 </div>
 
                 <div class="lg:col-span-2">
-                  <label class="block text-[10px] uppercase text-gray-300 mb-1">Precio en Bs *</label>
+                  <label class="block text-[10px] uppercase text-gray-300 mb-1">Precio Venta (Bs) *</label>
                   <input
                     type="number"
                     name="priceBs"
@@ -1163,15 +2049,14 @@
                 </div>
 
                 <div class="lg:col-span-2">
-                  <label class="block text-[10px] uppercase text-rose-400 mb-1">⚡ Oferta Flash %</label>
+                  <label class="block text-[10px] uppercase text-amber-300 mb-1">Costo Prov. (Bs)</label>
                   <input
                     type="number"
-                    name="flashDiscountPct"
-                    step="1"
+                    name="providerCostBs"
+                    step="0.01"
                     min="0"
-                    max="80"
-                    value="0"
-                    class="w-full px-3 py-2 rounded-lg bg-[#0b0e13] border border-rose-500/35 text-xs text-rose-300 font-mono font-bold focus:border-rose-400 focus:outline-none"
+                    placeholder="Ej. 25.00"
+                    class="w-full px-3 py-2 rounded-lg bg-[#0b0e13] border border-amber-500/40 text-xs text-amber-200 font-mono focus:border-amber-400 focus:outline-none"
                   />
                 </div>
 
@@ -1547,5 +2432,109 @@
   </div>
 </div>
 
+<!-- BANNER FLOTANTE & ALERTA SONORA EN VIVO PARA NUEVOS PEDIDOS EN /ADMIN (Idea 10) -->
+<div
+  id="admin-live-order-alert"
+  class="hidden fixed top-20 right-5 z-50 max-w-sm rounded-2xl bg-[#111823] border-2 border-emerald-400 shadow-[0_15px_50px_rgba(16,185,129,0.35)] p-4 text-xs text-white"
+>
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex items-start gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500 text-black font-display font-black text-base flex items-center justify-center shrink-0">
+        🔔
+      </div>
+      <div>
+        <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-emerald-300 block">
+          ¡Nuevo Pedido Manual en Caja!
+        </span>
+        <p id="admin-live-order-title" class="font-display font-extrabold text-sm text-white mt-0.5"></p>
+        <p id="admin-live-order-sub" class="text-[11px] text-gray-300 mt-0.5"></p>
+        <div class="mt-2.5 flex items-center gap-2">
+          <a
+            href="/admin#gestor-pedidos"
+            onclick="window.location.reload()"
+            class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-[11px]"
+          >
+            🔄 Cargar Pedido Ahora
+          </a>
+        </div>
+      </div>
+    </div>
+    <button
+      type="button"
+      onclick="document.getElementById('admin-live-order-alert').classList.add('hidden')"
+      class="text-gray-400 hover:text-white text-sm cursor-pointer"
+    >
+      ✕
+    </button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var knownPendingCount = <%= (metrics && typeof metrics.pendingOrders === 'number') ? metrics.pendingOrders : 0 %>;
+    var knownLatestCode = "<%= (orders && orders.find(o => o.status !== 'entregado')) ? orders.find(o => o.status !== 'entregado').code : '' %>";
+
+    function playCashRegisterChime() {
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+        var now = ctx.currentTime;
+        var osc1 = ctx.createOscillator();
+        var osc2 = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(880, now);
+        osc1.frequency.setValueAtTime(1318.5, now + 0.12);
+        osc2.frequency.setValueAtTime(1760, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(now);
+        osc2.start(now + 0.12);
+        osc1.stop(now + 0.65);
+        osc2.stop(now + 0.65);
+      } catch (e) {}
+    }
+
+    setInterval(function () {
+      fetch('/admin/api/pending-orders-check', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !data.ok) return;
+          var latestCode = data.latestOrder ? data.latestOrder.code : '';
+          if (
+            data.pendingCount > knownPendingCount ||
+            (latestCode && latestCode !== knownLatestCode && data.pendingCount > 0)
+          ) {
+            knownPendingCount = data.pendingCount;
+            knownLatestCode = latestCode;
+            playCashRegisterChime();
+            var alertBox = document.getElementById('admin-live-order-alert');
+            var titleEl = document.getElementById('admin-live-order-title');
+            var subEl = document.getElementById('admin-live-order-sub');
+            if (alertBox && data.latestOrder) {
+              titleEl.textContent = data.latestOrder.code + ' · ' + data.latestOrder.gameName;
+              subEl.textContent =
+                'Cliente: ' +
+                data.latestOrder.userNick +
+                ' · ' +
+                Number(data.latestOrder.amountBs || 0).toFixed(2) +
+                ' Bs (' +
+                String(data.latestOrder.paymentMethod || 'QR').toUpperCase() +
+                ')';
+              alertBox.classList.remove('hidden');
+            }
+          } else {
+            knownPendingCount = data.pendingCount;
+          }
+        })
+        .catch(function () {});
+    }, 8000);
+  })();
+</script>
 <script src="/js/cloudSync.js"></script>
 <%- include('../partials/footer') %>

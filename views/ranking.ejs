@@ -1,0 +1,154 @@
+<%- include('partials/header') %>
+
+<!-- PÁGINA DEDICADA: RANKING TOP (100% DATOS REALES DE LA BASE DE DATOS) -->
+<section class="relative overflow-hidden py-10 md:py-16 min-h-[80vh]">
+  <div class="container mx-auto px-4 max-w-6xl relative z-10">
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-amber-400">Ranking Top Real</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/proofs" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-bold text-emerald-300 transition-all">
+          Ver Entregas (#proofs)
+        </a>
+        <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition-all">
+          Volver al Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="bg-slate-900/80 border border-amber-500/30 rounded-3xl p-6 md:p-8 mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black uppercase tracking-widest mb-3">
+        🏆 LEADERBOARD OFICIAL • GAMERECHARGES BOLIVIA
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold font-display text-white mb-2">
+        Ranking Top Clientes &amp; Productos Más Vendidos
+      </h1>
+      <p class="text-slate-400 text-sm max-w-3xl">
+        Clasificación actualizada automáticamente según el volumen de compras completadas y los servicios más solicitados por nuestra comunidad.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- COLUMNA 1: TOP CLIENTES REALES -->
+      <div class="lg:col-span-6 bg-slate-900/75 border border-white/10 rounded-3xl p-6 md:p-8">
+        <div class="flex items-center justify-between gap-2 mb-6">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 block">Leaderboard Real</span>
+            <h2 class="text-xl font-extrabold font-display text-white">👑 Top Clientes Verificados</h2>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black">
+            <%= realTopSpenders ? realTopSpenders.length : 0 %> Registrado(s)
+          </span>
+        </div>
+
+        <% if (!realTopSpenders || realTopSpenders.length === 0) { %>
+          <div class="p-8 rounded-2xl bg-slate-950/60 border border-white/10 text-center">
+            <p class="text-sm font-bold text-white mb-1">Aún no hay compras entregadas en el ranking</p>
+            <p class="text-xs text-slate-400">Los clientes aparecerán aquí automáticamente apenas el Admin entregue su primera orden.</p>
+          </div>
+        <% } else { %>
+          <div class="space-y-3">
+            <% realTopSpenders.forEach((u, idx) => { 
+                 const usdSpent = Number((Number(u.totalSpentBs || 0) / (exchangeRate || 12.11)).toFixed(2));
+                 const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+            %>
+              <div class="p-4 rounded-2xl bg-slate-950/80 border <%= idx === 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-white/10' %> flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black text-base text-amber-400 shrink-0">
+                    <%= medal %>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-white text-sm"><%= u.alias %></span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                        <%= u.vipTier ? `${u.vipTier.icon} ${u.vipTier.name}` : u.rank %>
+                      </span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">
+                      <%= u.ordersCount || 0 %> orden(es) entregada(s) • <strong class="text-cyan-300"><%= u.points || 0 %> GP</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <span class="block text-sm font-black text-emerald-400 DualPrice" data-price-bs="<%= u.totalSpentBs %>" data-price-usd="<%= usdSpent %>">
+                    $<%= usdSpent.toFixed(2) %> USD
+                  </span>
+                  <span class="block text-[11px] text-slate-500 font-bold">
+                    <%= Number(u.totalSpentBs || 0).toFixed(2) %> <%= currency %>
+                  </span>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- COLUMNA 2: TOP PRODUCTOS MÁS VENDIDOS (DATOS REALES) -->
+      <div class="lg:col-span-6 bg-slate-900/75 border border-white/10 rounded-3xl p-6 md:p-8">
+        <div class="flex items-center justify-between gap-2 mb-6">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-cyan-400 block">Órdenes Entregadas Reales</span>
+            <h2 class="text-xl font-extrabold font-display text-white">🔥 Top Productos Más Vendidos</h2>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-black">
+            Base de Datos Real
+          </span>
+        </div>
+
+        <% if (!topSellingProducts || topSellingProducts.length === 0) { %>
+          <div class="p-8 rounded-2xl bg-slate-950/60 border border-white/10 text-center">
+            <p class="text-sm font-bold text-white mb-1">Sin productos entregados aún</p>
+            <p class="text-xs text-slate-400">Cada orden aprobada en el Panel Admin suma automáticamente al ranking del producto correspondiente.</p>
+          </div>
+        <% } else { %>
+          <div class="space-y-3">
+            <% topSellingProducts.forEach((item, idx) => { 
+                 const revUsd = Number((Number(item.revenueBs || 0) / (exchangeRate || 12.11)).toFixed(2));
+            %>
+              <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <% if (item.image) { %>
+                    <img src="<%= item.image %>" alt="<%= item.productName %>" class="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0" onerror="this.onerror=null;this.src='/img/freefire.svg';">
+                  <% } else { %>
+                    <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 font-black text-sm shrink-0">
+                      #<%= idx + 1 %>
+                    </div>
+                  <% } %>
+                  <div class="min-w-0">
+                    <% if (item.slug) { %>
+                      <a href="/juego/<%= item.slug %>" class="font-extrabold text-white hover:text-cyan-300 text-sm truncate block transition-colors">
+                        <%= item.productName %>
+                      </a>
+                    <% } else { %>
+                      <span class="font-extrabold text-white text-sm truncate block"><%= item.productName %></span>
+                    <% } %>
+                    <span class="text-[11px] text-emerald-400 font-bold">
+                      ✓ <%= item.count %> venta(s) real(es) entregada(s)
+                    </span>
+                  </div>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <span class="block text-sm font-black text-white DualPrice" data-price-bs="<%= item.revenueBs %>" data-price-usd="<%= revUsd %>">
+                    $<%= revUsd.toFixed(2) %> USD
+                  </span>
+                  <span class="block text-[11px] text-slate-500 font-bold">
+                    <%= Number(item.revenueBs || 0).toFixed(2) %> <%= currency %>
+                  </span>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

@@ -778,6 +778,51 @@
       });
     });
 
+    // Subida de Comprobante Binance Pay (USDT) con compresión y vista previa
+    document.querySelectorAll('[data-binance-receipt-file]').forEach((fileInput) => {
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+
+        const hiddenId = fileInput.getAttribute('data-target-hidden') || '';
+        const statusId = fileInput.getAttribute('data-target-status') || '';
+        const previewId = fileInput.getAttribute('data-target-preview') || '';
+        const submitId = fileInput.getAttribute('data-target-submit') || '';
+
+        const hiddenEl = hiddenId ? document.getElementById(hiddenId) : null;
+        const statusEl = statusId ? document.getElementById(statusId) : null;
+        const previewEl = previewId ? document.getElementById(previewId) : null;
+        const submitEl = submitId ? document.getElementById(submitId) : null;
+
+        try {
+          const dataUrl = await fileToCompressedDataUrl(file);
+          if (hiddenEl) hiddenEl.value = dataUrl;
+          if (previewEl) {
+            previewEl.classList.remove('hidden');
+            const imgTag = previewEl.querySelector('img');
+            if (imgTag) imgTag.src = dataUrl;
+          }
+          if (statusEl) {
+            statusEl.classList.remove('hidden');
+            statusEl.className =
+              'rounded-xl p-3.5 text-xs border bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-semibold';
+            statusEl.innerHTML =
+              '✅ <strong>Captura de Binance Pay cargada correctamente.</strong> Ya puedes pulsar el botón para registrar tu pedido y enviarlo al Administrador.';
+          }
+          if (submitEl) {
+            submitEl.disabled = false;
+          }
+        } catch (err) {
+          if (statusEl) {
+            statusEl.classList.remove('hidden');
+            statusEl.className =
+              'rounded-xl p-3.5 text-xs border bg-red-500/15 border-red-500/40 text-red-200';
+            statusEl.textContent = '❌ Error al cargar la captura de Binance.';
+          }
+        }
+      });
+    });
+
     // 4. GamerWheel (Ruleta Diaria GP) en index.ejs
     const spinBtn = document.getElementById('btn-spin-wheel');
     const homeWheelDisc = document.getElementById('home-wheel-disc');
@@ -1150,6 +1195,7 @@
       const priceEls = document.querySelectorAll('[data-price-bs]');
       priceEls.forEach((el) => {
         const bs = parseFloat(el.getAttribute('data-price-bs')) || 0;
+        const usdAttr = el.getAttribute('data-price-usd');
         const currentRate = Number(window.USD_EXCHANGE_RATE) || 12.11;
         const usd = usdAttr ? parseFloat(usdAttr) : Number((bs / currentRate).toFixed(2));
         const prefix = el.getAttribute('data-price-prefix') || '';
@@ -1424,12 +1470,15 @@
       }
       if (!imageFile) return;
 
-      const activeFileInput =
-        document.querySelector('#product-receipt-file-input:not([disabled])') ||
-        document.querySelector('#binance-receipt-file-input:not([disabled])') ||
-        document.querySelector('#cart-receipt-file-input:not([disabled])') ||
-        document.querySelector('#credit-receipt-file-input:not([disabled])') ||
-        document.querySelector('[data-ai-receipt-file]');
+      const isBinanceVisible =
+        binancePaymentPanel && !binancePaymentPanel.classList.contains('hidden');
+      const activeFileInput = isBinanceVisible
+        ? document.querySelector('#binance-receipt-file-input:not([disabled])')
+        : document.querySelector('#product-receipt-file-input:not([disabled])') ||
+          document.querySelector('#binance-receipt-file-input:not([disabled])') ||
+          document.querySelector('#cart-receipt-file-input:not([disabled])') ||
+          document.querySelector('#credit-receipt-file-input:not([disabled])') ||
+          document.querySelector('[data-ai-receipt-file]');
 
       if (activeFileInput) {
         try {

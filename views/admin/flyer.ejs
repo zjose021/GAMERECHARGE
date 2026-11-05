@@ -1,0 +1,401 @@
+<%- include('../partials/header') %>
+
+<main class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+  <!-- BARRA SUPERIOR DE ACCIONES -->
+  <div class="rounded-2xl bg-[#11151d] border border-amber-500/30 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold mb-1">
+        <span>📸 IDEA 3 · GENERADOR DE CATÁLOGO PARA ESTADOS</span>
+      </div>
+      <h1 class="font-display font-black text-xl sm:text-2xl text-white">
+        Flyer Descargable para Estados de WhatsApp (9:16)
+      </h1>
+      <p class="text-xs text-gray-400">
+        Precios 100% reales en Bs y USD (1 USD = <%= usdRate %> Bs). Genera una imagen PNG nítida optimizada para WhatsApp Stories o imprímelo en PDF.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        id="btn-download-flyer-png"
+        class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-500/20 cursor-pointer transition-all hover:scale-105"
+      >
+        <span>📥 Descargar PNG (1080x1920)</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="window.print()"
+        class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-all"
+      >
+        <span>🖨️ Imprimir / Guardar PDF</span>
+      </button>
+
+      <a
+        href="/admin"
+        class="px-4 py-2.5 rounded-xl bg-[#161b22] hover:bg-[#1f2631] border border-white/10 text-xs font-semibold text-gray-200"
+      >
+        ← Volver a Admin
+      </a>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DEL FLYER 9:16 (CENTRAL) -->
+  <div class="flex justify-center py-4">
+    <!-- FLYER VISUAL PARA WHATSAPP STATUS (9:16) -->
+    <div
+      id="whatsapp-flyer-card"
+      class="w-full max-w-[480px] rounded-3xl bg-gradient-to-b from-[#0b0e17] via-[#101422] to-[#080a11] border-2 border-cyan-500/40 p-6 sm:p-7 space-y-5 shadow-2xl relative overflow-hidden"
+      style="aspect-ratio: 9/16; min-height: 820px;"
+    >
+      <!-- Acentos decorativos de fondo -->
+      <div class="absolute -top-16 -right-16 w-48 h-48 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- CABECERA DEL FLYER -->
+      <div class="relative z-10 text-center space-y-2 border-b border-white/10 pb-4">
+        <div class="flex items-center justify-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl glow-neon-box flex items-center justify-center font-display font-black text-sm text-black">
+            GR
+          </div>
+          <span class="font-display font-black text-2xl text-white tracking-wider">
+            GAME<span class="text-neon">RECHARGES</span>
+          </span>
+        </div>
+        <p class="text-[11px] font-display font-bold uppercase tracking-[0.2em] text-cyan-300">
+          Recargas Gamer · Streaming · Licencias Digitales
+        </p>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">
+          <span>⚡ TIPO DE CAMBIO EN VIVO: 1 USD = <%= usdRate %> Bs</span>
+        </div>
+      </div>
+
+      <!-- TABLA DE PRECIOS REALES DESTACADOS -->
+      <div class="relative z-10 space-y-3">
+        <p class="text-[11px] font-display font-extrabold text-amber-400 uppercase tracking-wider flex items-center justify-between">
+          <span>🔥 TOP RECARGAS & LICENCIAS EN BOLIVIA</span>
+          <span class="text-gray-400 text-[10px]">ENTREGA 1-10 MIN</span>
+        </p>
+
+        <div class="space-y-1.5 text-xs">
+          <!-- Item 1: Free Fire -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">💎</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Free Fire (310 Diamantes)</p>
+                <span class="text-[10px] text-gray-400">+31 bono · ID de Jugador</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">29,50 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$2.44 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 2: Roblox -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🧱</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Roblox (500 Robux)</p>
+                <span class="text-[10px] text-gray-400">Gift Card oficial o por cuenta</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">78,34 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$6.47 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 3: Windows 11 Pro -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">💻</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Windows 11 Pro (Permanente)</p>
+                <span class="text-[10px] text-emerald-400 font-semibold">Licencia oficial 1 PC</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">121,10 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$10.00 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 4: Office 2021 Pro Plus -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📑</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Office 2021 Pro Plus</p>
+                <span class="text-[10px] text-emerald-400 font-semibold">Word, Excel, PPT · Permanente</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">96,88 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$8.00 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 5: Canva Pro 1 Año -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🎨</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Canva Pro (1 Año a tu Correo)</p>
+                <span class="text-[10px] text-cyan-300 font-semibold">Quitafondos IA + Kit de Marca</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">72,66 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$6.00 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 6: Autodesk 6 Meses -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📐</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Autodesk Suite (6 Meses)</p>
+                <span class="text-[10px] text-gray-400">AutoCAD, Revit, Civil 3D, Maya</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">84,77 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$7.00 USD</span>
+            </div>
+          </div>
+
+          <!-- Item 7: Netflix Ultra HD -->
+          <div class="rounded-xl bg-[#141926]/90 border border-white/10 p-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🎬</span>
+              <div>
+                <p class="font-display font-bold text-white text-xs">Netflix Ultra HD 4K (1 Mes)</p>
+                <span class="text-[10px] text-gray-400">Pantalla privada con PIN</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="font-display font-black text-sm text-neon block">28,00 Bs</span>
+              <span class="text-[10px] font-mono text-amber-300">$2.31 USD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEDIOS DE PAGO ACEPTADOS -->
+      <div class="relative z-10 rounded-2xl bg-[#0e121d] border border-white/10 p-3 text-center space-y-1.5">
+        <span class="text-[10px] font-display font-bold uppercase tracking-wider text-gray-400 block">
+          💳 MÉTODOS DE PAGO 100% SEGUROS
+        </span>
+        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-gray-200">
+          <span class="px-2 py-0.5 rounded bg-white/10">📱 QR Yape</span>
+          <span class="px-2 py-0.5 rounded bg-white/10">🏦 QR Simple</span>
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">🪙 Binance USDT</span>
+          <span class="px-2 py-0.5 rounded bg-white/10">🏛️ Banco Unión</span>
+        </div>
+        <p class="text-[10px] text-emerald-400 font-semibold pt-0.5">
+          ✓ Verificación instantánea con Inteligencia Artificial
+        </p>
+      </div>
+
+      <!-- PIE DEL FLYER CON WHATSAPP OFICIAL -->
+      <div class="relative z-10 pt-2 border-t border-white/10 text-center space-y-1">
+        <p class="text-xs font-display font-black text-white flex items-center justify-center gap-1.5">
+          <span>📲 WhatsApp Oficial:</span>
+          <span class="text-emerald-400 font-mono text-sm">+591 74652185</span>
+        </p>
+        <p class="text-[11px] text-cyan-300 font-mono">
+          🌐 gamerecharges.bo · La Paz, Bolivia
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS OCULTO PARA EXPORTACIÓN PNG DE ALTA RESOLUCIÓN (1080x1920) -->
+  <canvas id="export-flyer-canvas" width="1080" height="1920" class="hidden"></canvas>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const btnDownload = document.getElementById('btn-download-flyer-png');
+  const canvas = document.getElementById('export-flyer-canvas');
+
+  if (btnDownload && canvas) {
+    btnDownload.addEventListener('click', function () {
+      btnDownload.disabled = true;
+      btnDownload.innerText = '⏳ Generando PNG...';
+
+      const ctx = canvas.getContext('2d');
+      const w = 1080;
+      const h = 1920;
+
+      // 1. Fondo degradado oscuro
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0a0d16');
+      grad.addColorStop(0.5, '#111627');
+      grad.addColorStop(1, '#070910');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Luces neón decorativas
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(950, 150, 350, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.12)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(100, 1750, 350, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.10)';
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Borde neon exterior
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.5)';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+
+      // 4. Logo GR
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillRect(100, 90, 90, 90);
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 50px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GR', 145, 155);
+
+      // 5. Marca GAMERECHARGES
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 58px sans-serif';
+      ctx.fillText('GAME', 210, 155);
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillText('RECHARGES', 390, 155);
+
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('RECARGAS GAMER · STREAMING · LICENCIAS BOLIVIA', 100, 225);
+
+      // 6. Badge tipo de cambio
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.6)';
+      ctx.lineWidth = 3;
+      ctx.fillRect(100, 255, 880, 65);
+      ctx.strokeRect(100, 255, 880, 65);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ TIPO DE CAMBIO OFICIAL: 1 USD = <%= usdRate %> Bs', 540, 298);
+
+      // 7. Lista de Productos Reales
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText('🔥 LISTA DE PRECIOS DESTACADOS EN BOLIVIA', 100, 375);
+
+      const items = [
+        { name: 'Free Fire (310 Diamantes + 31 bono)', sub: 'ID de Jugador · Entrega Inmediata', bs: '29,50 Bs', usd: '$2.44 USD' },
+        { name: 'Free Fire (1060 Diamantes + 106)', sub: 'ID de Jugador · Entrega Inmediata', bs: '98,00 Bs', usd: '$8.09 USD' },
+        { name: 'Roblox (500 Robux)', sub: 'Gift Card Oficial o Cuenta', bs: '78,34 Bs', usd: '$6.47 USD' },
+        { name: 'Windows 11 Pro (Licencia Permanente)', sub: 'Activación directa oficial · 1 PC', bs: '121,10 Bs', usd: '$10.00 USD' },
+        { name: 'Windows 10 Pro OEM (Permanente)', sub: 'Licencia original garantizada', bs: '121,10 Bs', usd: '$10.00 USD' },
+        { name: 'Office 2021 Pro Plus (Permanente)', sub: 'Word, Excel, PowerPoint · 1 PC', bs: '96,88 Bs', usd: '$8.00 USD' },
+        { name: 'Canva Pro (1 Año a tu Correo)', sub: 'Quitafondos IA + Kit de marcas', bs: '72,66 Bs', usd: '$6.00 USD' },
+        { name: 'CapCut Pro (1 Año PC & Móvil)', sub: 'Efectos Pro + 4K 60fps sin marca', bs: '84,77 Bs', usd: '$7.00 USD' },
+        { name: 'Autodesk Suite Original (6 Meses)', sub: 'AutoCAD, Revit, Civil 3D, Maya', bs: '84,77 Bs', usd: '$7.00 USD' },
+        { name: 'Autodesk Suite (1 Año Anual/EDU)', sub: 'Activación a tu correo personal', bs: '145,32 Bs', usd: '$12.00 USD' },
+        { name: 'ESET Internet Security (1 Año)', sub: 'Antivirus + Escudo Web Oficial', bs: '108,99 Bs', usd: '$9.00 USD' },
+        { name: 'Netflix Ultra HD 4K (1 Mes)', sub: 'Pantalla privada con PIN propio', bs: '28,00 Bs', usd: '$2.31 USD' }
+      ];
+
+      let startY = 430;
+      const rowHeight = 84;
+
+      items.forEach((it, idx) => {
+        const y = startY + (idx * rowHeight);
+
+        // Fondo de fila
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.08)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(100, y, 880, 72);
+        ctx.strokeRect(100, y, 880, 72);
+
+        // Nombre y detalle
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(it.name, 120, y + 33);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '20px sans-serif';
+        ctx.fillText(it.sub, 120, y + 59);
+
+        // Precios Bs y USD
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText(it.bs, 960, y + 33);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText(it.usd, 960, y + 59);
+      });
+
+      // 8. Métodos de Pago
+      const paymentY = 1500;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.fillRect(100, paymentY, 880, 160);
+      ctx.strokeRect(100, paymentY, 880, 160);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('MÉTODOS DE PAGO DISPONIBLES EN BOLIVIA', 540, paymentY + 45);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('📱 QR YAPE  ·  🏦 QR SIMPLE  ·  🪙 BINANCE USDT  ·  🏛️ BANCO UNIÓN', 540, paymentY + 100);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('✓ Comprobantes Verificados con Inteligencia Artificial', 540, paymentY + 138);
+
+      // 9. Contacto WhatsApp
+      const footY = 1720;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText('📲 WhatsApp Pedidos: +591 74652185', 540, footY);
+
+      ctx.fillStyle = '#00e5ff';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText('🌐 https://gamerecharges.bo · La Paz, Bolivia', 540, footY + 50);
+
+      // 10. Disparar Descarga
+      setTimeout(() => {
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            btnDownload.disabled = false;
+            btnDownload.innerText = '📥 Descargar PNG (1080x1920)';
+            return;
+          }
+          const link = document.createElement('a');
+          link.download = 'Catalogo-GAMERECHARGES-Estados-9-16.png';
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          btnDownload.disabled = false;
+          btnDownload.innerText = '✅ ¡PNG Descargado!';
+          setTimeout(() => {
+            btnDownload.innerText = '📥 Descargar PNG (1080x1920)';
+          }, 3000);
+        }, 'image/png');
+      }, 300);
+    });
+  }
+});
+</script>
+
+<%- include('../partials/footer') %>
