@@ -65,6 +65,52 @@
       </div>
     <% } %>
 
+    <!-- IDEA 10: PIN DE SEGURIDAD DE 4 DÍGITOS DEL CLIENTE PARA RECLAMAR GARANTÍA POR WHATSAPP -->
+    <%
+      const activeCustomerPin = (typeof customerSupportPin !== 'undefined' && customerSupportPin)
+        ? customerSupportPin
+        : (user && user.supportPin ? user.supportPin : '4829');
+    %>
+    <div id="pin-seguridad-caja" class="rounded-2xl bg-gradient-to-r from-[#101823] via-[#131d2b] to-[#101823] border border-cyan-500/35 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-display font-extrabold uppercase tracking-wider text-neon">
+            🔐 IDEA 10 · PIN DE SEGURIDAD DE CAJA (ANTI-SUPLANTACIÓN)
+          </span>
+          <span class="font-mono font-black text-base text-amber-300 bg-black/50 px-3 py-0.5 rounded-lg border border-amber-400/40">
+            PIN ACTUAL: <%= activeCustomerPin %>
+          </span>
+        </div>
+        <h2 class="font-display font-black text-base sm:text-lg text-white">
+          Tu PIN Personal de 4 Dígitos para Reclamar Garantía o Renovar en WhatsApp con Jhoel
+        </h2>
+        <p class="text-xs text-gray-300 max-w-2xl leading-relaxed">
+          Cuando escribas por WhatsApp para pedir código de hogar, garantía o renovación, Jhoel verificará este PIN de 4 dígitos para confirmar al instante que eres el dueño real de la cuenta sin pedirte capturas viejas.
+        </p>
+      </div>
+
+      <form action="/perfil/actualizar-pin" method="POST" class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+        <label for="input-support-pin" class="sr-only">Nuevo PIN de 4 dígitos</label>
+        <input
+          type="text"
+          id="input-support-pin"
+          name="supportPin"
+          maxlength="4"
+          pattern="[0-9]{4}"
+          required
+          value="<%= activeCustomerPin %>"
+          placeholder="4 dígitos"
+          class="w-28 px-3 py-2.5 rounded-xl bg-[#090d14] border border-cyan-400/40 font-mono font-black text-sm text-center text-neon tracking-widest focus:outline-none focus:border-neon"
+        />
+        <button
+          type="submit"
+          class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-all"
+        >
+          💾 Cambiar mi PIN (4 dígitos)
+        </button>
+      </form>
+    </div>
+
     <!-- GESTIÓN DE MEMBRESÍAS VIP MENSUALES (GOLD RANK & DIAMOND RANK) -->
     <div id="membresias" class="rounded-2xl bg-[#11151c] border border-amber-500/30 p-6 sm:p-8 space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
@@ -590,24 +636,63 @@
                       </a>
                     </p>
                   <% } %>
+
+                  <%
+                    // IDEA 6: GARANTÍA CON CONTADOR DE DÍAS RESTANTES EN "MIS PEDIDOS"
+                    const warrantyInfo = (typeof calculateOrderWarrantyStatus === 'function')
+                      ? calculateOrderWarrantyStatus(o)
+                      : null;
+                  %>
+                  <% if (warrantyInfo && o.status === 'entregado') { %>
+                    <div class="mt-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-display font-bold text-emerald-300">
+                          <%= warrantyInfo.label %>
+                        </span>
+                        <span class="text-[11px] font-mono text-gray-300">
+                          Cobertura total: <%= warrantyInfo.totalDays %> días
+                        </span>
+                      </div>
+                      <% const warrantyPct = Math.min(100, Math.max(5, Math.round((warrantyInfo.daysLeft / Math.max(1, warrantyInfo.totalDays)) * 100))); %>
+                      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full" style="width: <%= warrantyPct %>%"></div>
+                      </div>
+                    </div>
+                  <% } %>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0 self-end md:self-center">
                 <%
-                  const waAdminNumber = (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185';
+                  const waAdminNumber = String((typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
                   const purchaseDateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Reciente';
-                  const warrantyMsg = `¡Hola GAMERECHARGES! Solicito soporte/garantía para mi pedido con ticket ${o.code} de ${o.gameName} (${o.packageName}). Importe: ${formatBs(o.amountBs)} Bs. Fecha: ${purchaseDateStr}. Cuenta/ID: ${o.playerId || user.email}. Estado: ${o.status}. Tengo el siguiente inconveniente: `;
+                  const orderPinCode = o.customerSupportPin || activeCustomerPin;
+                  const warrantyMsg = `¡Hola Jhoel (GAMERECHARGES)! Solicito soporte/garantía o código de hogar para mi pedido ${o.code} de ${o.gameName} (${o.packageName}). PIN Caja: ${orderPinCode}. Importe: ${formatBs(o.amountBs)} Bs. Fecha: ${purchaseDateStr}. Cuenta/ID: ${o.playerId || user.email}. Detalle: `;
                   const warrantyWaUrl = `https://wa.me/${waAdminNumber}?text=${encodeURIComponent(warrantyMsg)}`;
+                  const renewMsg = `¡Hola Jhoel (GAMERECHARGES)! Quiero RENOVAR MI MISMA CUENTA / MISMO PERFIL del pedido ${o.code} (${o.gameName} - ${o.packageName}) para no perder mi historial ni mis listas. PIN Caja: ${orderPinCode}. Cuenta/ID actual: ${o.playerId || user.email}. ¿Me confirmas el monto actual en Bs o USDT para enviarte el comprobante?`;
+                  const renewWaUrl = `https://wa.me/${waAdminNumber}?text=${encodeURIComponent(renewMsg)}`;
                 %>
-                <!-- IDEA 2: Garantía de Reemplazo y Soporte Técnico en 1 Clic desde el Perfil -->
+                <!-- IDEA 5: BOTÓN RENOVAR MI MISMA CUENTA / MISMO PERFIL EN /PERFIL -->
+                <% if (o.status === 'entregado') { %>
+                  <a
+                    href="<%= renewWaUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display font-extrabold text-amber-300 inline-flex items-center gap-1.5 transition-all shadow-sm"
+                    title="Renovar exactamente tu misma cuenta o el mismo perfil sin perder tu historial"
+                  >
+                    <span>🔄 Renovar mi mismo perfil / cuenta</span>
+                  </a>
+                <% } %>
+
+                <!-- IDEA 6: BOTÓN REPORTAR CAÍDA O PEDIR CÓDIGO DE HOGAR / SOPORTE EN 1 CLIC -->
                 <a
                   href="<%= warrantyWaUrl %>"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-display font-bold text-emerald-300 inline-flex items-center gap-1.5 transition-all shadow-sm"
-                  title="Solicitar soporte técnico oficial o garantía en WhatsApp con tus datos reales de compra"
+                  title="Solicitar soporte técnico oficial, código de hogar o garantía en WhatsApp con tu PIN de Seguridad"
                 >
-                  <span>🛡️ Soporte / Garantía</span>
+                  <span>🛠️ Reportar caída / Pedir código (PIN: <%= orderPinCode %>)</span>
                 </a>
 
                 <a

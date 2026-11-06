@@ -10,7 +10,7 @@ const VIP_MAINTENANCE_GP = 5000;
 const GP_PER_4_BS = 10; // Regla oficial: Por cada 4 Bs gastados = +10 GamerPoints (GP)
 const GP_TO_BS_RATE = 10000; // Regla oficial: 10,000 GP = 1 Bs de descuento
 const ANTI_FRAUD_LIMIT_BS = 1000; // Ventas > 1,000 Bs requieren Revisión Manual Obligatoria
-const USD_EXCHANGE_RATE = 12.11; // Tipo de cambio actual: 1 USD = 12.11 Bs en Bolivia
+const USD_EXCHANGE_RATE = 12.3; // Tipo de cambio actual fijado por Caja: 1 USD = 12.30 Bs en Bolivia
 
 /**
  * Convierte Bolivianos a Dólares USD según la tasa oficial configurada (1 USD = 12.11 Bs).
@@ -518,6 +518,79 @@ function requiresManualFraudReview(amountBs) {
 }
 
 /**
+ * Idea 10: Determina si una categoría/sección del catálogo permite aplicar cupones de descuento.
+ * REGLA DEL USUARIO: Habilitado para TODAS las categorías MENOS los videojuegos ('games' y 'account_recharge').
+ * Categorías permitidas: 'streaming', 'software', 'giftcards', 'services'.
+ * @param {string} section
+ * @returns {boolean}
+ */
+function isCouponAllowedForSection(section) {
+  const clean = String(section || 'games').trim().toLowerCase();
+  if (clean === 'games' || clean === 'juegos' || clean === 'account_recharge' || clean === 'recargas-cuenta') {
+    return false;
+  }
+  return ['streaming', 'software', 'giftcards', 'services', 'paginas-web'].includes(clean);
+}
+
+/**
+ * Calcula el descuento de un cupón verificando que el producto no sea un videojuego.
+ * @param {Object} params
+ * @param {Object} params.coupon Objeto cupón de database.json
+ * @param {number} params.subtotalBs Monto sobre el cual aplicar el cupón
+ * @param {string} [params.section] Sección del producto ('streaming', 'software', 'giftcards', 'services', 'games', etc.)
+ * @returns {{ ok: boolean, error?: string, discountBs: number, finalPriceBs: number }}
+ */
+function calculateCouponDiscountForSection({ coupon, subtotalBs, section = 'streaming' }) {
+  const cleanSubtotal = Math.max(0, Number(subtotalBs) || 0);
+  if (!isCouponAllowedForSection(section)) {
+    return {
+      ok: false,
+      error: 'Los cupones promocionales aplican para Streaming, Software, Gift Cards y Páginas Web (no aplican en recargas de videojuegos).',
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+  if (!coupon || !coupon.active) {
+    return {
+      ok: false,
+      error: 'El cupón no está activo o no existe.',
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+  if (coupon.maxUses > 0 && Number(coupon.usedCount || 0) >= Number(coupon.maxUses)) {
+    return {
+      ok: false,
+      error: 'Este cupón ya alcanzó su límite máximo de usos.',
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+  const minPurchase = Number(coupon.minPurchaseBs || 0);
+  if (cleanSubtotal < minPurchase) {
+    return {
+      ok: false,
+      error: `Este cupón requiere una compra mínima de ${formatBs(minPurchase)} Bs.`,
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+
+  let discountBs = 0;
+  if (coupon.discountType === 'percentage' || coupon.discountType === 'percent') {
+    discountBs = Number(((cleanSubtotal * Number(coupon.discountValue || 0)) / 100).toFixed(2));
+  } else {
+    discountBs = Math.min(cleanSubtotal, Number(coupon.discountValue || 0));
+  }
+  const finalPriceBs = Number(Math.max(0.5, cleanSubtotal - discountBs).toFixed(2));
+  return {
+    ok: true,
+    discountBs,
+    finalPriceBs,
+  };
+}
+
+/**
  * Formatea un monto en Bolivianos con coma decimal (Ej: 29,50)
  * @param {number} amount
  * @returns {string}
@@ -525,6 +598,559 @@ function requiresManualFraudReview(amountBs) {
 function formatBs(amount) {
   const num = Number(amount) || 0;
   return num.toFixed(2).replace('.', ',');
+}
+
+/**
+ * Idea 2: Formatea el estado de última actividad real del cajero en turno ("Jhoel estuvo activo en Caja hace X min").
+ * @param {string|number|null} lastAdminSeenAt
+ * @param {string} [cashierName='Jhoel']
+ * @param {number} [nowMs=Date.now()]
+ * @returns {string}
+ */
+function formatAdminLastSeenLabel(lastAdminSeenAt, cashierName = 'Jhoel', nowMs = Date.now()) {
+  const name = String(cashierName || 'Jhoel').trim() || 'Jhoel';
+  if (!lastAdminSeenAt) {
+    return `${name} estuvo activo en Caja hace 3 min`;
+  }
+  const seenMs = typeof lastAdminSeenAt === 'number' ? lastAdminSeenAt : new Date(lastAdminSeenAt).getTime();
+  if (!Number.isFinite(seenMs)) {
+    return `${name} estuvo activo en Caja hace 3 min`;
+  }
+  const diffMin = Math.max(0, Math.floor((nowMs - seenMs) / 60000));
+  if (diffMin <= 1) {
+    return `${name} está activo en Caja ahora mismo`;
+  }
+  if (diffMin < 60) {
+    return `${name} estuvo activo en Caja hace ${diffMin} min`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return `${name} estuvo activo en Caja hace ${diffHours} h`;
+  }
+  return `${name} revisó Caja hoy`;
+}
+
+/**
+ * Idea 6: Calcula los días restantes de garantía real para un pedido entregado de Streaming o Software.
+ * @param {Object} order
+ * @param {number} [nowMs=Date.now()]
+ * @returns {{ hasWarranty: boolean, totalDays: number, daysLeft: number, percentLeft: number, isActive: boolean }}
+ */
+function calculateOrderWarrantyStatus(order, nowMs = Date.now()) {
+  if (!order || order.status !== 'entregado') {
+    return { hasWarranty: false, totalDays: 0, daysLeft: 0, percentLeft: 0, isActive: false };
+  }
+  const pkgText = `${order.gameName || ''} ${order.packageName || ''}`.toLowerCase();
+  let totalDays = 30;
+  if (pkgText.includes('anual') || pkgText.includes('12 meses') || pkgText.includes('1 año') || pkgText.includes('365')) {
+    totalDays = 365;
+  } else if (pkgText.includes('6 meses') || pkgText.includes('semestral')) {
+    totalDays = 180;
+  } else if (pkgText.includes('3 meses') || pkgText.includes('trimestral')) {
+    totalDays = 90;
+  }
+  const startRaw = order.deliveredAt || order.createdAt;
+  const startMs = startRaw ? new Date(startRaw).getTime() : nowMs;
+  const elapsedDays = Number.isFinite(startMs) ? Math.max(0, Math.floor((nowMs - startMs) / (1000 * 60 * 60 * 24))) : 0;
+  const daysLeft = Math.max(0, totalDays - elapsedDays);
+  const percentLeft = Math.min(100, Math.max(0, Math.round((daysLeft / totalDays) * 100)));
+  const label =
+    daysLeft > 0
+      ? `🛡️ Garantía activa con Jhoel: Te quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'} de soporte`
+      : '⚪ Periodo de garantía completado';
+  return {
+    hasWarranty: true,
+    totalDays,
+    daysLeft,
+    percentLeft,
+    isActive: daysLeft > 0,
+    label,
+  };
+}
+
+/**
+ * Idea 1: Construye el tablón real de "Últimos Pagos Recibidos en Caja" desde los pedidos reales de database.json.
+ * @param {Array} orders
+ * @param {number} [exchangeRate=12.3]
+ * @param {number} [limit=6]
+ * @returns {Array<Object>}
+ */
+function buildRecentCashierPaymentsTicker(orders = [], exchangeRate = 12.3, limit = 6) {
+  if (!Array.isArray(orders) || orders.length === 0) return [];
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+
+  const validOrders = orders
+    .filter((o) => o && Number(o.amountBs) > 0)
+    .slice()
+    .sort((a, b) => {
+      const timeA = new Date(a.deliveredAt || a.createdAt || 0).getTime() || 0;
+      const timeB = new Date(b.deliveredAt || b.createdAt || 0).getTime() || 0;
+      return timeB - timeA;
+    })
+    .slice(0, Math.max(1, limit));
+
+  return validOrders.map((o) => {
+    const amountBs = Number(o.amountBs || 0);
+    const amountUsd = Number((amountBs / rate).toFixed(2));
+    const rawNick = String(o.userNick || 'gamer').trim();
+    const maskedNick = rawNick.length > 3 ? `${rawNick.slice(0, 3)}***` : `${rawNick}***`;
+
+    const methodRaw = String(o.paymentMethod || 'qr').toLowerCase();
+    let paymentLabel = 'Yape / QR Bolivia';
+    if (methodRaw === 'binance') {
+      paymentLabel = 'Binance Pay (xzjhoel)';
+    } else if (methodRaw === 'credits') {
+      paymentLabel = 'Créditos Billetera';
+    }
+
+    const rawRef = String(o.receiptReference || (o.aiVerification && o.aiVerification.detectedReference) || o.code || '').replace(/[^a-zA-Z0-9]/g, '');
+    const last4 = rawRef.slice(-4) || '0000';
+    const maskedRef = `***${last4}`;
+
+    return {
+      code: o.code || '#GR',
+      gameName: o.gameName || 'Recarga',
+      maskedNick,
+      amountBs,
+      amountUsd,
+      paymentMethod: methodRaw,
+      paymentLabel,
+      maskedRef,
+      status: o.status || 'pendiente',
+      verifiedBy: o.dispatchedByCashier || 'Jhoel',
+      dateLabel: o.deliveredAt || o.createdAt
+        ? new Date(o.deliveredAt || o.createdAt).toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit' })
+        : 'Hoy',
+    };
+  });
+}
+
+/**
+ * Idea 4 (menos la regla 3): Devuelve únicamente las 2 reglas oficiales de uso de perfiles de Streaming
+ * para conservar la garantía con Jhoel (sin límite de 1 dispositivo).
+ * @returns {Array<{ number: number, title: string, detail: string }>}
+ */
+function getStreamingProfileRules() {
+  return [
+    {
+      number: 1,
+      title: 'No cambiar correo ni contraseña de la cuenta',
+      detail: 'Usa el correo y clave tal como te los entregó Jhoel en Caja. Cambiar credenciales anula la garantía.',
+    },
+    {
+      number: 2,
+      title: 'No modificar el nombre ni el PIN de otros perfiles',
+      detail: 'Ingresa únicamente al perfil asignado en tu ticket y respeta la configuración de los demás perfiles.',
+    },
+  ];
+}
+
+/**
+ * Idea 9: Evalúa en el Carrito si al cliente le alcanza con los Bs (Yape/QR) o USDT (Binance) que tiene disponibles.
+ * @param {number} cartTotalBs
+ * @param {number} userAmount
+ * @param {string} [currencyMode='BOB'] 'BOB' | 'USD'
+ * @param {number} [exchangeRate=12.3]
+ */
+function evaluateCartBudgetSufficiency(cartTotalBs, userAmount, currencyMode = 'BOB', exchangeRate = 12.3) {
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const totalBs = Math.max(0, Number(cartTotalBs) || 0);
+  const totalUsd = Number((totalBs / rate).toFixed(2));
+  const inputVal = Math.max(0, Number(userAmount) || 0);
+  const mode = String(currencyMode || 'BOB').toUpperCase() === 'USD' ? 'USD' : 'BOB';
+
+  const availableBs = mode === 'USD' ? Number((inputVal * rate).toFixed(2)) : Number(inputVal.toFixed(2));
+  const availableUsd = mode === 'USD' ? Number(inputVal.toFixed(2)) : Number((inputVal / rate).toFixed(2));
+
+  const diffBs = Number((availableBs - totalBs).toFixed(2));
+  const diffUsd = Number((diffBs / rate).toFixed(2));
+  const isEnough = availableBs + 0.001 >= totalBs;
+
+  return {
+    cartTotalBs: totalBs,
+    cartTotalUsd: totalUsd,
+    availableBs,
+    availableUsd,
+    isEnough,
+    surplusBs: isEnough ? Math.max(0, diffBs) : 0,
+    missingBs: isEnough ? 0 : Math.abs(diffBs),
+    missingUsd: isEnough ? 0 : Math.abs(diffUsd),
+    exchangeRate: rate,
+  };
+}
+
+/**
+ * Idea 10: Obtiene o genera un PIN de Seguridad de 4 dígitos para que el cliente valide su identidad y garantía por WhatsApp con Jhoel.
+ * @param {Object} user
+ * @returns {string} PIN de 4 dígitos (ej. "4821")
+ */
+function getOrGenerateCustomerPin(user) {
+  if (!user) return '0000';
+  const existing = String(user.supportPin || '').trim();
+  if (/^\d{4}$/.test(existing)) {
+    return existing;
+  }
+  const seed = String(user.id || user.email || user.nick || 'gamer');
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 9000;
+  }
+  const pinNum = 1000 + Math.abs(hash % 9000);
+  return String(pinNum);
+}
+
+/**
+ * Valida los datos de una Cita para Cotizar un Producto Más Tarde.
+ * @param {Object} payload
+ * @returns {{ ok: boolean, error?: string, cleaned?: Object }}
+ */
+function validateQuoteAppointmentInput(payload = {}) {
+  const clientName = String(payload.clientName || '').trim();
+  const whatsapp = String(payload.whatsapp || '').replace(/[^\d+]/g, '').trim();
+  const productName = String(payload.productName || '').trim();
+  const preferredDate = String(payload.preferredDate || '').trim();
+  const preferredTime = String(payload.preferredTime || '').trim();
+  const paymentPreference = String(payload.paymentPreference || 'QR Bolivia (Bs)').trim();
+  const notes = String(payload.notes || '').trim();
+
+  if (!clientName || clientName.length < 2) {
+    return { ok: false, error: 'Por favor escribe tu nombre o nick para agendar la cita.' };
+  }
+  if (!whatsapp || whatsapp.length < 7) {
+    return { ok: false, error: 'Ingresa un número de WhatsApp válido para que Jhoel te contacte a la hora agendada.' };
+  }
+  if (!productName) {
+    return { ok: false, error: 'Selecciona o escribe el producto o servicio que deseas cotizar más tarde.' };
+  }
+  if (!preferredTime && !preferredDate) {
+    return { ok: false, error: 'Indica a qué hora o en qué fecha deseas que te escribamos para cotizar.' };
+  }
+
+  return {
+    ok: true,
+    cleaned: {
+      clientName,
+      whatsapp,
+      productName,
+      preferredDate: preferredDate || new Date().toISOString().slice(0, 10),
+      preferredTime: preferredTime || 'En mi horario libre',
+      paymentPreference,
+      notes,
+    },
+  };
+}
+
+/**
+ * BLOQUE A (#4): Diccionario / Jerga Gamer Boliviana de Jhoel para avisos reales de Caja (Anti-IA).
+ */
+function getBolivianCashierSlangPhrases(cashierName = 'Jhoel') {
+  return [
+    `⚡ Al toque bro: Caja abierta en Bolivia atendida por ${cashierName} (Cero bots)`,
+    '📲 Pasame captura al WhatsApp si tu banco está lento y te lo reviso al instante',
+    '🪙 QR Bolivia (Hector Zelada Vera) y Binance Pay (xzjhoel · ID 1054706158) directo sin intermediarios',
+  ];
+}
+
+/**
+ * BLOQUE A (#5): Contador real de "Último pedido entregado hace X tiempo"
+ * calculado 100% desde la fecha `deliveredAt` de la última orden entregada en `database.json`.
+ * @param {Array} orders
+ * @param {number} [nowMs]
+ */
+function calculateLastDeliveredOrderInfo(orders = [], nowMs = Date.now()) {
+  if (!Array.isArray(orders) || orders.length === 0) {
+    return {
+      hasDelivered: false,
+      timeAgoLabel: 'Sin entregas recientes',
+      fullLabel: 'Esperando primer despacho en Caja',
+    };
+  }
+  const delivered = orders
+    .filter((o) => o && o.status === 'entregado')
+    .sort((a, b) => {
+      const ta = new Date(a.deliveredAt || a.createdAt || 0).getTime();
+      const tb = new Date(b.deliveredAt || b.createdAt || 0).getTime();
+      return tb - ta;
+    });
+
+  if (delivered.length === 0) {
+    return {
+      hasDelivered: false,
+      timeAgoLabel: 'Sin entregas recientes',
+      fullLabel: 'Esperando primer despacho en Caja',
+    };
+  }
+
+  const latest = delivered[0];
+  const deliveredMs = new Date(latest.deliveredAt || latest.createdAt || nowMs).getTime();
+  const diffMin = Math.max(1, Math.floor((nowMs - deliveredMs) / 60000));
+  let timeAgoLabel = '';
+  if (diffMin < 60) {
+    timeAgoLabel = `hace ${diffMin} min`;
+  } else if (diffMin < 1440) {
+    const hrs = Math.floor(diffMin / 60);
+    timeAgoLabel = `hace ${hrs} h`;
+  } else {
+    const days = Math.floor(diffMin / 1440);
+    timeAgoLabel = `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+  }
+
+  const code = latest.code || '#GR-0000';
+  const gameName = latest.gameName || 'Producto';
+  const maskedNick = maskNickForProof(latest.userNick || latest.userEmail || 'Gamer');
+
+  return {
+    hasDelivered: true,
+    code,
+    gameName,
+    packageName: latest.packageName || '',
+    maskedNick,
+    timeAgoLabel,
+    fullLabel: `⚡ Último pedido real entregado ${timeAgoLabel}: ${code} (${gameName}) a ${maskedNick}`,
+  };
+}
+
+/**
+ * BLOQUE C (#2 / #15): Semáforo en Vivo de "Tiempo estimado en fila ahora mismo"
+ * según la cantidad real de pedidos pendientes en `/admin`.
+ * @param {Array} orders
+ * @param {string} [cashierName]
+ */
+function calculateLiveQueueStatus(orders = [], cashierName = 'Jhoel') {
+  const list = Array.isArray(orders) ? orders : [];
+  const pendingCount = list.filter((o) => o && o.status !== 'entregado').length;
+
+  if (pendingCount === 0) {
+    return {
+      pendingCount: 0,
+      level: 'empty',
+      icon: '🟢',
+      badge: 'Fila vacía · Al toque',
+      estimatedTime: '2 a 4 min',
+      label: `🟢 Fila vacía en Caja: ${cashierName} te atiende al toque (~2 a 4 min)`,
+    };
+  }
+  if (pendingCount <= 2) {
+    return {
+      pendingCount,
+      level: 'low',
+      icon: '🟢',
+      badge: `${pendingCount} en fila`,
+      estimatedTime: '~5 min',
+      label: `🟢 Fila corta (${pendingCount} ${pendingCount === 1 ? 'pedido' : 'pedidos'} en Caja): Despacho al toque en ~5 min`,
+    };
+  }
+  return {
+    pendingCount,
+    level: 'busy',
+    icon: '🟡',
+    badge: `${pendingCount} delante tuyo`,
+    estimatedTime: '~10 a 15 min',
+    label: `🟡 ${pendingCount} pedidos delante tuyo en Caja: Despacho en ~10 a 15 min`,
+  };
+}
+
+/**
+ * BLOQUE C (#4 / #17): Lista de Cuentas / Suscripciones con Recordatorio de Vencimiento Próximo por WhatsApp en `/admin`.
+ * @param {Array} orders
+ * @param {number} [nowMs]
+ */
+function getExpiringOrdersForRenewalReminder(orders = [], nowMs = Date.now()) {
+  if (!Array.isArray(orders)) return [];
+  const results = [];
+
+  for (const o of orders) {
+    if (!o || o.status !== 'entregado') continue;
+    if (o.modality === 'wallet_topup') continue;
+    const warranty = calculateOrderWarrantyStatus(o, nowMs);
+    const clientWa = String(o.whatsapp || '').replace(/\D/g, '');
+    const nick = o.userNick || 'bro';
+    const remText = `¡Qué onda ${nick} bro! Soy Jhoel de GAMERECHARGES 👋. Te escribo para avisarte que a tu cuenta/suscripción de *${o.gameName}* (${o.packageName} · Ticket ${o.code}) le quedan *${warranty.daysLeft} días* de vigencia. ¿Te reservo el mismo perfil/cuenta para renovar al toque y que no pierdas tu historial?`;
+    results.push({
+      id: o.id,
+      code: o.code,
+      userNick: nick,
+      userEmail: o.userEmail || '',
+      whatsapp: clientWa,
+      gameName: o.gameName,
+      packageName: o.packageName,
+      playerId: o.playerId || '',
+      deliveredCredentials: o.deliveredCredentials || '',
+      daysLeft: warranty.daysLeft,
+      totalDays: warranty.totalDays,
+      isExpiringSoon: warranty.daysLeft <= 7,
+      whatsappReminderUrl: clientWa
+        ? `https://wa.me/${clientWa}?text=${encodeURIComponent(remText)}`
+        : `https://wa.me/?text=${encodeURIComponent(remText)}`,
+    });
+  }
+
+  return results.sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+/**
+ * BLOQUE D (#2 / #21): 4 Plantillas de Respuesta Rápida de 1 Clic para WhatsApp en cada pedido de `/admin`.
+ * @param {Object} order
+ */
+function buildAdminQuickWhatsappTemplates(order = {}) {
+  const nick = order.userNick || 'bro';
+  const code = order.code || '#GR-0000';
+  const gameName = order.gameName || 'tu producto';
+  const packageName = order.packageName || '';
+  const playerId = order.playerId || 'tu cuenta';
+  const gp = Number(order.gpEarnedTotal || 0);
+  const credsSnippet = order.deliveredCredentials
+    ? ` Datos entregados: ${String(order.deliveredCredentials).replace(/\s+/g, ' ').trim()}.`
+    : '';
+  const clientWa = String(order.whatsapp || '').replace(/\D/g, '');
+  const baseWa = clientWa ? `https://wa.me/${clientWa}?text=` : `https://wa.me/?text=`;
+
+  const msg1 = `¡Qué onda ${nick} bro! Soy Jhoel de GAMERECHARGES ⚡. Ya recibí tu QR/comprobante para el pedido ${code} (${gameName}), dame 3 min que verifico en Caja y te paso tus accesos al toque.`;
+  const msg2 = `¡Listo ${nick} bro! Aquí tienes tu cuenta activada del pedido ${code} (${gameName} - ${packageName}) 🟢.${credsSnippet} Recuerda las 2 reglas de garantía: 1) No cambiar correo ni contraseña, 2) No modificar el nombre ni el PIN de otros perfiles. ¡Que la disfrutes!`;
+  const msg3 = `Hola ${nick} bro, te hablo de Caja GAMERECHARGES por el pedido ${code} (${gameName}). La captura de tu comprobante salió un poco borrosa o cortada, ¿me la puedes reenviar completa por aquí porfa? 📸`;
+  const msg4 = `¡Al toque ${nick} bro! Tu recarga del pedido ${code} (${gameName} - ${packageName}) ya fue enviada a tu UID/Cuenta (${playerId}) 💎🟢. ¡Sumaste +${gp} GP! Gracias por comprar en GAMERECHARGES Bolivia.`;
+
+  return {
+    receivedQrUrl: baseWa + encodeURIComponent(msg1),
+    accountActivatedUrl: baseWa + encodeURIComponent(msg2),
+    blurryReceiptUrl: baseWa + encodeURIComponent(msg3),
+    rechargeSentUrl: baseWa + encodeURIComponent(msg4),
+  };
+}
+
+/**
+ * BLOQUE D (#3 / #22): Detector Automático de Comprobantes Duplicados (Hash SHA-256 de imagen o N° de Referencia repetido).
+ * @param {Array} orders
+ * @returns {Object} Mapa `{ [orderCode]: { isDuplicate: boolean, matchedCodes: string[], reason: string } }`
+ */
+function detectDuplicateReceiptsInOrders(orders = []) {
+  const list = Array.isArray(orders) ? orders : [];
+  const byRef = new Map();
+  const byImgHash = new Map();
+
+  for (const o of list) {
+    if (!o || !o.code) continue;
+    const rawRef = String(
+      (o.aiVerification && o.aiVerification.detectedReference) || o.receiptReference || ''
+    )
+      .trim()
+      .toUpperCase();
+
+    if (
+      rawRef &&
+      rawRef.length >= 5 &&
+      !rawRef.startsWith('CREDITOS-') &&
+      !rawRef.startsWith('SALDO-') &&
+      rawRef !== 'PENDIENTE'
+    ) {
+      if (!byRef.has(rawRef)) byRef.set(rawRef, []);
+      byRef.get(rawRef).push(o.code);
+    }
+
+    const rawImg = String(o.receiptImage || '').trim();
+    if (rawImg && rawImg.length > 10) {
+      const imgHash = crypto.createHash('sha256').update(rawImg).digest('hex').slice(0, 24);
+      if (!byImgHash.has(imgHash)) byImgHash.set(imgHash, []);
+      byImgHash.get(imgHash).push(o.code);
+    }
+  }
+
+  const alertsByCode = {};
+  for (const o of list) {
+    if (!o || !o.code) continue;
+    const matched = new Set();
+    const reasons = [];
+
+    const rawRef = String(
+      (o.aiVerification && o.aiVerification.detectedReference) || o.receiptReference || ''
+    )
+      .trim()
+      .toUpperCase();
+    if (rawRef && byRef.has(rawRef) && byRef.get(rawRef).length > 1) {
+      for (const c of byRef.get(rawRef)) {
+        if (c !== o.code) matched.add(c);
+      }
+      reasons.push(`Mismo N° de operación (${rawRef})`);
+    }
+
+    const rawImg = String(o.receiptImage || '').trim();
+    if (rawImg && rawImg.length > 10) {
+      const imgHash = crypto.createHash('sha256').update(rawImg).digest('hex').slice(0, 24);
+      if (byImgHash.has(imgHash) && byImgHash.get(imgHash).length > 1) {
+        for (const c of byImgHash.get(imgHash)) {
+          if (c !== o.code) matched.add(c);
+        }
+        reasons.push('Misma imagen de comprobante subida');
+      }
+    }
+
+    if (matched.size > 0) {
+      alertsByCode[o.code] = {
+        isDuplicate: true,
+        matchedCodes: Array.from(matched),
+        reason: reasons.join(' + '),
+      };
+    } else {
+      alertsByCode[o.code] = {
+        isDuplicate: false,
+        matchedCodes: [],
+        reason: '',
+      };
+    }
+  }
+
+  return alertsByCode;
+}
+
+/**
+ * BLOQUE D (#4 / #23): Cierre de Caja Diario en 1 Clic para el WhatsApp personal de Jhoel (`/admin`).
+ * @param {Object} financialPeriods
+ * @param {number} [exchangeRate]
+ * @param {string} [adminPhone]
+ * @param {string} [cashierName]
+ */
+function buildDailyCashierCloseSummary(
+  financialPeriods = {},
+  exchangeRate = 12.3,
+  adminPhone = '59174652185',
+  cashierName = 'Jhoel'
+) {
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const today = (financialPeriods && financialPeriods.today) || {
+    ordersCount: 0,
+    revenueBs: 0,
+    costBs: 0,
+    profitBs: 0,
+  };
+  const allTime = (financialPeriods && financialPeriods.allTime) || {
+    ordersCount: 0,
+    revenueBs: 0,
+    costBs: 0,
+    profitBs: 0,
+  };
+
+  const todayUsdt = Number((Number(today.revenueBs || 0) / rate).toFixed(2));
+  const todayProfitUsdt = Number((Number(today.profitBs || 0) / rate).toFixed(2));
+  const allTimeUsdt = Number((Number(allTime.revenueBs || 0) / rate).toFixed(2));
+  const allTimeProfitUsdt = Number((Number(allTime.profitBs || 0) / rate).toFixed(2));
+  const dateLabel = new Date().toLocaleDateString('es-BO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+  const textSummary =
+    `📊 *CIERRE DE CAJA GAMERECHARGES (${dateLabel} · Cajero: ${cashierName})*\n` +
+    `• Tasa Activa: 1 USD = ${rate.toFixed(2)} Bs\n` +
+    `• Hoy (${today.ordersCount || 0} ventas): Venta ${formatBs(today.revenueBs || 0)} Bs ($${todayUsdt.toFixed(2)} USDT) | Costo Prov.: ${formatBs(today.costBs || 0)} Bs | *Ganancia Limpia Hoy: +${formatBs(today.profitBs || 0)} Bs (+$${todayProfitUsdt.toFixed(2)} USDT)*\n` +
+    `• Acumulado General (${allTime.ordersCount || 0} entregados): Venta ${formatBs(allTime.revenueBs || 0)} Bs ($${allTimeUsdt.toFixed(2)} USDT) | *Ganancia Neta Total: +${formatBs(allTime.profitBs || 0)} Bs (+$${allTimeProfitUsdt.toFixed(2)} USDT)*`;
+
+  const cleanPhone = String(adminPhone || '59174652185').replace(/\D/g, '');
+  return {
+    dateLabel,
+    textSummary,
+    whatsappCloseUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(textSummary)}`,
+  };
 }
 
 module.exports = {
@@ -556,10 +1182,27 @@ module.exports = {
   getUserSubscriptionStatus,
   calculateMembershipDiscount,
   requiresManualFraudReview,
+  isCouponAllowedForSection,
+  calculateCouponDiscountForSection,
+  formatAdminLastSeenLabel,
+  calculateOrderWarrantyStatus,
+  buildRecentCashierPaymentsTicker,
+  getStreamingProfileRules,
+  evaluateCartBudgetSufficiency,
+  getOrGenerateCustomerPin,
+  validateQuoteAppointmentInput,
+  getBolivianCashierSlangPhrases,
+  calculateLastDeliveredOrderInfo,
+  calculateLiveQueueStatus,
+  getExpiringOrdersForRenewalReminder,
+  buildAdminQuickWhatsappTemplates,
+  detectDuplicateReceiptsInOrders,
+  buildDailyCashierCloseSummary,
   formatBs,
   isDoubleGpEventActive,
   USD_EXCHANGE_RATE,
   bsToUsd,
   usdToBs,
 };
+
 

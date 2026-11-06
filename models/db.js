@@ -21,6 +21,9 @@ const DEFAULT_SCHEMA = {
     maintenanceMode: false,
     autoCloudSync: true,
     whatsappNumber: '59174652185',
+    cashierName: 'Jhoel',
+    cashierSchedule: '09:00 a 23:30 BOT',
+    cashierAvgTime: '4 min',
     discordWebhookUrl:
       'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo',
     discordProofWebhookUrl:
@@ -33,11 +36,18 @@ const DEFAULT_SCHEMA = {
       startedAt: null,
       label: 'Evento Happy Hour 2x GP',
     },
-    binanceAvailable: false, // Temporalmente deshabilitado hasta configurar la cuenta oficial
-    binancePayId: '591746521',
-    binanceAccountName: 'Hector Zelada Vera',
+    binanceAvailable: true,
+    binancePayId: '1054706158',
+    binanceAccountName: 'xzjhoel',
     binanceUsdtNetwork: 'USDT (Binance Pay / TRC-20)',
-    usdExchangeRate: 12.11, // Tipo de cambio actual: 1 USD = 12.11 Bs en Bolivia
+    usdExchangeRate: 12.3, // Tipo de cambio actual fijado por Caja: 1 USD = 12.30 Bs en Bolivia
+    lastAdminSeenAt: new Date().toISOString(),
+    bankStatusNotice:
+      '⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR',
+    bankStatusLevel: 'normal',
+    dailyRestockLog:
+      '📌 Bitácora de Jhoel hoy: Entraron +10 cuentas de YouTube Premium Anual, Spotify y licencias verificadas (Proveedor Perú #1). Netflix Ultra HD sigue en reposición (puedes pedir aviso por WhatsApp sin pagar aún).',
+    dailyRestockUpdatedAt: new Date().toISOString(),
   },
   users: [],
   products: [],
@@ -47,11 +57,33 @@ const DEFAULT_SCHEMA = {
   feedback: [],
   news: [],
   reviews: [],
+  chatReferences: [],
+  quoteAppointments: [],
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
 let writeQueue = Promise.resolve();
 let backupIntervalId = null;
+
+// BLOQUE B (#4): CACHÉ EN MEMORIA RAM DE database.json PARA LECTURAS INSTANTÁNEAS (~0-1ms)
+let inMemoryDbCache = null;
+let inMemoryDbMtimeMs = 0;
+
+function normalizeParsedDb(parsed) {
+  return {
+    settings: { ...DEFAULT_SCHEMA.settings, ...((parsed && parsed.settings) || {}) },
+    users: Array.isArray(parsed && parsed.users) ? parsed.users : [],
+    products: Array.isArray(parsed && parsed.products) ? parsed.products : [],
+    orders: Array.isArray(parsed && parsed.orders) ? parsed.orders : [],
+    giftCodes: Array.isArray(parsed && parsed.giftCodes) ? parsed.giftCodes : [],
+    coupons: Array.isArray(parsed && parsed.coupons) ? parsed.coupons : [],
+    feedback: Array.isArray(parsed && parsed.feedback) ? parsed.feedback : [],
+    news: Array.isArray(parsed && parsed.news) ? parsed.news : [],
+    reviews: Array.isArray(parsed && parsed.reviews) ? parsed.reviews : [],
+    chatReferences: Array.isArray(parsed && parsed.chatReferences) ? parsed.chatReferences : [],
+    quoteAppointments: Array.isArray(parsed && parsed.quoteAppointments) ? parsed.quoteAppointments : [],
+  };
+}
 
 /**
  * Encola una operación exclusiva sobre database.json para que se ejecute secuencialmente.
@@ -79,30 +111,30 @@ async function ensureDBExists() {
 }
 
 /**
- * Lee el contenido actual de database.json de forma segura.
+ * Lee el contenido actual de database.json usando Caché en Memoria RAM (Bloque B #4)
+ * y solo re-lee de disco si el archivo cambió (mtimeMs).
  * @returns {Promise<Object>}
  */
 async function readDB() {
   await ensureDBExists();
-  const raw = await fs.readFile(DB_PATH, 'utf-8');
   try {
+    const stat = await fs.stat(DB_PATH);
+    if (inMemoryDbCache && stat.mtimeMs === inMemoryDbMtimeMs) {
+      return structuredClone(inMemoryDbCache);
+    }
+    const raw = await fs.readFile(DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw);
-    return {
-      settings: { ...DEFAULT_SCHEMA.settings, ...(parsed.settings || {}) },
-      users: Array.isArray(parsed.users) ? parsed.users : [],
-      products: Array.isArray(parsed.products) ? parsed.products : [],
-      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-      giftCodes: Array.isArray(parsed.giftCodes) ? parsed.giftCodes : [],
-      coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
-      feedback: Array.isArray(parsed.feedback) ? parsed.feedback : [],
-      news: Array.isArray(parsed.news) ? parsed.news : [],
-      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
-    };
+    const normalized = normalizeParsedDb(parsed);
+    inMemoryDbCache = normalized;
+    inMemoryDbMtimeMs = stat.mtimeMs;
+    return structuredClone(normalized);
   } catch (err) {
     console.error('[DB PARSE ERROR] Intentando recuperar desde backup:', err.message);
     try {
       const backupRaw = await fs.readFile(BACKUP_PATH, 'utf-8');
-      return JSON.parse(backupRaw);
+      const recovered = normalizeParsedDb(JSON.parse(backupRaw));
+      inMemoryDbCache = recovered;
+      return structuredClone(recovered);
     } catch {
       return JSON.parse(JSON.stringify(DEFAULT_SCHEMA));
     }
@@ -110,7 +142,7 @@ async function readDB() {
 }
 
 /**
- * Escribe datos en database.json de forma atómica y secuencial usando la cola de bloqueo.
+ * Escribe datos en database.json de forma atómica, actualiza la caché en RAM y sincroniza en segundo plano.
  * @param {Object} newData
  * @returns {Promise<Object>}
  */
@@ -118,15 +150,19 @@ function writeDB(newData) {
   return enqueueLock(async () => {
     if (!newData.settings) newData.settings = {};
     newData.settings.lastUpdated = Date.now();
+    const normalized = normalizeParsedDb(newData);
     const tempPath = `${DB_PATH}.tmp`;
-    const payload = JSON.stringify(newData, null, 2);
+    const payload = JSON.stringify(normalized, null, 2);
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
+    const stat = await fs.stat(DB_PATH).catch(() => null);
+    inMemoryDbCache = structuredClone(normalized);
+    if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    await saveDatabaseToCloud(newData).catch((err) => {
+    await saveDatabaseToCloud(normalized).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
-    return newData;
+    return normalized;
   });
 }
 
@@ -142,15 +178,19 @@ function updateDB(mutatorFn) {
     const updatedData = (await mutatorFn(currentData)) || currentData;
     if (!updatedData.settings) updatedData.settings = {};
     updatedData.settings.lastUpdated = Date.now();
+    const normalized = normalizeParsedDb(updatedData);
     const tempPath = `${DB_PATH}.tmp`;
-    const payload = JSON.stringify(updatedData, null, 2);
+    const payload = JSON.stringify(normalized, null, 2);
     await fs.writeFile(tempPath, payload, 'utf-8');
     await fs.rename(tempPath, DB_PATH);
+    const stat = await fs.stat(DB_PATH).catch(() => null);
+    inMemoryDbCache = structuredClone(normalized);
+    if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    await saveDatabaseToCloud(updatedData).catch((err) => {
+    await saveDatabaseToCloud(normalized).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
-    return updatedData;
+    return normalized;
   });
 }
 

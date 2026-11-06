@@ -88,6 +88,7 @@ router.post('/perfil/guardar-id', catalogController.savePlayerIdToProfile);
 router.post('/perfil/eliminar-id', catalogController.deleteSavedPlayerId);
 router.post('/perfil/aplicar-referido', catalogController.applyReferralCode);
 router.post('/perfil/reclamar-mision', catalogController.claimGamerMission);
+router.post('/perfil/actualizar-pin', catalogController.updateCustomerPin);
 
 // API de Verificación de Comprobantes QR con IA (Fecha de Hoy + Destinatario Hector Zelada Vera)
 router.post('/api/verify-receipt-ai', catalogController.verifyReceiptAiApi);
@@ -98,6 +99,11 @@ router.post('/api/support-ai', aiSupportController.askSupportAi);
 // Página aparte: Servidores de Juegos y Estado de Recargas en Vivo
 router.get('/estado', catalogController.renderStatusPage);
 
+// Página aparte: Agendar Cita para Cotizar un Producto o Servicio Más Tarde
+router.get('/citas', catalogController.renderQuoteAppointmentsPage);
+router.post('/citas/agendar', catalogController.createQuoteAppointment);
+
 module.exports = router;
+
 
 

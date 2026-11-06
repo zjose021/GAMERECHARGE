@@ -128,7 +128,76 @@
         <% }) %>
       </div>
     <% } %>
+
+    <!-- IDEA 3: CAPTURAS REALES DE WHATSAPP / DISCORD EN "REFERENCIAS DE CLIENTES" (100% BASE DE DATOS) -->
+    <div id="referencias-chat" class="mt-14 pt-10 border-t border-white/10 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[11px] font-black uppercase tracking-widest mb-2">
+            💬 IDEA 3 · REFERENCIAS REALES DE WHATSAPP &amp; DISCORD
+          </span>
+          <h2 class="text-2xl md:text-3xl font-extrabold font-display text-white">
+            Capturas Reales de Chats de Clientes
+          </h2>
+          <p class="text-slate-400 text-xs sm:text-sm max-w-2xl mt-1">
+            Capturas reales subidas directamente por Caja (<strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>) cuando el cliente confirma en WhatsApp o Discord: <em>"Ya me llegó bro, gracias"</em>. Cero capturas falsas.
+          </p>
+        </div>
+        <% if (user && user.role === 'admin') { %>
+          <a
+            href="/admin#referencias-chat"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0"
+          >
+            + Subir Captura Real en Admin
+          </a>
+        <% } %>
+      </div>
+
+      <% if (!chatReferences || chatReferences.length === 0) { %>
+        <div class="rounded-3xl bg-slate-900/60 border border-white/10 p-8 text-center max-w-2xl mx-auto space-y-2">
+          <p class="text-base font-bold text-white">Aún no se han subido capturas de chat en la base de datos</p>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Todas las referencias de esta sección son 100% reales de la base de datos. Cuando el Administrador suba una captura de confirmación de WhatsApp o Discord desde el Panel Admin, aparecerá aquí.
+          </p>
+        </div>
+      <% } else { %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <% chatReferences.forEach((ref) => { %>
+            <div class="rounded-3xl bg-slate-900/90 border border-cyan-500/30 overflow-hidden flex flex-col justify-between shadow-xl">
+              <div>
+                <div class="p-4 border-b border-white/10 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <%= ref.channel === 'Discord' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' %>">
+                      <%= ref.channel === 'Discord' ? '👾 Discord' : '📲 WhatsApp' %>
+                    </span>
+                    <h3 class="font-display font-bold text-sm text-white mt-1.5"><%= ref.productName %></h3>
+                    <p class="text-[11px] text-slate-400">Cliente: <strong class="text-slate-200"><%= ref.clientNick %></strong></p>
+                  </div>
+                  <span class="text-[10px] font-mono text-slate-400">
+                    <%= ref.createdAt ? new Date(ref.createdAt).toLocaleDateString('es-BO') : '' %>
+                  </span>
+                </div>
+                <a href="<%= ref.imageUrl %>" target="_blank" rel="noopener noreferrer" class="block bg-black/60 overflow-hidden group">
+                  <img
+                    src="<%= ref.imageUrl %>"
+                    alt="Referencia real <%= ref.productName %>"
+                    loading="lazy"
+                    class="w-full h-64 object-contain group-hover:scale-105 transition-transform duration-300"
+                  />
+                </a>
+              </div>
+              <% if (ref.caption) { %>
+                <div class="p-3.5 bg-slate-950/90 border-t border-white/10 text-xs text-slate-300 italic">
+                  "<%= ref.caption %>"
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
   </div>
 </section>
 
 <%- include('partials/footer') %>
+

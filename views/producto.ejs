@@ -54,13 +54,159 @@
             <% if (typeof game.stockCount === 'number') { %>
               <span class="text-gray-500">·</span>
               <% if (game.stockCount === 0) { %>
-                <span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold border border-red-500/40 text-xs">🚫 Agotado</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-extrabold border border-rose-500/50 text-xs">🚫 Sin stock inmediato hoy · A pedido (Entrega máx. 48h o devolución 100%)</span>
               <% } else if (game.stockCount <= 5) { %>
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 font-bold border border-amber-400/50 text-xs animate-pulse">⚠️ ¡Solo quedan <%= game.stockCount %> unidades en stock!</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 font-bold border border-amber-400/50 text-xs animate-pulse">🔥 ¡Solo quedan <%= game.stockCount %> unidades hoy en stock!</span>
               <% } else { %>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 text-xs">✅ <%= game.stockCount %> unidades en stock</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 text-xs">✅ Quedan <%= game.stockCount %> unidades hoy en stock</span>
               <% } %>
             <% } %>
+          </div>
+
+          <!-- IDEA 2 (TURNO REAL DE CAJA + ÚLTIMA ACTIVIDAD HACE X MIN) + IDEA 6 (JERGA GAMER REAL BOLIVIA/PERÚ) -->
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-semibold">
+              <span>👨‍💻 Turno Actual en Caja:</span>
+              <strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>
+              <span class="text-cyan-300/80">(<%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %> · Despacho ~<%= (settings && settings.cashierAvgTime) ? settings.cashierAvgTime : '4 min' %>)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span><%= typeof adminLastSeenLabel !== 'undefined' ? adminLastSeenLabel : 'Jhoel estuvo activo en Caja hace 2 min' %></span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 font-semibold">
+              <% if (game.section === 'streaming') { %>
+                🔐 Perfil privado con PIN propio y garantía real
+              <% } else if (game.section === 'software') { %>
+                🔑 Licencia / cuenta verificada lista para activar
+              <% } else if (game.section === 'giftcards') { %>
+                🎁 Código PIN original enviado directo a tu cuenta
+              <% } else if (game.section === 'account_recharge' || game.requiresAccountLogin) { %>
+                🛡️ Recarga segura con cierre de sesión al terminar
+              <% } else if (game.section === 'services') { %>
+                🌐 Desarrollo web con trato directo por WhatsApp
+              <% } else { %>
+                ⚡ Recarga directa por ID (sin pedir tu clave ni correo)
+              <% } %>
+            </span>
+            <a
+              href="/citas?producto=<%= encodeURIComponent(game.name) %>"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 hover:text-white font-display font-bold transition-colors"
+            >
+              <span>📅 Cotizar o Comprar Más Tarde</span>
+            </a>
+          </div>
+
+          <% if (typeof game.stockCount === 'number' && game.stockCount === 0) { %>
+            <!-- IDEA 7 & IDEA 5: AVISO CLARO CUANDO NO HAY STOCK HOY (EJ. NETFLIX) + BOTÓN RESERVAR CUPO SIN PAGAR AÚN -->
+            <%
+              const stockAlertWaPhone = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+              const stockAlertWaMsg = encodeURIComponent(`Bro Jhoel, avísame por WhatsApp apenas te entre stock de ${game.name} para pasarte el pago por QR o Binance (Sin pagar aún).`);
+            %>
+            <div class="mt-3 rounded-2xl bg-rose-500/15 border border-rose-500/45 p-4 text-xs text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-4xl">
+              <div class="flex items-start gap-2.5">
+                <span class="text-base shrink-0">⏳</span>
+                <div>
+                  <p class="font-display font-extrabold text-rose-200 uppercase tracking-wider">
+                    Aviso de Caja: Hoy no contamos con stock inmediato de <%= game.name %> (Stock hoy: 0)
+                  </p>
+                  <p class="text-gray-200 mt-0.5 leading-relaxed">
+                    Puedes <strong class="text-emerald-300">pedirme que te avise por WhatsApp sin pagar aún</strong> apenas entren cuentas nuevas, o dejar tu pedido pagado con <strong class="text-amber-300">entrega máxima en 48 horas</strong> (si no llega en 48h, Jhoel te devuelve el <strong class="text-emerald-300">100% de tu dinero</strong>).
+                  </p>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <a
+                  href="https://wa.me/<%= stockAlertWaPhone %>?text=<%= stockAlertWaMsg %>"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs uppercase tracking-wider text-center shadow-lg shadow-emerald-500/20 transition-all"
+                >
+                  📲 Avisarme cuando llegue Stock (Sin pagar aún)
+                </a>
+                <a
+                  href="/citas?producto=<%= encodeURIComponent(game.name) %>"
+                  class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-display font-bold text-xs text-center transition-all"
+                >
+                  📅 Agendar Cita
+                </a>
+              </div>
+            </div>
+          <% } %>
+
+          <% if (game.section === 'streaming') { %>
+            <!-- IDEA 4 (MENOS LA REGLA 3): REGLAS CLARAS DE USO DE PERFILES STREAMING (SOLO REGLA 1 Y REGLA 2) -->
+            <div class="mt-3 rounded-2xl bg-[#111622] border border-cyan-500/40 p-3.5 text-xs space-y-2 max-w-4xl">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-display font-extrabold text-cyan-300 uppercase tracking-wider">
+                  🔐 Reglas Claras de Uso de Perfiles Streaming (Para no perder tu garantía con Jhoel)
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-300">
+                  Garantía Activa
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="rounded-xl bg-[#0b0f17] border border-white/10 p-2.5 flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold text-[10px] shrink-0">1</span>
+                  <p class="text-gray-200 leading-snug">
+                    <strong class="text-white">No cambiar correo ni contraseña:</strong> Usa los datos de acceso tal como te los entrega Jhoel en Caja.
+                  </p>
+                </div>
+                <div class="rounded-xl bg-[#0b0f17] border border-white/10 p-2.5 flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold text-[10px] shrink-0">2</span>
+                  <p class="text-gray-200 leading-snug">
+                    <strong class="text-white">No modificar el nombre ni el PIN de otros perfiles:</strong> Usa únicamente tu perfil asignado y respeta los demás.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- CALCULADORA DE COMBO AMIGO / DÚO EN STREAMING (PRÓXIMAMENTE) -->
+            <div class="mt-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 border border-fuchsia-400/40 p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-4xl">
+              <div class="flex items-start sm:items-center gap-2.5">
+                <span class="text-lg shrink-0">🔥</span>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-display font-extrabold text-white uppercase tracking-wider">
+                      Combo Amigo / Dúo en Streaming (2 Perfiles con Descuento)
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-400 text-black font-display font-black text-[10px] uppercase tracking-wider">
+                      ⏳ PRÓXIMAMENTE
+                    </span>
+                  </div>
+                  <p class="text-gray-300 mt-0.5">
+                    Muy pronto podrás combinar 2 perfiles de streaming en un solo pack con descuento automático. Si quieres cotizar un combo hoy mismo, <a href="/citas?producto=<%= encodeURIComponent('Combo Dúo: ' + game.name) %>" class="text-amber-300 underline font-bold hover:text-white">deja una cita con Jhoel aquí</a>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          <% } %>
+
+          <!-- IDEA 3 + BLOQUE C #2 (SEMÁFORO DE FILA EN VIVO) + BLOQUE A #5 (ÚLTIMO PEDIDO ENTREGADO) + BLOQUE A #4 (JERGA GAMER BOLIVIANA) -->
+          <div id="aviso-bancos-bolivia-hoy" class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/40 px-3.5 py-2.5 space-y-2 text-xs max-w-4xl">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-amber-100">
+                <span class="px-2 py-0.5 rounded bg-amber-400 text-black font-display font-black text-[10px] uppercase tracking-wider shrink-0">
+                  🏦 Reporte Bancos Hoy
+                </span>
+                <span>
+                  <%= (typeof settings !== 'undefined' && settings && settings.bankStatusNotice) ? settings.bankStatusNotice : '⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR' %>
+                </span>
+              </div>
+            </div>
+            <div class="pt-1.5 border-t border-amber-400/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span id="semaforo-fila-producto" class="font-bold text-emerald-300">
+                <%= (typeof liveQueueStatus !== 'undefined' && liveQueueStatus && liveQueueStatus.label) ? liveQueueStatus.label : '🟢 Fila vacía en Caja: Jhoel te atiende al toque (~2 a 4 min)' %>
+              </span>
+              <% if (typeof lastDeliveredOrderInfo !== 'undefined' && lastDeliveredOrderInfo && lastDeliveredOrderInfo.hasDelivered) { %>
+                <span id="ultimo-entregado-producto" class="font-mono text-cyan-300">
+                  <%= lastDeliveredOrderInfo.fullLabel %>
+                </span>
+              <% } %>
+            </div>
+            <p class="text-[11px] text-amber-200/90 italic">
+              <%= (typeof bolivianCashierSlang !== 'undefined' && bolivianCashierSlang && bolivianCashierSlang.checkoutTip) ? bolivianCashierSlang.checkoutTip : '📲 Pasame captura al WhatsApp si tu banco está lento; reviso tu operación manual al instante sin hacerte esperar.' %>
+            </p>
           </div>
         </div>
       </div>
@@ -147,13 +293,32 @@
       </div>
     <% } %>
 
+    <!-- BARRA RÁPIDA EN CELULAR: SALTAR DIRECTO AL FORMULARIO DE PAGO -->
+    <% const initialPkgMobile = currencyPackages[0] || passPackages[0]; %>
+    <% if (initialPkgMobile) { %>
+      <div class="md:hidden sticky top-[53px] z-30 -mx-1 px-3 py-2.5 rounded-2xl bg-[#111622]/95 backdrop-blur-md border border-cyan-400/35 shadow-lg flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block leading-none">Paquete seleccionado:</span>
+          <p id="mobile-quick-pkg-label" class="text-xs font-display font-extrabold text-white truncate mt-0.5">
+            <%= initialPkgMobile.name %> · <%= formatBs(initialPkgMobile.effectivePriceBs || initialPkgMobile.priceBs) %> Bs
+          </p>
+        </div>
+        <a
+          href="#selected-package-summary"
+          class="px-3.5 py-2 rounded-xl bg-cyan-400 text-black font-display font-black text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0 shadow-sm"
+        >
+          Ir a Pagar ↓
+        </a>
+      </div>
+    <% } %>
+
     <!-- SECCIÓN 1: PAQUETES DE MONEDA PRINCIPAL (EJ. DIAMANTES) -->
     <div>
-      <h2 class="font-display font-bold text-sm sm:text-base uppercase tracking-wider text-gray-300 mb-5">
+      <h2 class="font-display font-bold text-xs sm:text-base uppercase tracking-wider text-gray-300 mb-3.5 sm:mb-5">
         <%= game.currencyName %>
       </h2>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <% currencyPackages.forEach(function(pkg, index) { %>
           <% const effectivePrice = pkg.effectivePriceBs || pkg.priceBs; %>
           <button
@@ -164,61 +329,62 @@
             data-pkg-raw-price="<%= effectivePrice %>"
             data-pkg-price="<%= formatBs(effectivePrice) %>"
             data-pkg-gp="<%= pkg.gamerPointsEarned %>"
-            class="package-card text-left p-5 flex flex-col justify-between cursor-pointer <%= index === 0 ? 'selected' : '' %>"
+            onclick="var lbl=document.getElementById('mobile-quick-pkg-label'); if(lbl){lbl.textContent=this.getAttribute('data-pkg-name')+' · '+this.getAttribute('data-pkg-price')+' Bs';}"
+            class="package-card text-left p-3.5 sm:p-5 flex flex-col justify-between cursor-pointer <%= index === 0 ? 'selected' : '' %>"
           >
-            <div class="flex items-center justify-between gap-2 mb-4 w-full">
-              <span class="text-gray-400">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4 w-full">
+              <span class="text-gray-400 hidden xs:inline sm:inline">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 6-8 12L4 9l8-6z" />
                 </svg>
               </span>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1">
                 <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                  <span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-display font-bold uppercase">
-                    ⚡ FLASH -<%= pkg.flashDiscountPct %>%
+                  <span class="px-1.5 sm:px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[9px] sm:text-[10px] font-display font-bold uppercase">
+                    ⚡ -<%= pkg.flashDiscountPct %>%
                   </span>
                 <% } %>
                 <% if (pkg.bonus) { %>
-                  <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] sm:text-[11px] font-semibold">
                     <%= pkg.bonus %>
                   </span>
                 <% } %>
               </div>
             </div>
 
-            <p class="font-semibold text-base text-white mb-2">
+            <p class="font-semibold text-xs sm:text-base text-white mb-2 leading-snug">
               <%= pkg.name %>
             </p>
 
             <% if (Array.isArray(pkg.features) && pkg.features.length > 0) { %>
-              <ul class="w-full space-y-1.5 mb-3 text-left border-t border-white/[0.06] pt-2.5">
+              <ul class="w-full space-y-1 mb-2.5 sm:mb-3 text-left border-t border-white/[0.06] pt-2">
                 <% pkg.features.forEach(function(feat) { %>
-                  <li class="flex items-center gap-2 text-xs text-gray-300">
-                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black shrink-0">✓</span>
-                    <span><%= feat %></span>
+                  <li class="flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-300">
+                    <span class="inline-flex items-center justify-center w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[9px] font-black shrink-0">✓</span>
+                    <span class="truncate"><%= feat %></span>
                   </li>
                 <% }); %>
               </ul>
             <% } %>
 
             <div class="w-full pt-2 border-t border-white/[0.06]">
-              <% const pkgRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11; %>
+              <% const pkgRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.3; %>
               <% const pkgUsdVal = pkg.usdPrice ? Number(pkg.usdPrice).toFixed(2) : (effectivePrice / pkgRate).toFixed(2); %>
-              <div class="flex items-baseline justify-between gap-2">
+              <div class="flex flex-wrap items-baseline justify-between gap-1">
                 <p
-                  class="font-display font-extrabold text-xl text-neon tabular-nums"
+                  class="font-display font-extrabold text-sm sm:text-xl text-neon tabular-nums"
                   data-price-bs="<%= effectivePrice %>"
                   data-price-usd="<%= pkgUsdVal %>"
                 >
                   <%= formatBs(effectivePrice) %> Bs
                 </p>
-                <span class="text-xs font-mono text-amber-300 font-bold">($<%= pkgUsdVal %> USD)</span>
+                <span class="text-[10px] sm:text-xs font-mono text-amber-300 font-bold">($<%= pkgUsdVal %>)</span>
               </div>
               <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                <span class="text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
+                <span class="text-[10px] sm:text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
               <% } %>
-              <p class="text-xs text-gray-400 mt-1 tabular-nums">
-                Créditos o QR · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
+              <p class="text-[10px] sm:text-xs text-gray-400 mt-1 tabular-nums">
+                +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
               </p>
             </div>
           </button>
@@ -229,11 +395,11 @@
     <!-- SECCIÓN 2: TARJETAS Y PASES -->
     <% if (passPackages && passPackages.length > 0) { %>
       <div>
-        <h2 class="font-display font-bold text-sm sm:text-base uppercase tracking-wider text-gray-300 mb-5">
+        <h2 class="font-display font-bold text-xs sm:text-base uppercase tracking-wider text-gray-300 mb-3.5 sm:mb-5">
           TARJETAS Y PASES
         </h2>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <% passPackages.forEach(function(pkg) { %>
             <% const effectivePrice = pkg.effectivePriceBs || pkg.priceBs; %>
             <button
@@ -244,48 +410,49 @@
               data-pkg-raw-price="<%= effectivePrice %>"
               data-pkg-price="<%= formatBs(effectivePrice) %>"
               data-pkg-gp="<%= pkg.gamerPointsEarned %>"
-              class="package-card text-left p-5 flex flex-col justify-between cursor-pointer"
+              onclick="var lbl=document.getElementById('mobile-quick-pkg-label'); if(lbl){lbl.textContent=this.getAttribute('data-pkg-name')+' · '+this.getAttribute('data-pkg-price')+' Bs';}"
+              class="package-card text-left p-3.5 sm:p-5 flex flex-col justify-between cursor-pointer"
             >
-              <div class="flex items-center justify-between gap-2 mb-4 w-full">
-                <span class="text-amber-400">
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <div class="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-4 w-full">
+                <span class="text-amber-400 hidden xs:inline sm:inline">
+                  <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                   </svg>
                 </span>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1">
                   <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                    <span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-display font-bold uppercase">
-                      ⚡ FLASH -<%= pkg.flashDiscountPct %>%
+                    <span class="px-1.5 sm:px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[9px] sm:text-[10px] font-display font-bold uppercase">
+                      ⚡ -<%= pkg.flashDiscountPct %>%
                     </span>
                   <% } %>
-                  <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">
-                    Membresía / Pase
+                  <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] sm:text-[11px] font-semibold">
+                    Pase VIP
                   </span>
                 </div>
               </div>
 
-              <p class="font-semibold text-base text-white mb-3">
+              <p class="font-semibold text-xs sm:text-base text-white mb-2 leading-snug">
                 <%= pkg.name %>
               </p>
 
               <div class="w-full pt-2 border-t border-white/[0.06]">
-                <% const passRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11; %>
+                <% const passRate = (settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.3; %>
                 <% const passUsdVal = pkg.usdPrice ? Number(pkg.usdPrice).toFixed(2) : (effectivePrice / passRate).toFixed(2); %>
-                <div class="flex items-baseline justify-between gap-2">
+                <div class="flex flex-wrap items-baseline justify-between gap-1">
                   <p
-                    class="font-display font-extrabold text-xl text-neon tabular-nums"
+                    class="font-display font-extrabold text-sm sm:text-xl text-neon tabular-nums"
                     data-price-bs="<%= effectivePrice %>"
                     data-price-usd="<%= passUsdVal %>"
                   >
                     <%= formatBs(effectivePrice) %> Bs
                   </p>
-                  <span class="text-xs font-mono text-amber-300 font-bold">($<%= passUsdVal %> USD)</span>
+                  <span class="text-[10px] sm:text-xs font-mono text-amber-300 font-bold">($<%= passUsdVal %>)</span>
                 </div>
                 <% if (pkg.flashDiscountPct && pkg.flashDiscountPct > 0) { %>
-                  <span class="text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
+                  <span class="text-[10px] sm:text-xs text-gray-500 line-through tabular-nums block"><%= formatBs(pkg.priceBs) %> Bs</span>
                 <% } %>
-                <p class="text-xs text-gray-400 mt-1 tabular-nums">
-                  Créditos o QR · +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
+                <p class="text-[10px] sm:text-xs text-gray-400 mt-1 tabular-nums">
+                  +<%= pkg.gamerPointsEarned.toLocaleString('es-BO') %> GP
                 </p>
               </div>
             </button>
@@ -477,8 +644,81 @@
               </label>
             </div>
 
+            <!-- IDEA 10: CUPÓN MANUAL DE DESCUENTO (HABILITADO EN TODAS LAS CATEGORÍAS MENOS VIDEOJUEGOS) -->
+            <% if (typeof isCouponAllowed !== 'undefined' && isCouponAllowed) { %>
+              <div class="rounded-xl bg-[#0d0f12] border border-amber-500/35 p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-display font-bold text-amber-300 uppercase tracking-wider">
+                      🎟️ Cupón Manual de Descuento (Streaming, Software, Gift Cards y Web)
+                    </p>
+                    <p class="text-[11px] text-gray-400 mt-0.5">
+                      ¿Tienes un cupón de nuestro Discord o WhatsApp (ej. <code class="text-amber-300 font-mono font-bold">DISCORD5</code>)? Ingrésalo aquí para descontar del total:
+                    </p>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[10px] font-bold text-amber-200">
+                    Válido en esta categoría
+                  </span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    name="couponCode"
+                    id="product-coupon-input"
+                    placeholder="Ej: DISCORD5"
+                    class="flex-1 px-3.5 py-2 rounded-xl bg-[#131822] border border-white/15 text-xs font-mono uppercase text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="button"
+                    id="btn-validate-product-coupon"
+                    onclick="window.validateProductCoupon()"
+                    class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-all shrink-0"
+                  >
+                    Aplicar Cupón
+                  </button>
+                </div>
+                <p id="product-coupon-feedback" class="hidden text-xs font-semibold"></p>
+              </div>
+            <% } else { %>
+              <div class="rounded-xl bg-[#0d0f12]/80 border border-white/10 px-4 py-2.5 flex items-center justify-between gap-2 text-[11px] text-gray-400">
+                <span>🎟️ <strong>Nota sobre cupones:</strong> Los cupones promocionales aplican en <em>Streaming, Software, Gift Cards y Páginas Web</em> (no en recargas de videojuegos).</span>
+              </div>
+            <% } %>
+
+            <!-- IDEA 6: MODO REGALO DE CUMPLEAÑOS / AMIGO (TARJETA EN RECIBO DIGITAL SIN MOSTRAR PRECIO EN BS) -->
+            <div class="rounded-xl bg-[#0d0f12] border border-fuchsia-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <label for="input-gift-recipient-note" class="text-xs font-display font-bold text-fuchsia-300 uppercase tracking-wider block">
+                  🎁 ¿Es Regalo de Cumpleaños o para un Amigo? (Opcional · Idea 6)
+                </label>
+                <p class="text-[11px] text-gray-400">
+                  Si escribes aquí el apodo de tu amigo, el Recibo Digital generará una <strong class="text-white">Tarjeta de Regalo</strong> lista para enviarle por WhatsApp <strong class="text-emerald-300">sin mostrar cuánto te costó en Bs</strong>.
+                </p>
+              </div>
+              <input
+                type="text"
+                id="input-gift-recipient-note"
+                name="giftRecipientNote"
+                maxlength="120"
+                placeholder="Ej: ¡Feliz cumple Sebas! De parte de tu bro"
+                class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-[#131822] border border-fuchsia-400/35 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-fuchsia-400 shrink-0"
+              />
+            </div>
+
             <!-- 3. SELECCIÓN DE MÉTODO DE PAGO (CRÉDITOS DE LA PÁGINA O QR OFICIAL CON VERIFICACIÓN IA) -->
             <div class="space-y-4">
+              <!-- IDEA 3: AVISO DE "ESTADO DE BANCOS HOY EN BOLIVIA" CONFIGURABLE DESDE EL ADMIN -->
+              <div class="rounded-xl bg-amber-500/10 border border-amber-400/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 text-amber-100">
+                  <span class="px-2 py-0.5 rounded bg-amber-400 text-black font-display font-black text-[10px] uppercase tracking-wider shrink-0">
+                    🏦 Reporte Bancos Hoy
+                  </span>
+                  <span>
+                    <%= (settings && settings.bankStatusNotice) ? settings.bankStatusNotice : '⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR' %>
+                  </span>
+                </div>
+              </div>
+
               <div id="payment-method-selector-wrap">
                 <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-2.5">
                   4. Elige tu Método de Pago
@@ -574,12 +814,18 @@
                     <span class="px-3 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-[11px] font-display font-bold uppercase tracking-wider mb-2">
                       QR Oficial Yape Bolivia · Gamerecharges
                     </span>
-                    <div class="w-56 h-56 sm:w-64 sm:h-64 rounded-xl overflow-hidden bg-white p-2 shadow-xl border border-white/20">
+                    <div class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-xl overflow-hidden bg-white p-2 shadow-xl border border-white/20">
                       <img
                         src="<%= typeof officialQrImagePath !== 'undefined' ? officialQrImagePath : '/assets/aistudio/qr_1792969528225_455af176.png' %>"
                         alt="QR Oficial Yape - Hector Zelada Vera"
                         class="w-full h-full object-contain"
                       />
+                      <!-- IDEA 4: SELLO DE AGUA PERSONALIZADO ANTI-ESTAFA -->
+                      <div class="pointer-events-none select-none absolute inset-x-0 bottom-1.5 flex justify-center z-10">
+                        <span class="px-2 py-0.5 rounded bg-black/80 text-[8px] sm:text-[9px] font-mono font-extrabold uppercase tracking-wider text-cyan-300 border border-cyan-400/50 shadow">
+                          EXCLUSIVO GAMERECHARGES · xzjhoel · NO REVENDEDORES
+                        </span>
+                      </div>
                     </div>
                     <p class="text-xs font-display font-bold text-white mt-3">
                       Titular: <span class="text-neon"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></span>
@@ -691,12 +937,18 @@
                     <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-display font-bold uppercase tracking-wider mb-2">
                       🪙 QR Oficial Binance Pay · xzjhoel
                     </span>
-                    <div class="w-56 h-72 sm:w-64 sm:h-80 rounded-xl overflow-hidden bg-[#181e27] p-1.5 shadow-xl border border-amber-400/30">
+                    <div class="relative w-56 h-72 sm:w-64 sm:h-80 rounded-xl overflow-hidden bg-[#181e27] p-1.5 shadow-xl border border-amber-400/30">
                       <img
                         src="/assets/aistudio/image_5bd10551.png"
                         alt="QR Oficial Binance Pay - xzjhoel (ID: 1054706158)"
                         class="w-full h-full object-contain rounded-lg"
                       />
+                      <!-- IDEA 4: SELLO DE AGUA PERSONALIZADO ANTI-ESTAFA -->
+                      <div class="pointer-events-none select-none absolute inset-x-0 bottom-1.5 flex justify-center z-10">
+                        <span class="px-2 py-0.5 rounded bg-black/85 text-[8px] sm:text-[9px] font-mono font-extrabold uppercase tracking-wider text-amber-300 border border-amber-400/50 shadow">
+                          EXCLUSIVO GAMERECHARGES · xzjhoel · ID 1054706158
+                        </span>
+                      </div>
                     </div>
                     <p class="text-xs font-display font-bold text-white mt-3">
                       Alias Oficial: <span class="text-amber-300">xzjhoel</span> · ID: <span class="font-mono text-amber-200">1054706158</span>
@@ -716,7 +968,7 @@
                         Todos los pagos de Binance van a <span class="text-amber-300">Alias: xzjhoel</span>
                       </h4>
                       <p class="text-xs text-gray-300 mt-1 leading-relaxed">
-                        Abre tu app de <strong class="text-amber-300">Binance</strong>, escanea nuestro QR oficial o envía directamente al ID <strong class="text-white font-mono">1054706158</strong> (Importe estimado: <strong class="text-amber-300 font-mono" id="binance-equiv-usd-display">$<%= ((defaultEffectivePrice || 0) / ((settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.11)).toFixed(2) %> USDT</strong> al cambio 1 USD = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.11 %> Bs).
+                        Abre tu app de <strong class="text-amber-300">Binance</strong>, escanea nuestro QR oficial o envía directamente al ID <strong class="text-white font-mono">1054706158</strong> (Importe estimado: <strong class="text-amber-300 font-mono" id="binance-equiv-usd-display">$<%= ((defaultEffectivePrice || 0) / ((settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.3)).toFixed(2) %> USDT</strong> al cambio 1 USD = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %> Bs).
                       </p>
                     </div>
 
@@ -827,7 +1079,7 @@
 
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
               <p class="text-xs text-gray-400">
-                🧾 Los pagos por QR (<strong class="text-neon">Hector Zelada Vera</strong>) y Binance (<strong class="text-amber-300">Alias: xzjhoel · ID: 1054706158</strong>) son verificados por Caja antes de despachar tu pedido.
+                🧾 Los pagos por QR (<strong class="text-neon">Hector Zelada Vera</strong>) y Binance (<strong class="text-amber-300">Alias: xzjhoel · ID: 1054706158</strong>) son verificados por Caja (<strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>). 📲 <em>Si tu banco demora, mándame la captura directo al WhatsApp de Caja.</em>
               </p>
               <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                 <button
@@ -839,11 +1091,11 @@
                 </button>
                 <% if (typeof game.stockCount === 'number' && game.stockCount === 0) { %>
                   <button
-                    type="button"
-                    disabled
-                    class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gray-800 text-gray-500 font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-not-allowed"
+                    type="submit"
+                    id="dual-checkout-submit-btn"
+                    class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider cursor-pointer shadow-lg shadow-amber-500/20 transition-all"
                   >
-                    🚫 Producto Agotado
+                    ⏳ Solicitar Pedido con Garantía 48h (Sin Stock Hoy)
                   </button>
                 <% } else { %>
                   <button
@@ -860,6 +1112,152 @@
         <% } %>
       </div>
     <% } %>
+
+    <!-- IDEA 9: PREGUNTAS REALES DE CAJA (RESPONDIDAS POR JHOEL) -->
+    <div class="rounded-2xl bg-[#11151e] border border-white/10 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-display font-extrabold uppercase tracking-widest text-cyan-400 block">
+            💬 Atención Directa sin Bots · Idea 9
+          </span>
+          <h3 class="font-display font-extrabold text-base sm:text-lg text-white">
+            Preguntas Reales de Caja (Respondidas por <%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %>)
+          </h3>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+          Horario de Caja: <%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="rounded-xl bg-[#161b26] border border-white/10 p-3.5 space-y-1">
+          <p class="font-display font-bold text-white">1. ¿Qué pasa si pago de noche o madrugada?</p>
+          <p class="text-gray-300 leading-relaxed">
+            Caja atiende en vivo de <strong class="text-cyan-300"><%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %></strong>. Si envías tu pedido fuera de horario, queda primero en la fila y te lo despacho apenas abro caja por la mañana.
+          </p>
+        </div>
+        <div class="rounded-xl bg-[#161b26] border border-white/10 p-3.5 space-y-1">
+          <p class="font-display font-bold text-white">2. ¿Qué pasa si un producto dice "Sin Stock Hoy" (como Netflix)?</p>
+          <p class="text-gray-300 leading-relaxed">
+            Cuando un servicio está en <strong class="text-rose-300">Stock 0 hoy</strong>, puedes reservarlo igual. Tengo máximo <strong class="text-white">48 horas</strong> para entregarte la cuenta activada; si el proveedor no repone en 48h, te devuelvo el <strong class="text-emerald-300">100% de tu pago</strong> por QR o Binance.
+          </p>
+        </div>
+        <div class="rounded-xl bg-[#161b26] border border-white/10 p-3.5 space-y-1">
+          <p class="font-display font-bold text-white">3. ¿Por dónde recibo el correo y clave de Streaming o Software?</p>
+          <p class="text-gray-300 leading-relaxed">
+            Apenas apruebo tu pedido en Caja, los datos de acceso (<strong class="text-amber-300">correo, clave, perfil y PIN</strong>) aparecen dentro de <strong class="text-white">Mi Perfil &rarr; Mis Pedidos</strong> y también te aviso a tu WhatsApp.
+          </p>
+        </div>
+        <div class="rounded-xl bg-[#161b26] border border-white/10 p-3.5 space-y-1">
+          <p class="font-display font-bold text-white">4. ¿Puedo pagar desde Perú o el extranjero con Binance Pay?</p>
+          <p class="text-gray-300 leading-relaxed">
+            ¡Sí! Todos los pagos en USDT/USDC van a mi cuenta oficial <strong class="text-amber-300">Alias: xzjhoel (ID: 1054706158)</strong> sin comisión. Solo adjunta tu captura de Binance y listo.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.validateProductCoupon = async function () {
+        var input = document.getElementById('product-coupon-input');
+        var feedback = document.getElementById('product-coupon-feedback');
+        if (!input || !feedback) return;
+        var code = String(input.value || '').trim().toUpperCase();
+        if (!code) {
+          feedback.textContent = '⚠️ Escribe un código de cupón antes de aplicar.';
+          feedback.className = 'text-xs font-semibold text-amber-300 block';
+          return;
+        }
+        var pkgInput = document.getElementById('form-package-id') || document.getElementById('selected-package-id');
+        var selectedCard = pkgInput
+          ? document.querySelector('[data-package-card][data-package-id="' + pkgInput.value + '"]')
+          : document.querySelector('[data-package-card]');
+        var subtotalBs = selectedCard ? Number(selectedCard.getAttribute('data-package-price') || 0) : <%= (typeof defaultPkg !== 'undefined' && defaultPkg) ? Number(defaultPkg.effectivePriceBs || defaultPkg.priceBs || 0) : 0 %>;
+
+        try {
+          var res = await fetch('/api/coupons/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code: code,
+              subtotalBs: subtotalBs,
+              gameSlug: '<%= game.slug %>',
+              section: '<%= game.section || "games" %>'
+            })
+          });
+          var data = await res.json();
+          if (data && data.ok) {
+            feedback.textContent = '✅ ' + data.message + ' (Se descontará al enviar tu pedido).';
+            feedback.className = 'text-xs font-semibold text-emerald-400 block';
+          } else {
+            feedback.textContent = '⚠️ ' + (data && data.error ? data.error : 'Cupón no válido.');
+            feedback.className = 'text-xs font-semibold text-rose-400 block';
+          }
+        } catch (err) {
+          feedback.textContent = '⚠️ Error al validar el cupón. Intenta de nuevo.';
+          feedback.className = 'text-xs font-semibold text-rose-400 block';
+        }
+      };
+    </script>
+
+    <!-- CITAS PARA COTIZAR UN PRODUCTO MÁS TARDE (/citas) + IDEA 9: QR DIRECTO A WHATSAPP DE CAJA (ESCANEAR DESDE PC) -->
+    <%
+      const prodWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+      const prodWaDirectLink = `https://wa.me/${prodWaClean}?text=${encodeURIComponent('Hola Jhoel, estoy viendo ' + game.name + ' en la web y quiero consultar o cotizar.')}`;
+      const prodWaQrImg = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(prodWaDirectLink)}`;
+    %>
+    <div class="rounded-2xl bg-[#111622] border border-cyan-500/30 p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-8 space-y-2.5">
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-display font-extrabold uppercase tracking-wider">
+          <span>📅 Cotizaciones &amp; Reservas para Más Tarde</span>
+        </div>
+        <h3 class="font-display font-extrabold text-lg sm:text-xl text-white">
+          ¿Aún no vas a pagar o quieres cotizar <span class="text-neon"><%= game.name %></span> para más tarde?
+        </h3>
+        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+          Agenda una cita rápida indicando a qué hora te conectas o qué paquete buscas. <strong class="text-white">Jhoel</strong> te escribirá personalmente por WhatsApp a la hora acordada con el precio congelado en Bs (<strong class="text-emerald-300">1$ = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %> Bs</strong>) o en USDT.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href="/citas?producto=<%= encodeURIComponent(game.name) %>"
+            class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-display font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/15 transition-all"
+          >
+            📅 Dejar Cita para Cotizar Más Tarde →
+          </a>
+          <a
+            href="<%= prodWaDirectLink %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-display font-bold text-xs transition-all"
+          >
+            📲 Hablar con Jhoel por WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- IDEA 9: QR DE CONTACTO DIRECTO A WHATSAPP DE CAJA (PARA ESCANEAR DESDE PC CON EL CELULAR) -->
+      <div class="lg:col-span-4 flex items-center gap-3.5 bg-[#0c1018] border border-emerald-500/30 rounded-2xl p-3.5">
+        <div class="w-20 h-20 rounded-xl bg-white p-1.5 shrink-0 shadow-md border border-emerald-400/40">
+          <img
+            src="<%= prodWaQrImg %>"
+            alt="QR Directo a WhatsApp de Jhoel"
+            class="w-full h-full object-contain"
+            loading="lazy"
+          />
+        </div>
+        <div class="text-xs space-y-1">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-display font-bold text-[10px] uppercase tracking-wider inline-block">
+            📱 Idea 9 · Escanea desde tu PC
+          </span>
+          <p class="font-display font-bold text-white leading-snug">
+            QR Directo al WhatsApp de Caja
+          </p>
+          <p class="text-[11px] text-gray-400 leading-tight">
+            Apunta con la cámara de tu celular para abrir el chat con <strong class="text-emerald-300">Jhoel</strong> sin agendar el número.
+          </p>
+        </div>
+      </div>
+    </div>
 
     <!-- ACCESO DIRECTO A LA PÁGINA DE RESEÑAS REALES Y PROOFS -->
     <div class="rounded-2xl bg-[#12161f] border border-amber-500/25 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

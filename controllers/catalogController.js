@@ -27,6 +27,15 @@ const {
   MEMBERSHIP_TIERS,
   getUserSubscriptionStatus,
   calculateMembershipDiscount,
+  isCouponAllowedForSection,
+  calculateCouponDiscountForSection,
+  formatAdminLastSeenLabel,
+  calculateOrderWarrantyStatus,
+  buildRecentCashierPaymentsTicker,
+  getStreamingProfileRules,
+  evaluateCartBudgetSufficiency,
+  getOrGenerateCustomerPin,
+  validateQuoteAppointmentInput,
 } = require('../models/economy');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -149,6 +158,7 @@ function syncSessionUser(req, db) {
     savedPlayerIds,
     claimedMissions,
     subscription: fresh.subscription || null,
+    supportPin: getOrGenerateCustomerPin(fresh),
   };
   return req.session.user;
 }
@@ -172,14 +182,14 @@ function getRealCompletedProofs(db, limit = 12) {
 /**
  * Normaliza productos y variables comunes para las vistas separadas
  */
-function normalizeProductsForViews(products = [], exchangeRate = 12.11) {
+function normalizeProductsForViews(products = [], exchangeRate = 12.3) {
   return (products || []).map((p) => ({
     ...p,
     inStock: p.status === 'operativo' && (typeof p.stockCount !== 'number' || p.stockCount > 0),
     packages: (p.packages || []).map((pkg) => {
       const priceBs = Number(pkg.priceBs ?? pkg.price ?? 0);
       const priceUsd = Number(
-        pkg.usdPrice ?? pkg.priceUsd ?? Number((priceBs / (exchangeRate || 12.11)).toFixed(2))
+        pkg.usdPrice ?? pkg.priceUsd ?? Number((priceBs / (exchangeRate || 12.3)).toFixed(2))
       );
       return {
         ...pkg,
@@ -219,8 +229,8 @@ function buildNormalizedUser(user, db) {
 function buildViewProofsList(db, limit = 50) {
   return getRealCompletedProofs(db, limit).map((p) => ({
     ...p,
-    orderCode: p.code,
-    customerName: p.nick || 'Cliente',
+    orderCode: p.orderCode || p.code || p.orderId || '#GR',
+    customerName: p.userNick || p.nick || 'Cliente',
     productName: p.gameName || 'Producto',
     packageName: p.packageName || 'Paquete',
     price: Number(p.amountBs || 0),
@@ -232,7 +242,7 @@ function buildViewProofsList(db, limit = 50) {
 }
 
 function buildCommonLocals(db, user) {
-  const exchangeRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+  const exchangeRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
   const currency = (db.settings && db.settings.currencySymbol) || 'Bs';
   const currentUser = buildNormalizedUser(user, db);
   const normalizedProducts = normalizeProductsForViews(db.products || [], exchangeRate);
@@ -242,6 +252,13 @@ function buildCommonLocals(db, user) {
     gpMultiplier: Number(t.multiplier || 1),
     cashbackPct: Number(t.discountPct || 0),
   }));
+  const adminLastSeenLabel = formatAdminLastSeenLabel(
+    db.settings && db.settings.lastAdminSeenAt,
+    (db.settings && db.settings.cashierName) || 'Jhoel'
+  );
+  const recentCashierPayments = buildRecentCashierPaymentsTicker(db.orders || [], exchangeRate, 6);
+  const streamingProfileRules = getStreamingProfileRules();
+  const customerSupportPin = user ? getOrGenerateCustomerPin(user) : null;
 
   return {
     user,
@@ -251,6 +268,10 @@ function buildCommonLocals(db, user) {
     currency,
     products: normalizedProducts,
     vipTiers: normalizedVipTiers,
+    adminLastSeenLabel,
+    recentCashierPayments,
+    streamingProfileRules,
+    customerSupportPin,
     formatBs,
     VIP_GOAL_GP,
     getVipTier,
@@ -383,6 +404,20 @@ async function renderProductDetail(req, res) {
       officialQrRecipient: OFFICIAL_QR_RECIPIENT,
       todayDateDisplay: getReferenceDateParts().ddmmyy,
       reviews: (db.reviews || []).filter(r => r.gameName === game.name || !r.gameName),
+      coupons: (db.coupons || []).filter((c) => c.active),
+      isCouponAllowed: isCouponAllowedForSection(game.section),
+      adminLastSeenLabel: formatAdminLastSeenLabel(
+        db.settings && db.settings.lastAdminSeenAt,
+        (db.settings && db.settings.cashierName) || 'Jhoel'
+      ),
+      recentCashierPayments: buildRecentCashierPaymentsTicker(
+        db.orders || [],
+        Number((db.settings && db.settings.usdExchangeRate) || 12.3),
+        6
+      ),
+      streamingProfileRules: getStreamingProfileRules(),
+      customerSupportPin: user ? getOrGenerateCustomerPin(user) : null,
+      quoteSuccess: req.query.quoteSuccess === '1',
       formatBs,
       VIP_GOAL_GP,
       getVipTier,
@@ -427,7 +462,11 @@ async function createOrder(req, res) {
     const playerIdLabel = req.body.playerIdLabel ? String(req.body.playerIdLabel).trim() : 'Cuenta Principal';
     const whatsapp = req.body.whatsapp ? String(req.body.whatsapp).trim() : req.session.user.whatsapp || '';
     const recipientName = req.body.recipientName ? String(req.body.recipientName).trim() : '';
+    const giftRecipientNote = req.body.giftRecipientNote
+      ? String(req.body.giftRecipientNote).trim().slice(0, 120)
+      : '';
     const useGpDiscount = req.body.useGpDiscount === 'on' || req.body.useGpDiscount === 'true';
+    const rawCouponCode = req.body.couponCode ? String(req.body.couponCode).trim().toUpperCase() : '';
     const receiptImageData = req.body.receiptImageData ? String(req.body.receiptImageData).trim() : '';
     const manualReceiptRef = req.body.receiptReference ? String(req.body.receiptReference).trim() : '';
 
@@ -453,7 +492,16 @@ async function createOrder(req, res) {
     if (modality === 'account' && !playerId) {
       return res.redirect(
         `/juego/${game.slug}?orderError=${encodeURIComponent(
-          'Ingresa tu ID de Jugador para recargar a tu cuenta.'
+          'Ingresa tu ID de Jugador o Correo para procesar tu pedido.'
+        )}`
+      );
+    }
+
+    // Idea 10: Si enviaron un cupón, verificar que NO sea un videojuego
+    if (rawCouponCode && !isCouponAllowedForSection(game.section)) {
+      return res.redirect(
+        `/juego/${game.slug}?orderError=${encodeURIComponent(
+          'Los cupones de descuento aplican para todos los catálogos MENOS videojuegos (válidos en Streaming, Software, Gift Cards y Páginas Web).'
         )}`
       );
     }
@@ -471,6 +519,18 @@ async function createOrder(req, res) {
       productSlug: game.slug,
       packageType: pkg.type,
     });
+
+    if (rawCouponCode && isCouponAllowedForSection(game.section)) {
+      const matchedPreviewCoupon = (db.coupons || []).find((c) => c.code === rawCouponCode && c.active);
+      const previewCouponRes = calculateCouponDiscountForSection({
+        coupon: matchedPreviewCoupon,
+        subtotalBs: previewBreakdown.finalPriceBs,
+        section: game.section,
+      });
+      if (previewCouponRes.ok) {
+        previewBreakdown.finalPriceBs = previewCouponRes.finalPriceBs;
+      }
+    }
 
     let aiVerificationResult = null;
     if (paymentMethod === 'qr') {
@@ -501,7 +561,7 @@ async function createOrder(req, res) {
           )}`
         );
       }
-      const usdRateNow = (db.settings && Number(db.settings.usdExchangeRate)) || 12.11;
+      const usdRateNow = (db.settings && Number(db.settings.usdExchangeRate)) || 12.3;
       const expectedUsdt = (previewBreakdown.finalPriceBs / usdRateNow).toFixed(2);
       aiVerificationResult = {
         isValid: true,
@@ -540,7 +600,27 @@ async function createOrder(req, res) {
         packageType: pkg.type,
       });
 
-      // Idea 7: Verificación de Stock Limitado Real
+      // Idea 10: Aplicar cupón manual si corresponde (SOLO categorías que NO sean videojuegos)
+      let couponDiscountBs = 0;
+      let appliedCouponCode = null;
+      if (rawCouponCode && isCouponAllowedForSection(game.section)) {
+        const dbCoupon = (data.coupons || []).find((c) => c.code === rawCouponCode && c.active);
+        const cpnCalc = calculateCouponDiscountForSection({
+          coupon: dbCoupon,
+          subtotalBs: breakdown.finalPriceBs,
+          section: game.section,
+        });
+        if (cpnCalc.ok && dbCoupon) {
+          couponDiscountBs = cpnCalc.discountBs;
+          breakdown.finalPriceBs = cpnCalc.finalPriceBs;
+          appliedCouponCode = dbCoupon.code;
+          dbCoupon.usedCount = Number(dbCoupon.usedCount || 0) + 1;
+        }
+      }
+      breakdown.couponDiscountBs = couponDiscountBs;
+      breakdown.couponCode = appliedCouponCode;
+
+      // Idea 7: Verificación de Stock Hoy y Modo A Pedido (Máx. 48 Horas si Stock === 0, ej. Netflix)
       const dbProduct = data.products.find((p) => p.slug === game.slug);
       const dbPkg = dbProduct && dbProduct.packages ? dbProduct.packages.find((pk) => pk.id === pkg.id) : null;
       const effectiveStock = (dbPkg && typeof dbPkg.stockCount === 'number')
@@ -548,11 +628,7 @@ async function createOrder(req, res) {
         : (dbProduct && typeof dbProduct.stockCount === 'number')
         ? dbProduct.stockCount
         : null;
-
-      if (effectiveStock !== null && effectiveStock <= 0) {
-        errorMsg = `El producto "${game.name} - ${pkg.name}" se encuentra temporalmente agotado (Stock: 0).`;
-        return data;
-      }
+      const isBackorder48h = effectiveStock !== null && effectiveStock <= 0;
 
       if (paymentMethod === 'credits') {
         // Verificar que tenga saldo suficiente en Créditos de la página (1 Crédito = 1 Bs)
@@ -574,7 +650,7 @@ async function createOrder(req, res) {
       const randomNum = Math.floor(1000 + Math.random() * 9000);
       const orderCode = `#GR-${randomNum}`;
 
-      // Descontar GamerPoints usados en el canje (1,000 GP = 1 Bs)
+      // Descontar GamerPoints usados en el canje (10,000 GP = 1 Bs)
       if (breakdown.gpUsed > 0) {
         userRecord.gamerPoints = Math.max(0, Number(userRecord.gamerPoints || 0) - breakdown.gpUsed);
       }
@@ -586,13 +662,14 @@ async function createOrder(req, res) {
         );
       }
 
-      // Idea 7: Decrementar stock real tras la compra
+      // Idea 7: Decrementar stock real tras la compra si había stock disponible
       if (dbProduct && typeof dbProduct.stockCount === 'number' && dbProduct.stockCount > 0) {
         dbProduct.stockCount -= 1;
       }
       if (dbPkg && typeof dbPkg.stockCount === 'number' && dbPkg.stockCount > 0) {
         dbPkg.stockCount -= 1;
       }
+      breakdown.isBackorder48h = isBackorder48h;
 
       // Calcular bono de racha de recargas + bono de Nivel VIP Escalonado
       const nextRechargeCount = (Number(userRecord.rechargeStreak) || 0) + 1;
@@ -708,7 +785,9 @@ async function createOrder(req, res) {
         packageId: pkg.id,
         packageName: pkg.name,
         modality, // 'account' | 'gift'
-        recipientName: modality === 'gift' ? recipientName || 'Para mí / Amigo Gamer' : null,
+        recipientName: modality === 'gift' ? recipientName || 'Para mí / Amigo Gamer' : (giftRecipientNote || null),
+        giftRecipientNote: giftRecipientNote || null,
+        customerSupportPin: getOrGenerateCustomerPin(userRecord),
         playerId:
           modality === 'account'
             ? playerId
@@ -1385,6 +1464,12 @@ async function renderProfilePage(req, res) {
       VIP_GOAL_GP,
       getVipTier,
       generateReceiptSignature,
+      calculateOrderWarrantyStatus,
+      customerSupportPin: getOrGenerateCustomerPin(user),
+      adminLastSeenLabel: formatAdminLastSeenLabel(
+        db.settings && db.settings.lastAdminSeenAt,
+        (db.settings && db.settings.cashierName) || 'Jhoel'
+      ),
     });
   } catch (error) {
     console.error('[CATALOG renderProfilePage ERROR]:', error);
@@ -1813,61 +1898,69 @@ async function verifyPlayerIdApi(req, res) {
 }
 
 /**
- * Feature 5: Validador de Cupones de Descuento Promocionales (POST /api/coupons/validate)
+ * Idea 10: Validador de Cupones de Descuento Promocionales (POST /api/coupons/validate)
+ * REGLA DEL USUARIO: Habilitado para TODAS las categorías MENOS los videojuegos ('games' y 'account_recharge').
  */
 async function validateCouponApi(req, res) {
   try {
-    const rawCode = req.body && req.body.couponCode ? String(req.body.couponCode).trim().toUpperCase() : '';
-    const subtotalBs = Math.max(0, Number(req.body && req.body.subtotalBs ? req.body.subtotalBs : 0));
+    const rawCode = String(
+      (req.body && (req.body.couponCode || req.body.code)) || ''
+    ).trim().toUpperCase();
+    const subtotalBs = Math.max(
+      0,
+      Number((req.body && (req.body.subtotalBs ?? req.body.amountBs)) || 0)
+    );
+    const gameSlug = req.body && req.body.gameSlug ? String(req.body.gameSlug).trim() : '';
+    let section = req.body && req.body.section ? String(req.body.section).trim() : 'streaming';
 
     if (!rawCode) {
-      return res.status(400).json({ ok: false, error: 'Ingresa un código de cupón válido.' });
+      return res.status(400).json({ ok: false, error: 'Ingresa un código de cupón válido.', message: 'Ingresa un código de cupón válido.' });
     }
 
     const db = await readDB();
+    if (gameSlug) {
+      const matchedGame = (db.products || []).find((p) => p.slug === gameSlug);
+      if (matchedGame) {
+        section = matchedGame.section || 'games';
+      }
+    }
+
+    if (!isCouponAllowedForSection(section)) {
+      const msg = 'Los cupones promocionales aplican en Streaming, Software, Gift Cards y Páginas Web (no aplican en videojuegos).';
+      return res.status(400).json({ ok: false, error: msg, message: msg });
+    }
+
     const coupons = Array.isArray(db.coupons) ? db.coupons : [];
     const coupon = coupons.find((c) => c.code === rawCode);
 
     if (!coupon) {
-      return res.status(404).json({ ok: false, error: `El cupón "${rawCode}" no existe o ya no es válido.` });
+      const msg = `El cupón "${rawCode}" no existe o ya no es válido.`;
+      return res.status(404).json({ ok: false, error: msg, message: msg });
     }
 
-    if (!coupon.active) {
-      return res.status(400).json({ ok: false, error: `El cupón "${rawCode}" está inactivo temporalmente.` });
-    }
+    const calc = calculateCouponDiscountForSection({
+      coupon,
+      subtotalBs,
+      section,
+    });
 
-    if (coupon.maxUses > 0 && Number(coupon.usedCount || 0) >= coupon.maxUses) {
-      return res.status(400).json({ ok: false, error: `El cupón "${rawCode}" ha alcanzado el límite máximo de canjes.` });
+    if (!calc.ok) {
+      return res.status(400).json({ ok: false, error: calc.error, message: calc.error });
     }
-
-    if (subtotalBs < Number(coupon.minPurchaseBs || 0)) {
-      return res.status(400).json({
-        ok: false,
-        error: `Este cupón requiere una compra mínima de ${formatBs(coupon.minPurchaseBs)} Bs (Subtotal actual: ${formatBs(subtotalBs)} Bs).`,
-      });
-    }
-
-    let discountBs = 0;
-    if (coupon.discountType === 'percentage') {
-      discountBs = Number(((subtotalBs * Number(coupon.discountValue || 0)) / 100).toFixed(2));
-    } else {
-      discountBs = Math.min(subtotalBs, Number(coupon.discountValue || 0));
-    }
-
-    const newTotalBs = Math.max(0, Number((subtotalBs - discountBs).toFixed(2)));
 
     return res.status(200).json({
       ok: true,
+      code: coupon.code,
       couponCode: coupon.code,
-      discountBs,
-      discountType: coupon.discountType,
+      discountBs: calc.discountBs,
+      discountType: coupon.discountType === 'percentage' ? 'percent' : coupon.discountType,
       discountValue: coupon.discountValue,
-      newTotalBs,
-      message: `¡Cupón ${coupon.code} aplicado! Descuento de ${formatBs(discountBs)} Bs.`,
+      newTotalBs: calc.finalPriceBs,
+      message: `¡Cupón ${coupon.code} aplicado! Descuento de -${formatBs(calc.discountBs)} Bs.`,
     });
   } catch (error) {
     console.error('[validateCouponApi ERROR]:', error);
-    return res.status(500).json({ ok: false, error: 'Error al validar cupón.' });
+    return res.status(500).json({ ok: false, error: 'Error al validar cupón.', message: 'Error al validar cupón.' });
   }
 }
 
@@ -2278,10 +2371,11 @@ async function renderProofsPage(req, res) {
     const recentProofs = buildViewProofsList(db, 200);
 
     return res.render('proofs', {
-      title: 'Proofs de Compras Reales Verificadas · GAMERECHARGES',
+      title: 'Proofs de Compras Reales & Referencias de Clientes · GAMERECHARGES',
       ...common,
       realProofs: recentProofs,
       recentProofs,
+      chatReferences: Array.isArray(db.chatReferences) ? db.chatReferences : [],
     });
   } catch (error) {
     console.error('[CATALOG renderProofsPage ERROR]:', error);
@@ -2525,6 +2619,135 @@ async function submitReview(req, res) {
   }
 }
 
+/**
+ * Página Aparte: Agendar Cita para Cotizar un Producto o Servicio Más Tarde (GET /citas)
+ */
+async function renderQuoteAppointmentsPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const allQuotes = Array.isArray(db.quoteAppointments) ? db.quoteAppointments : [];
+    const myQuotes = user
+      ? allQuotes.filter((q) => q.userId === user.id || q.userEmail === user.email)
+      : [];
+
+    let createdQuote = null;
+    if (req.query.createdQuoteId) {
+      createdQuote = allQuotes.find((q) => q.id === String(req.query.createdQuoteId)) || null;
+    }
+
+    return res.render('citas', {
+      title: 'Agendar Cita para Cotizar Producto Más Tarde · GAMERECHARGES',
+      ...common,
+      myQuotes,
+      createdQuote,
+      preselectedProduct: req.query.producto ? String(req.query.producto).trim() : '',
+      quoteNotice: req.query.notice || null,
+      quoteError: req.query.error || null,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderQuoteAppointmentsPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * Procesa el agendamiento de una Cita para Cotizar Producto Más Tarde (POST /citas/agendar)
+ */
+async function createQuoteAppointment(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const validation = validateQuoteAppointmentInput({
+      clientName: (req.body && req.body.clientName) || (user && user.nick) || '',
+      whatsapp: (req.body && req.body.whatsapp) || (user && user.whatsapp) || '',
+      productName: req.body && req.body.productName,
+      preferredDate: req.body && req.body.preferredDate,
+      preferredTime: req.body && req.body.preferredTime,
+      paymentPreference: req.body && req.body.paymentPreference,
+      notes: req.body && req.body.notes,
+    });
+
+    const redirectBack = req.body && req.body.redirectTo ? String(req.body.redirectTo) : '/citas';
+    if (!validation.ok) {
+      return res.redirect(`${redirectBack}?error=${encodeURIComponent(validation.error)}`);
+    }
+
+    const newQuote = {
+      id: `cita-${Date.now()}`,
+      code: `#CITA-${Math.floor(1000 + Math.random() * 9000)}`,
+      userId: user ? user.id : null,
+      userEmail: user ? user.email : null,
+      clientName: validation.cleaned.clientName,
+      whatsapp: validation.cleaned.whatsapp,
+      productName: validation.cleaned.productName,
+      preferredDate: validation.cleaned.preferredDate,
+      preferredTime: validation.cleaned.preferredTime,
+      paymentPreference: validation.cleaned.paymentPreference,
+      notes: validation.cleaned.notes,
+      status: 'pendiente',
+      createdAt: new Date().toISOString(),
+    };
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.quoteAppointments)) {
+        data.quoteAppointments = [];
+      }
+      data.quoteAppointments.unshift(newQuote);
+      return data;
+    });
+
+    if (redirectBack.startsWith('/juego/')) {
+      return res.redirect(`${redirectBack}?quoteSuccess=1`);
+    }
+    return res.redirect(
+      `/citas?createdQuoteId=${encodeURIComponent(newQuote.id)}&notice=${encodeURIComponent(
+        `¡Cita ${newQuote.code} agendada con éxito! Jhoel te escribirá a tu WhatsApp en el horario acordado.`
+      )}`
+    );
+  } catch (error) {
+    console.error('[CATALOG createQuoteAppointment ERROR]:', error);
+    return res.redirect('/citas?error=Error+al+agendar+la+cita+de+cotizaci%C3%B3n');
+  }
+}
+
+/**
+ * Idea 10: Permite al cliente actualizar su PIN de Seguridad de 4 dígitos para soporte y garantía por WhatsApp (POST /perfil/actualizar-pin)
+ */
+async function updateCustomerPin(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.redirect('/login');
+    }
+    const rawPin = req.body && req.body.supportPin ? String(req.body.supportPin).replace(/\D/g, '').trim() : '';
+    if (!/^\d{4}$/.test(rawPin)) {
+      return res.redirect('/perfil?error=Tu+PIN+de+Seguridad+de+Caja+debe+tener+exactamente+4+n%C3%BAmeros+(ej.+4821)');
+    }
+
+    await updateDB((data) => {
+      const u = data.users.find(
+        (usr) => usr.id === req.session.user.id || usr.email === req.session.user.email
+      );
+      if (u) {
+        u.supportPin = rawPin;
+      }
+      return data;
+    });
+
+    const db = await readDB();
+    syncSessionUser(req, db);
+    return res.redirect(
+      `/perfil?notice=${encodeURIComponent(
+        `🔐 Tu PIN de Seguridad de Caja (${rawPin}) fue guardado. Úsalo al reclamar soporte o garantía por WhatsApp con Jhoel.`
+      )}`
+    );
+  } catch (error) {
+    console.error('[CATALOG updateCustomerPin ERROR]:', error);
+    return res.redirect('/perfil?error=Error+al+actualizar+tu+PIN+de+seguridad');
+  }
+}
+
 module.exports = {
   renderHome,
   renderCatalogSectionPage,
@@ -2558,7 +2781,7 @@ module.exports = {
   checkoutCart,
   renderStatusPage,
   submitReview,
+  renderQuoteAppointmentsPage,
+  createQuoteAppointment,
+  updateCustomerPin,
 };
-
-
-

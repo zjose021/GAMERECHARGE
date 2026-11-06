@@ -47,12 +47,20 @@
         <% } %>
       </a>
 
-      <!-- IDEA 3: Flyer para Estados de WhatsApp -->
+       <!-- IDEA 3: Flyer para Estados de WhatsApp -->
       <a
         href="/admin/flyer-estados"
         class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon font-display font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
       >
         <span>📸 Flyer Estados (9:16)</span>
+      </a>
+
+      <!-- Citas de Cotización para Más Tarde -->
+      <a
+        href="#citas-cotizacion"
+        class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-display font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+      >
+        <span>📅 Citas de Cotización (<%= (typeof quoteAppointments !== 'undefined' && Array.isArray(quoteAppointments)) ? quoteAppointments.filter(a => a.status !== 'atendida').length : 0 %>)</span>
       </a>
 
       <!-- Exportar a Excel / CSV -->
@@ -94,14 +102,14 @@
       allTime: {
         ordersCount: metrics.totalOrders || 0,
         revenueBs: metrics.totalRevenueBs || 0,
-        revenueUsd: Number(((metrics.totalRevenueBs || 0) / 12.11).toFixed(2)),
+        revenueUsd: Number(((metrics.totalRevenueBs || 0) / 12.3).toFixed(2)),
         costBs: metrics.totalProviderCostBs || 0,
-        costUsd: Number(((metrics.totalProviderCostBs || 0) / 12.11).toFixed(2)),
+        costUsd: Number(((metrics.totalProviderCostBs || 0) / 12.3).toFixed(2)),
         profitBs: metrics.netProfitBs || 0,
-        profitUsd: Number(((metrics.netProfitBs || 0) / 12.11).toFixed(2)),
+        profitUsd: Number(((metrics.netProfitBs || 0) / 12.3).toFixed(2)),
         marginPct: 20
       },
-      usdRate: (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.11
+      usdRate: (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3
     };
   %>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -159,6 +167,25 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <% if (typeof dailyCashierClose !== 'undefined' && dailyCashierClose) { %>
+          <a
+            id="btn-cierre-caja-whatsapp"
+            href="<%= dailyCashierClose.whatsappCloseUrl %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-black uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition-all"
+            title="Envía el Cierre de Caja de Hoy a tu propio WhatsApp (+591 74652185)"
+          >
+            📲 Cierre de Caja de Hoy a mi WhatsApp (1 Clic)
+          </a>
+          <button
+            type="button"
+            data-copy-text="<%= dailyCashierClose.summaryText %>"
+            class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-xs font-display font-bold cursor-pointer transition-colors"
+          >
+            📋 Copiar Cierre de Hoy
+          </button>
+        <% } %>
         <a
           href="/admin/export-csv"
           class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-display font-bold transition-colors"
@@ -951,9 +978,9 @@
           type="text"
           name="q"
           value="<%= searchQuery %>"
-          placeholder="Buscar por Nick, WhatsApp o #GR-XXXX..."
-          aria-label="Buscar pedido por Nick, WhatsApp o código"
-          class="w-full md:w-72 px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          placeholder="Buscar por Nick, WhatsApp, Correo/Perfil entregado o #GR-XXXX..."
+          aria-label="Buscar pedido por Nick, WhatsApp, Correo entregado o código"
+          class="w-full md:w-80 px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
         />
         <button
           type="submit"
@@ -1017,11 +1044,32 @@
               </div>
             </div>
 
+            <% if (o.duplicateAlert && o.duplicateAlert.isDuplicate) { %>
+              <!-- BLOQUE D #3: DETECTOR AUTOMÁTICO DE COMPROBANTES DUPLICADOS (HASH DE IMAGEN / N° DE REFERENCIA REPETIDO) -->
+              <div class="rounded-xl bg-red-500/20 border-2 border-red-500 p-3 text-xs text-red-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-red-500 text-black font-display font-black text-[10px] uppercase tracking-wider shrink-0">
+                    🚨 COMPROBANTE REPETIDO DETECTADO
+                  </span>
+                  <span class="font-bold text-white">
+                    <%= o.duplicateAlert.reason %>
+                  </span>
+                </div>
+                <span class="font-mono text-[11px] text-red-200">
+                  Órdenes vinculadas: <strong><%= (o.duplicateAlert.matchedCodes || []).join(', ') %></strong>
+                </span>
+              </div>
+            <% } %>
+
             <!-- Datos del Cliente, Juego, ID Jugador y Comprobante -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div>
                 <p class="text-gray-400">Cliente: <strong class="text-white"><%= o.userNick %></strong> (<%= o.userEmail %>)</p>
                 <p class="text-gray-400 mt-0.5">WhatsApp: <strong class="text-emerald-400"><%= o.whatsapp || 'No registrado' %></strong></p>
+                <p class="text-gray-400 mt-0.5">
+                  🔐 PIN Garantía Caja:
+                  <strong class="font-mono text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-400/30"><%= o.customerSupportPin || '4829' %></strong>
+                </p>
               </div>
               <div>
                 <p class="text-gray-400">Juego: <strong class="text-white"><%= o.gameName %></strong> · <%= o.packageName %></p>
@@ -1034,6 +1082,9 @@
                     </span>
                   <% } %>
                 </p>
+                <% if (o.giftRecipientNote) { %>
+                  <p class="text-[11px] text-purple-300 mt-1 italic">🎁 Dedicatoria Regalo: "<%= o.giftRecipientNote %>"</p>
+                <% } %>
               </div>
               <div>
                 <p class="text-gray-400">Método Pago: <strong class="text-white uppercase"><%= o.paymentMethod %></strong> (<%= o.receiptReference || '-' %>)</p>
@@ -1118,7 +1169,7 @@
             <% } %>
 
             <% if (o.status !== 'entregado') { %>
-              <!-- FORMULARIO DE APROBACIÓN Y ENTREGA MANUAL (CON DATOS DE CUENTA PARA NO-RECARGAS DE JUEGOS + CAPTURA DE ENTREGA) -->
+              <!-- FORMULARIO DE APROBACIÓN Y ENTREGA MANUAL (CON DATOS DE CUENTA + NOTA PERSONAL DE JHOEL IDEA 10 + CAPTURA DE ENTREGA) -->
               <form action="/admin/aprobar-pedido" method="POST" class="rounded-xl bg-[#131823] border border-emerald-500/35 p-3.5 space-y-3">
                 <input type="hidden" name="orderId" value="<%= o.id %>" />
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1148,13 +1199,25 @@
                       class="w-full px-3 py-2 rounded-lg bg-[#0a0d12] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
                     />
                   </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[11px] font-display font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                      📝 Nota Personal de Jhoel para el Sello del Recibo Digital (Idea 10 · Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      name="adminDispatchNote"
+                      value="<%= o.adminDispatchNote || '' %>"
+                      placeholder="Ej: Listo bro, perfil 2 activado con tu PIN. Cualquier cosa me escribes al WhatsApp."
+                      class="w-full px-3 py-2 rounded-lg bg-[#0a0d12] border border-emerald-400/35 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400"
+                    />
+                  </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-[11px] text-gray-400">
                     <% if (!isOrderGameRecharge) { %>
-                      💡 El cliente verá las credenciales entregadas en su Perfil y en su Recibo Digital.
+                      💡 El cliente verá las credenciales y tu Sello Personal de Caja en su Perfil y en su Recibo Digital.
                     <% } else { %>
-                      💡 Recarga directa de juego: se acreditarán los GamerPoints y se publicará en #proofs.
+                      💡 Recarga directa de juego: se acreditarán los GamerPoints, tu Sello de Caja y se publicará en #proofs.
                     <% } %>
                   </span>
                   <button
@@ -1209,6 +1272,47 @@
                   📢 Enviar a Discord
                 </button>
               </form>
+
+              <% if (o.quickWaTemplates) { %>
+                <!-- BLOQUE D #2: 4 PLANTILLAS DE RESPUESTA RÁPIDA DE 1 CLIC PARA WHATSAPP EN CADA PEDIDO -->
+                <div class="w-full pt-2 mt-1 border-t border-white/[0.05] flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-display font-bold uppercase tracking-wider text-amber-300 mr-1">
+                    ⚡ Respuestas Rápidas Jhoel (1 Clic):
+                  </span>
+                  <a
+                    href="<%= o.quickWaTemplates.receivedQrUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/35 text-[11px] font-semibold text-amber-200 transition-colors"
+                  >
+                    1️⃣ ⏳ Recibí tu QR, dame 3 min
+                  </a>
+                  <a
+                    href="<%= o.quickWaTemplates.accountActivatedUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-200 transition-colors"
+                  >
+                    2️⃣ ✅ Cuenta activada + Reglas
+                  </a>
+                  <a
+                    href="<%= o.quickWaTemplates.blurryReceiptUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/35 text-[11px] font-semibold text-rose-200 transition-colors"
+                  >
+                    3️⃣ 📸 Comprobante borroso / Reenviar
+                  </a>
+                  <a
+                    href="<%= o.quickWaTemplates.rechargeSentUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/35 text-[11px] font-semibold text-cyan-200 transition-colors"
+                  >
+                    4️⃣ 💎 Diamantes / Recarga enviada
+                  </a>
+                </div>
+              <% } %>
 
               <!-- 5. [Adjuntar QR] (Formulario rápido en línea) -->
               <form action="/admin/adjuntar-qr" method="POST" class="inline-flex items-center gap-1">
@@ -1437,6 +1541,49 @@
             </div>
           </div>
 
+          <!-- Idea 2: Configuración de Turno Real de Caja -->
+          <div class="pt-3 border-t border-white/10 space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="text-base">👨‍💻</span>
+              <div>
+                <p class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Horario Real de Caja con "Turno Actual" (Idea 2)</p>
+                <p class="text-[11px] text-gray-400">Se muestra en la barra superior y en los checkouts para que el cliente vea quién atiende hoy</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Cajero en Turno</label>
+                <input
+                  type="text"
+                  name="cashierName"
+                  value="<%= settings.cashierName || 'Jhoel' %>"
+                  placeholder="Jhoel"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-cyan-400/30 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Horario de Atención</label>
+                <input
+                  type="text"
+                  name="cashierSchedule"
+                  value="<%= settings.cashierSchedule || '09:00 a 23:30 BOT' %>"
+                  placeholder="09:00 a 23:30 BOT"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-300 mb-1">Tiempo Promedio Despacho</label>
+                <input
+                  type="text"
+                  name="cashierAvgTime"
+                  value="<%= settings.cashierAvgTime || '4 min' %>"
+                  placeholder="4 min"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white"
+                />
+              </div>
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="submit"
@@ -1446,6 +1593,82 @@
             </button>
           </div>
         </form>
+
+        <!-- IDEA 3: SUBIR CAPTURA REAL DE WHATSAPP / DISCORD PARA /proofs -->
+        <div id="referencias-chat" class="pt-4 border-t border-white/10 space-y-3">
+          <div>
+            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">💬 Idea 3 · Subir Captura Real de Chat (WhatsApp / Discord)</p>
+            <p class="text-[11px] text-gray-400">Publica capturas reales de clientes confirmando su entrega en la página pública <a href="/proofs#referencias-chat" class="text-cyan-300 underline">/proofs</a>.</p>
+          </div>
+          <form action="/admin/referencias-chat/agregar" method="POST" class="space-y-2.5 bg-[#0d0f12] border border-white/10 rounded-xl p-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                name="clientNick"
+                placeholder="Nick del cliente (Ej: Carlos_BO)"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              />
+              <input
+                type="text"
+                name="productName"
+                required
+                placeholder="Producto entregado (Ej: Netflix 1 Año)"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              />
+              <select
+                name="channel"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              >
+                <option value="WhatsApp">📲 WhatsApp</option>
+                <option value="Discord">👾 Discord</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                name="caption"
+                placeholder="Mensaje corto (Ej: Ya entró el perfil privado bro, gracias)"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              />
+              <input
+                type="text"
+                name="imageUrl"
+                id="admin-chatref-url"
+                required
+                placeholder="URL de imagen o sube archivo abajo..."
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <input
+                type="file"
+                accept="image/*"
+                onchange="(function(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){document.getElementById('admin-chatref-url').value=e.target.result;};r.readAsDataURL(f);})(this)"
+                class="text-[11px] text-gray-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-cyan-500/20 file:text-cyan-300 cursor-pointer"
+              />
+              <button
+                type="submit"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-bold text-xs cursor-pointer"
+              >
+                + Publicar Captura Real en Proofs
+              </button>
+            </div>
+          </form>
+
+          <% if (typeof chatReferences !== 'undefined' && chatReferences && chatReferences.length > 0) { %>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+              <% chatReferences.forEach(function(cr) { %>
+                <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0d0f12] border border-white/10 text-xs">
+                  <span class="truncate text-gray-200"><strong><%= cr.productName %></strong> · <%= cr.clientNick %> (<%= cr.channel %>)</span>
+                  <form action="/admin/referencias-chat/eliminar" method="POST" class="shrink-0">
+                    <input type="hidden" name="refId" value="<%= cr.id %>" />
+                    <button type="submit" class="text-rose-400 hover:text-rose-300 font-bold text-[11px] cursor-pointer">Eliminar</button>
+                  </form>
+                </div>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
 
         <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -1831,7 +2054,7 @@
                   </h4>
                   <form action="/admin/catalogo/actualizar-stock" method="POST" class="inline-flex items-center gap-1.5 bg-[#090b10] border border-white/10 px-2.5 py-1 rounded-lg">
                     <input type="hidden" name="slug" value="<%= game.slug %>" />
-                    <span class="text-[10px] text-emerald-400 font-mono">Stock Global:</span>
+                    <span class="text-[10px] text-emerald-400 font-mono">Stock Hoy:</span>
                     <input
                       type="number"
                       name="stockCount"
@@ -1841,6 +2064,17 @@
                     />
                     <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black text-[10px] font-bold cursor-pointer">
                       Guardar Stock
+                    </button>
+                  </form>
+                  <!-- Idea 7: Botón rápido en 1 clic para poner Sin Stock (0) o Restaurar Stock -->
+                  <form action="/admin/catalogo/actualizar-stock" method="POST" class="inline-flex">
+                    <input type="hidden" name="slug" value="<%= game.slug %>" />
+                    <input type="hidden" name="stockCount" value="<%= (typeof game.stockCount === 'number' && game.stockCount === 0) ? 20 : 0 %>" />
+                    <button
+                      type="submit"
+                      class="px-2.5 py-1 rounded-lg text-[10px] font-display font-bold cursor-pointer <%= (typeof game.stockCount === 'number' && game.stockCount === 0) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40' %>"
+                    >
+                      <%= (typeof game.stockCount === 'number' && game.stockCount === 0) ? '✅ Restaurar Stock (20)' : '🚫 Poner Sin Stock Hoy (0)' %>
                     </button>
                   </form>
                 </div>
@@ -2358,6 +2592,250 @@
         </span>
       </div>
     </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- GESTOR DE CITAS AGENDADAS PARA COTIZAR UN PRODUCTO MÁS TARDE (#citas-cotizacion) -->
+  <!-- ========================================================================= -->
+  <div id="citas-cotizacion" class="rounded-2xl bg-[#11151d] border border-amber-500/35 p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-amber-400 font-bold block">
+          📅 Agenda de Clientes de Caja
+        </span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Citas Agendadas para Cotizar Productos Más Tarde
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Clientes que dejaron su WhatsApp, producto de interés y horario para que Jhoel les escriba con la cotización en Bs (1$ = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %> Bs) o USDT.
+        </p>
+      </div>
+      <a
+        href="/citas"
+        class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-display font-bold text-xs shrink-0"
+      >
+        🔗 Ver Página Pública (/citas)
+      </a>
+    </div>
+
+    <% const appointmentsList = (typeof quoteAppointments !== 'undefined' && Array.isArray(quoteAppointments)) ? quoteAppointments : []; %>
+    <% if (appointmentsList.length === 0) { %>
+      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-6 text-center text-xs text-gray-400">
+        Aún no hay citas de cotización agendadas. Cuando un cliente deje una cita en <strong class="text-white">/citas</strong>, aparecerá aquí con botón directo a su WhatsApp.
+      </div>
+    <% } else { %>
+      <div class="space-y-3">
+        <% appointmentsList.forEach(function(app) { %>
+          <%
+            const clientWa = String(app.whatsapp || '').replace(/\D/g, '');
+            const replyWaMsg = encodeURIComponent(
+              `¡Hola ${app.customerName}! Soy Jhoel de GAMERECHARGES 👋. Te escribo por la cita de cotización (${app.code}) que dejaste para *${app.productName}* en el horario *${app.preferredTime}*. El tipo de cambio hoy en Caja es 1$ = ${(settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3} Bs (${app.paymentMethod}). ¿Te paso el precio exacto y el QR?`
+            );
+          %>
+          <div class="rounded-xl bg-[#0c1017] border <%= app.status === 'atendida' ? 'border-emerald-500/30' : 'border-amber-400/40' %> p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-bold text-amber-300"><%= app.code %></span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase <%= app.status === 'atendida' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40' %>">
+                  <%= app.status === 'atendida' ? '✅ Atendida' : '⏳ Pendiente de Contactar' %>
+                </span>
+                <strong class="text-white text-sm font-display"><%= app.customerName %></strong>
+                <span class="text-gray-400">· WhatsApp: <strong class="text-emerald-300 font-mono">+<%= clientWa %></strong></span>
+              </div>
+              <p class="text-gray-200">
+                Producto a cotizar: <strong class="text-cyan-300"><%= app.productName %></strong>
+                · Fecha/Hora acordada: <strong class="text-amber-300"><%= app.preferredDate %> (<%= app.preferredTime %>)</strong>
+                · Pago preferido: <strong class="text-white uppercase"><%= app.paymentMethod %></strong>
+              </p>
+              <% if (app.notes) { %>
+                <p class="text-gray-400 italic">💬 Nota del cliente: "<%= app.notes %>"</p>
+              <% } %>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href="https://wa.me/<%= clientWa %>?text=<%= replyWaMsg %>"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs uppercase tracking-wider"
+              >
+                📲 Escribir al Cliente por WhatsApp
+              </a>
+              <% if (app.status !== 'atendida') { %>
+                <form action="/admin/citas/atender" method="POST" class="inline">
+                  <input type="hidden" name="appointmentId" value="<%= app.id %>" />
+                  <button
+                    type="submit"
+                    class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-display font-bold text-xs cursor-pointer"
+                  >
+                    ✓ Marcar Atendida
+                  </button>
+                </form>
+              <% } %>
+              <form action="/admin/citas/eliminar" method="POST" class="inline">
+                <input type="hidden" name="appointmentId" value="<%= app.id %>" />
+                <button
+                  type="submit"
+                  class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              </form>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- IDEA 3 & IDEA 8: AVISO DE BANCOS EN BOLIVIA + BITÁCORA DE REPOSICIONES DEL DÍA -->
+  <!-- ========================================================================= -->
+  <div id="bitacora-bancos" class="rounded-2xl bg-[#11151d] border border-cyan-500/35 p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-cyan-300 font-bold block">
+          🏦 Idea 3 &amp; Idea 8 · Avisos Reales de Caja (Anti-IA)
+        </span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Estado de Bancos en Bolivia Hoy + Bitácora de Reposiciones del Día
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Lo que escribas aquí aparece en vivo en los checkouts de productos (Idea 3) y en la cabecera de todos los catálogos (Idea 8).
+        </p>
+      </div>
+    </div>
+
+    <form action="/admin/actualizar-bitacora-bancos" method="POST" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-bold text-emerald-300 mb-1">
+            🏦 Idea 3 · Aviso de Bancos Operativos / Lentos Hoy en Bolivia (Aparece sobre el QR y Binance):
+          </label>
+          <input
+            type="text"
+            name="bankStatusNotice"
+            required
+            value="<%= settings.bankStatusNotice || 'Yape, Soli, Tigo Money, Banco Unión, BNB y Binance Pay operando al 100% sin demoras.' %>"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs text-white"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1">
+            Nivel de Alerta Bancaria:
+          </label>
+          <select
+            name="bankStatusLevel"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs text-white"
+          >
+            <option value="ok" <%= settings.bankStatusLevel !== 'warning' ? 'selected' : '' %>>🟢 Todo Operativo al 100% (Verde)</option>
+            <option value="warning" <%= settings.bankStatusLevel === 'warning' ? 'selected' : '' %>>🟡 Algún Banco Lento / Intermitente (Ámbar)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-amber-300 mb-1">
+          📒 Idea 8 · Bitácora de Reposiciones del Día de Jhoel (Aparece en las páginas de Catálogo):
+        </label>
+        <input
+          type="text"
+          name="dailyRestockLog"
+          required
+          value="<%= settings.dailyRestockLog || 'Hoy repuse +15 perfiles de Netflix 4K, +10 cuentas de YouTube Premium Anual y stock completo de diamantes Free Fire.' %>"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-amber-400/35 text-xs text-white"
+        />
+      </div>
+
+      <div class="flex justify-end">
+        <button
+          type="submit"
+          class="btn-neon px-5 py-2.5 rounded-xl font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+        >
+          💾 Publicar Aviso de Bancos y Bitácora del Día
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =========================================================================
+       BLOQUE C #4: ALERTA DE VENCIMIENTO PRÓXIMO EN WHATSAPP (RECORDATORIO DE RENOVACIÓN)
+       ========================================================================= -->
+  <div id="recordatorios-renovacion" class="rounded-2xl bg-[#11151c] border border-amber-500/35 p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-amber-300 font-bold block">
+          🔔 Bloque C #4 · Retención de Clientes &amp; Renovaciones por WhatsApp
+        </span>
+        <h2 class="font-display font-black text-xl text-white mt-0.5">
+          Recordatorio de Vencimiento Próximo (3 Días Antes o Cuentas Activas)
+        </h2>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Envía un mensaje directo de Jhoel en 1 clic para que el cliente renueve su mismo perfil sin perder su historial ni su PIN.
+        </p>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs font-bold text-amber-300 self-start sm:self-center">
+        <%= (typeof expiringRenewalReminders !== 'undefined' && expiringRenewalReminders) ? expiringRenewalReminders.length : 0 %> Cuentas Entregadas Monitoreadas
+      </span>
+    </div>
+
+    <% if (typeof expiringRenewalReminders === 'undefined' || !expiringRenewalReminders || expiringRenewalReminders.length === 0) { %>
+      <p class="text-xs text-gray-400">Aún no hay cuentas entregadas con vigencia activa para mostrar recordatorios.</p>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+              <th class="py-2.5 px-3">Orden / Cliente</th>
+              <th class="py-2.5 px-3">Servicio / Paquete</th>
+              <th class="py-2.5 px-3">Vigencia Restante</th>
+              <th class="py-2.5 px-3">Estado</th>
+              <th class="py-2.5 px-3 text-right">Acción WhatsApp (1 Clic)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/[0.06]">
+            <% expiringRenewalReminders.slice(0, 12).forEach(function(rem) { %>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-2.5 px-3">
+                  <span class="font-mono font-bold text-neon"><%= rem.code %></span>
+                  <div class="text-white font-semibold"><%= rem.userNick %></div>
+                  <div class="text-[11px] text-gray-400"><%= rem.whatsapp %></div>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-white"><%= rem.gameName %></div>
+                  <div class="text-[11px] text-gray-400"><%= rem.packageName %></div>
+                </td>
+                <td class="py-2.5 px-3 font-mono">
+                  <span class="font-bold <%= rem.daysRemaining <= 3 ? 'text-rose-300' : 'text-emerald-300' %>">
+                    <%= rem.daysRemaining %> días restantes
+                  </span>
+                  <div class="text-[10px] text-gray-500">Total plan: <%= rem.totalDays %>d</div>
+                </td>
+                <td class="py-2.5 px-3">
+                  <% if (rem.urgency === 'vencido') { %>
+                    <span class="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-300 font-bold text-[10px]">🔴 Vencido</span>
+                  <% } else if (rem.urgency === 'urgente') { %>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-[10px]">🟡 Vence pronto (≤5d)</span>
+                  <% } else { %>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-[10px]">🟢 Vigente</span>
+                  <% } %>
+                </td>
+                <td class="py-2.5 px-3 text-right">
+                  <a
+                    href="<%= rem.whatsappReminderUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-[11px] transition-colors"
+                  >
+                    📲 Recordar Renovación por WhatsApp
+                  </a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
   </div>
 
 </main>

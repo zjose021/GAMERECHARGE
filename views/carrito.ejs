@@ -94,16 +94,19 @@
             </div>
           </div>
 
-          <!-- MÓDULO DE CUPÓN DE DESCUENTO (Feature 5) -->
+          <!-- MÓDULO DE CUPÓN DE DESCUENTO (IDEA 10: HABILITADO EN TODAS MENOS VIDEOJUEGOS) -->
           <div class="pt-3 border-t border-white/10 space-y-2">
             <label class="block text-[11px] uppercase tracking-wider text-amber-300 font-bold">
-              🎟️ Cupón de Descuento Promocional
+              🎟️ Cupón Manual (Todas las categorías menos Videojuegos)
             </label>
+            <p class="text-[10px] text-gray-400 leading-snug">
+              Aplica en <strong>Streaming, Software, Gift Cards y Páginas Web</strong> (Ej: <code class="text-amber-300 font-mono">DISCORD5</code>).
+            </p>
             <div class="flex items-center gap-2">
               <input
                 type="text"
                 id="cart-coupon-input"
-                placeholder="Ej: PROMO10"
+                placeholder="Ej: DISCORD5"
                 class="flex-1 px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white uppercase placeholder-gray-500 focus:outline-none focus:border-cyan-400"
               />
               <button
@@ -118,7 +121,7 @@
             <p id="cart-coupon-msg" class="text-[11px] hidden"></p>
           </div>
 
-          <!-- CANJE DE GP SI TIENE SESIÓN (10,000 GP = 1 Bs) -->
+            <!-- CANJE DE GP SI TIENE SESIÓN (10,000 GP = 1 Bs) -->
           <% if (user) { %>
             <div class="pt-3 border-t border-white/10">
               <label class="flex items-start gap-2.5 cursor-pointer">
@@ -135,6 +138,47 @@
               </label>
             </div>
           <% } %>
+
+          <!-- IDEA 9: VERIFICADOR RÁPIDO "¿ME ALCANZA CON MIS USDT O BS?" EN EL CARRITO -->
+          <div id="verificador-alcance-carrito" class="pt-3 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-display font-extrabold uppercase tracking-wider text-cyan-300">
+                🧮 Idea 9 · ¿Me alcanza con mis Bs o USDT?
+              </span>
+              <span class="text-[10px] font-mono text-amber-300">1$ = 12.30 Bs</span>
+            </div>
+            <p class="text-[11px] text-gray-400 leading-snug">
+              Escribe cuánto tienes en tu Yape/Banco (Bs) o en tu Binance (USDT) y verifica al instante si te alcanza para este carrito:
+            </p>
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-5">
+                <select
+                  id="cart-budget-currency"
+                  onchange="window.checkCartBudgetSufficiency()"
+                  aria-label="Moneda disponible"
+                  class="w-full px-2.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white font-semibold"
+                >
+                  <option value="BOB">🇧🇴 Tengo Bs</option>
+                  <option value="USDT">🪙 Tengo USDT</option>
+                </select>
+              </div>
+              <div class="col-span-7">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  id="cart-budget-amount"
+                  oninput="window.checkCartBudgetSufficiency()"
+                  placeholder="Ej: 50 Bs o 5 USDT"
+                  class="w-full px-3 py-2 rounded-xl bg-[#0d0f12] border border-cyan-400/35 text-xs text-white font-mono placeholder-gray-500 focus:outline-none focus:border-neon"
+                />
+              </div>
+            </div>
+            <div
+              id="cart-budget-result"
+              class="hidden rounded-xl p-3 text-xs font-semibold border"
+            ></div>
+          </div>
 
           <!-- BOTONES DE CHECKOUT -->
           <div class="pt-4 border-t border-white/10 space-y-3">
@@ -203,12 +247,17 @@
           0,00 Bs
         </div>
 
-        <div class="w-48 h-48 mx-auto rounded-2xl bg-white p-2 border-2 border-cyan-400 shadow-lg">
+        <div class="relative w-48 h-48 mx-auto rounded-2xl bg-white p-2 border-2 border-cyan-400 shadow-lg overflow-hidden">
           <img
             src="<%= officialQrImagePath %>"
             alt="QR Oficial"
             class="w-full h-full object-contain"
           />
+          <div class="pointer-events-none select-none absolute inset-x-0 bottom-1 flex justify-center z-10">
+            <span class="px-1.5 py-0.5 rounded bg-black/85 text-[7px] font-mono font-extrabold uppercase tracking-wider text-cyan-300 border border-cyan-400/50">
+              EXCLUSIVO GAMERECHARGES · xzjhoel
+            </span>
+          </div>
         </div>
         <p class="text-[11px] text-gray-400">
           Destinatario oficial: <strong class="text-amber-300"><%= officialQrRecipient %></strong>
@@ -269,12 +318,17 @@
           0,00 Bs (0.00 USDT)
         </div>
 
-        <div class="w-44 h-52 mx-auto rounded-2xl bg-[#181e27] p-1.5 border border-amber-400/40 shadow-lg">
+        <div class="relative w-44 h-52 mx-auto rounded-2xl bg-[#181e27] p-1.5 border border-amber-400/40 shadow-lg overflow-hidden">
           <img
             src="/assets/aistudio/image_5bd10551.png"
             alt="QR Oficial Binance - Alias: xzjhoel (1054706158)"
             class="w-full h-full object-contain rounded-xl"
           />
+          <div class="pointer-events-none select-none absolute inset-x-0 bottom-1 flex justify-center z-10">
+            <span class="px-1.5 py-0.5 rounded bg-black/85 text-[7px] font-mono font-extrabold uppercase tracking-wider text-amber-300 border border-amber-400/50">
+              EXCLUSIVO · xzjhoel · 1054706158
+            </span>
+          </div>
         </div>
 
         <div class="p-3.5 rounded-xl bg-[#0d0f12] border border-amber-400/35 text-left space-y-2">
@@ -329,6 +383,7 @@
   window.userGpAvailable = <%= user ? (user.gamerPoints || 0) : 0 %>;
   window.userCreditsAvailable = <%= user ? (user.credits || 0) : 0 %>;
   window.activeCoupon = null;
+  window.currentFinalCartTotalBs = 0;
 
   function getCart() {
     try {
@@ -390,7 +445,7 @@
           <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0">
             <div class="text-right">
               <span class="font-display font-black text-lg text-emerald-400 tabular-nums">${Number(item.priceBs).toFixed(2).replace('.', ',')} Bs</span>
-              <span class="block text-[11px] text-gray-400 font-mono">(USD ${(item.priceBs / (Number(window.USD_EXCHANGE_RATE) || 12.11)).toFixed(2)})</span>
+              <span class="block text-[11px] text-gray-400 font-mono">(USD ${(item.priceBs / (Number(window.USD_EXCHANGE_RATE) || 12.3)).toFixed(2)})</span>
             </div>
             <button
               type="button"
@@ -433,6 +488,7 @@
     }
 
     const finalTotal = Math.max(0.5, remaining - discountGp);
+    window.currentFinalCartTotalBs = finalTotal;
     const earnedGp = Math.floor((finalTotal / 4) * 10);
 
     const subtotalEl = document.getElementById('cart-subtotal-bs');
@@ -463,7 +519,7 @@
     const totalBsEl = document.getElementById('cart-total-bs');
     if (totalBsEl) totalBsEl.textContent = finalTotal.toFixed(2).replace('.', ',') + ' Bs';
 
-    const currentRate = Number(window.USD_EXCHANGE_RATE) || 12.11;
+    const currentRate = Number(window.USD_EXCHANGE_RATE) || 12.3;
     const totalUsdEl = document.getElementById('cart-total-usd');
     if (totalUsdEl) totalUsdEl.textContent = `(USD ${(finalTotal / currentRate).toFixed(2)})`;
 
@@ -478,6 +534,40 @@
       const usdt = (finalTotal / currentRate).toFixed(2);
       binanceAmountText.textContent = `${finalTotal.toFixed(2).replace('.', ',')} Bs (${usdt} USDT)`;
     }
+
+    if (typeof window.checkCartBudgetSufficiency === 'function') {
+      window.checkCartBudgetSufficiency();
+    }
+  };
+
+  window.checkCartBudgetSufficiency = function() {
+    const amountInput = document.getElementById('cart-budget-amount');
+    const currencySelect = document.getElementById('cart-budget-currency');
+    const resultBox = document.getElementById('cart-budget-result');
+    if (!amountInput || !currencySelect || !resultBox) return;
+
+    const rawVal = parseFloat(amountInput.value);
+    if (isNaN(rawVal) || rawVal <= 0) {
+      resultBox.classList.add('hidden');
+      return;
+    }
+
+    const rate = Number(window.USD_EXCHANGE_RATE) || 12.3;
+    const totalBs = Number(window.currentFinalCartTotalBs || 0);
+    const mode = currencySelect.value;
+    const userBudgetBs = mode === 'USDT' ? rawVal * rate : rawVal;
+    const diffBs = Number((userBudgetBs - totalBs).toFixed(2));
+    const diffUsdt = Number((Math.abs(diffBs) / rate).toFixed(2));
+
+    resultBox.classList.remove('hidden');
+    if (diffBs >= 0) {
+      resultBox.className = 'rounded-xl p-3 text-xs font-semibold border bg-emerald-500/15 border-emerald-400/40 text-emerald-200';
+      resultBox.innerHTML = `✅ ¡Sí te alcanza para todo tu carrito! Te sobran <strong>${diffBs.toFixed(2).replace('.', ',')} Bs</strong> (≈ <strong>$${diffUsdt.toFixed(2)} USDT</strong>).`;
+    } else {
+      const missingBs = Math.abs(diffBs).toFixed(2).replace('.', ',');
+      resultBox.className = 'rounded-xl p-3 text-xs font-semibold border bg-amber-500/15 border-amber-400/40 text-amber-200';
+      resultBox.innerHTML = `⚠️ Te faltan <strong>${missingBs} Bs</strong> (≈ <strong>$${diffUsdt.toFixed(2)} USDT</strong>) para cubrir los ${totalBs.toFixed(2).replace('.', ',')} Bs del carrito.`;
+    }
   };
 
   window.applyCartCoupon = async function() {
@@ -488,12 +578,18 @@
 
     const cart = getCart();
     const subtotal = cart.reduce((sum, item) => sum + (Number(item.priceBs) || 0), 0);
+    const firstNonGameItem = cart.find(it => it.section && it.section !== 'games' && it.section !== 'account_recharge') || cart[0] || {};
 
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, amountBs: subtotal })
+        body: JSON.stringify({
+          code,
+          subtotalBs: subtotal,
+          gameSlug: firstNonGameItem.gameSlug || '',
+          section: firstNonGameItem.section || ''
+        })
       });
       const data = await res.json();
       if (data.ok) {
@@ -504,7 +600,7 @@
       } else {
         window.activeCoupon = null;
         msg.className = 'text-[11px] text-red-400 font-semibold block';
-        msg.textContent = data.message || 'Cupón inválido';
+        msg.textContent = data.error || data.message || 'Cupón inválido';
         recalcCartTotals();
       }
     } catch {

@@ -45,6 +45,14 @@
         </a>
         <button
           type="button"
+          id="btn-toggle-gift-receipt"
+          onclick="window.toggleGiftCardReceiptMode()"
+          class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-xs font-display font-extrabold text-purple-200 cursor-pointer transition-all"
+        >
+          🎁 Modo Tarjeta de Regalo (Ocultar Precio en Bs)
+        </button>
+        <button
+          type="button"
           onclick="window.print()"
           class="px-3.5 py-2 rounded-xl bg-[#161c26] hover:bg-[#1f2836] border border-white/15 text-xs font-display font-bold text-gray-200 cursor-pointer"
         >
@@ -92,6 +100,25 @@
 
       <!-- Cuerpo del Comprobante -->
       <div class="p-6 sm:p-8 space-y-6">
+        <!-- IDEA 6: TARJETA DEDICATORIA DE REGALO (SIN MOSTRAR PRECIO EN BS) -->
+        <div
+          id="gift-card-dedication-banner"
+          class="<%= order.giftRecipientNote ? '' : 'hidden' %> rounded-2xl bg-gradient-to-r from-purple-950/60 via-[#151326] to-amber-950/40 border-2 border-purple-400/50 p-5 space-y-2 shadow-xl"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/40 text-[10px] font-display font-extrabold uppercase tracking-wider text-purple-200">
+              🎁 TARJETA OFICIAL DE REGALO GAMER · PRECIO OCULTO
+            </span>
+            <span class="text-xs font-mono text-amber-300">Ticket <%= order.code %></span>
+          </div>
+          <h3 class="font-display font-black text-lg text-white">
+            ¡Tienes un regalo digital de <span class="text-neon"><%= order.userNick %></span> en GAMERECHARGES!
+          </h3>
+          <p class="text-xs sm:text-sm text-purple-100 italic bg-black/40 border border-white/10 rounded-xl p-3">
+            "<%= order.giftRecipientNote || '¡Que disfrutes tu regalo bro! Activado y garantizado en GAMERECHARGES Bolivia.' %>"
+          </p>
+        </div>
+
         <!-- Resumen Principal -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-4">
@@ -161,8 +188,8 @@
           <% } %>
         </div>
 
-        <!-- Desglose Financiero y GamerPoints -->
-        <div class="rounded-xl bg-[#0d0f12] border border-white/10 p-5 space-y-2.5 text-xs sm:text-sm">
+        <!-- Desglose Financiero y GamerPoints (Se oculta en Modo Regalo Idea 6) -->
+        <div id="receipt-financial-breakdown" class="rounded-xl bg-[#0d0f12] border border-white/10 p-5 space-y-2.5 text-xs sm:text-sm">
           <div class="flex items-center justify-between text-gray-300">
             <span>Precio del Paquete:</span>
             <span class="font-mono font-semibold"><%= formatBs(order.originalPriceBs || order.amountBs) %> Bs</span>
@@ -192,6 +219,27 @@
             </span>
           </div>
         </div>
+
+        <script>
+          window.isGiftReceiptMode = false;
+          window.toggleGiftCardReceiptMode = function() {
+            window.isGiftReceiptMode = !window.isGiftReceiptMode;
+            var finEl = document.getElementById('receipt-financial-breakdown');
+            var giftBanner = document.getElementById('gift-card-dedication-banner');
+            var btn = document.getElementById('btn-toggle-gift-receipt');
+            if (window.isGiftReceiptMode) {
+              if (finEl) finEl.classList.add('hidden');
+              if (giftBanner) giftBanner.classList.remove('hidden');
+              if (btn) btn.textContent = '👁️ Mostrar Precio en Bs Nuevamente';
+            } else {
+              if (finEl) finEl.classList.remove('hidden');
+              <% if (!order.giftRecipientNote) { %>
+                if (giftBanner) giftBanner.classList.add('hidden');
+              <% } %>
+              if (btn) btn.textContent = '🎁 Modo Tarjeta de Regalo (Ocultar Precio en Bs)';
+            }
+          };
+        </script>
 
         <%
           const receiptProd = (typeof products !== 'undefined' && Array.isArray(products))
@@ -307,6 +355,37 @@
             <strong class="text-emerald-300">Garantía Oficial GAMERECHARGES:</strong>
             Si no contamos con stock inmediato para tu producto, el tiempo máximo de entrega es de <strong class="text-white">48 horas</strong>; en caso contrario se realiza la <strong class="text-emerald-300">devolución del 100% de tu dinero</strong>.
           </p>
+        </div>
+
+        <!-- IDEA 10: SELLO DE "VERIFICADO POR JHOEL" CON HORA EXACTA Y NOTA PERSONAL EN EL RECIBO DIGITAL -->
+        <div class="rounded-2xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/10 to-emerald-500/15 border border-emerald-400/45 p-5 space-y-2.5 shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-400 text-black font-display font-black text-sm flex items-center justify-center shrink-0 shadow">
+                ✓
+              </div>
+              <div>
+                <span class="text-[10px] font-display font-extrabold uppercase tracking-widest text-emerald-300 block">
+                  SELLO DE CAJA MANUAL · IDEA 10
+                </span>
+                <h3 class="font-display font-black text-sm sm:text-base text-white">
+                  <%= order.status === 'entregado' ? '✅ Verificado y Despachado Personalmente por ' + (order.dispatchedByCashier || (settings && settings.cashierName) || 'Jhoel') : '⏳ En Cola de Verificación Manual por ' + ((settings && settings.cashierName) || 'Jhoel') %>
+                </h3>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-lg bg-black/50 border border-emerald-400/30 font-mono text-[11px] text-emerald-300 shrink-0">
+              Hora exacta: <%= new Date(order.deliveredAt || order.createdAt).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) %> BOT
+            </span>
+          </div>
+
+          <div class="rounded-xl bg-[#090d14]/90 border border-white/10 p-3.5 text-xs text-gray-200 leading-relaxed">
+            <span class="text-[10px] font-display font-bold uppercase tracking-wider text-amber-300 block mb-1">
+              📝 Nota Personal de Caja (<%= order.dispatchedByCashier || (settings && settings.cashierName) || 'Jhoel' %>):
+            </span>
+            <p class="italic text-white">
+              "<%= order.adminDispatchNote ? order.adminDispatchNote : (order.status === 'entregado' ? 'Pago verificado en Caja y pedido entregado al 100%. ¡Gracias por confiar en GAMERECHARGES bro, que lo disfrutes!' : 'Recibí tu ticket en Caja. En breve verifico tu comprobante y te despacho manualmente.') %>"
+            </p>
+          </div>
         </div>
 
         <!-- Firma Criptográfica Proof -->

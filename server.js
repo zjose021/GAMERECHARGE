@@ -15,7 +15,17 @@ const path = require('path');
 
 const { startAutoBackup, readDB } = require('./models/db');
 const { syncOnStartup, setupGracefulShutdown } = require('./models/cloudPersistence');
-const { formatBs, VIP_GOAL_GP, getVipTier, VIP_TIERS, getUserSubscriptionStatus, MEMBERSHIP_TIERS } = require('./models/economy');
+const {
+  formatBs,
+  VIP_GOAL_GP,
+  getVipTier,
+  VIP_TIERS,
+  getUserSubscriptionStatus,
+  MEMBERSHIP_TIERS,
+  calculateLiveQueueStatus,
+  calculateLastDeliveredOrderInfo,
+  getBolivianCashierSlangPhrases,
+} = require('./models/economy');
 const authRoutes = require('./routes/authRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -156,6 +166,16 @@ app.use((req, res, next) => {
 
 // Middleware Global: Inyectar siempre `user: req.session.user || null` y utilidades en res.locals
 app.use(async (req, res, next) => {
+  // Detección automática en servidor: Celular (mobile) vs Computadora (desktop)
+  const ua = String(req.headers['user-agent'] || '');
+  const chMobile = String(req.headers['sec-ch-ua-mobile'] || '');
+  const isMobileUa =
+    chMobile === '?1' ||
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Windows Phone/i.test(ua);
+  res.locals.isMobileDevice = Boolean(isMobileUa);
+  res.locals.deviceType = isMobileUa ? 'mobile' : 'desktop';
+  res.locals.currentPath = req.path || '/';
+
   try {
     const activeUser = req.session && req.session.user ? req.session.user : null;
     res.locals.user = activeUser;
@@ -168,6 +188,10 @@ app.use(async (req, res, next) => {
     res.locals.VIP_TIERS = VIP_TIERS;
     const db = await readDB();
     res.locals.settings = db.settings;
+    const cashierName = (db.settings && db.settings.cashierName) || 'Jhoel';
+    res.locals.liveQueueStatus = calculateLiveQueueStatus(db.orders || [], cashierName);
+    res.locals.lastDeliveredOrderInfo = calculateLastDeliveredOrderInfo(db.orders || []);
+    res.locals.bolivianCashierSlang = getBolivianCashierSlangPhrases(cashierName);
     return next();
   } catch (err) {
     console.error('[GLOBAL LOCALS MIDDLEWARE ERROR]:', err);
@@ -181,6 +205,9 @@ app.use(async (req, res, next) => {
     res.locals.getVipTier = getVipTier;
     res.locals.VIP_TIERS = VIP_TIERS;
     res.locals.settings = { adminOnline: false, maintenanceMode: false };
+    res.locals.liveQueueStatus = calculateLiveQueueStatus([], 'Jhoel');
+    res.locals.lastDeliveredOrderInfo = calculateLastDeliveredOrderInfo([]);
+    res.locals.bolivianCashierSlang = getBolivianCashierSlangPhrases('Jhoel');
     return next();
   }
 });

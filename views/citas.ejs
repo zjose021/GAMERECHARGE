@@ -1,0 +1,288 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden py-8 sm:py-12 px-4">
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-5xl mx-auto space-y-8">
+    <!-- Breadcrumbs & Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-cyan-400">Agendar Cita de Cotización</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          href="https://wa.me/<%= String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '') %>?text=Hola%20Jhoel,%20quiero%20cotizar%20un%20producto"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-all"
+        >
+          📲 WhatsApp Directo
+        </a>
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition-all"
+        >
+          ← Volver al Inicio
+        </a>
+      </div>
+    </div>
+
+    <!-- Cabecera -->
+    <div class="rounded-3xl bg-gradient-to-br from-[#121824] via-[#10141d] to-[#0b0e14] border border-cyan-400/35 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl">
+      <div class="space-y-2">
+        <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-[11px] font-black uppercase tracking-widest">
+          <span>📅 ATENCIÓN PERSONALIZADA CON <%= (settings && settings.cashierName) ? settings.cashierName.toUpperCase() : 'JHOEL' %></span>
+          <span>•</span>
+          <span>1$ = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %> Bs</span>
+        </div>
+        <h1 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">
+          Agendar Cita para <span class="text-neon">Cotizar un Producto Más Tarde</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-300 max-w-2xl leading-relaxed">
+          ¿Estás ocupado ahora, esperando tu sueldo o quieres cotizar una página web, lote de cuentas de streaming o recarga especial más tarde? Déjanos tu cita con la fecha y hora que prefieras y <strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong> te escribirá personalmente a tu WhatsApp.
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-[#0b0e14] border border-emerald-500/30 p-4 text-center shrink-0 min-w-[210px] space-y-1">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span><%= typeof adminLastSeenLabel !== 'undefined' ? adminLastSeenLabel : 'Jhoel activo en Caja' %></span>
+        </span>
+        <p class="text-xs text-gray-400">Horario Caja: <strong class="text-white"><%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %></strong></p>
+        <p class="text-[11px] text-amber-300 font-semibold">Tasa de hoy: 1 USD = <%= (settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %> Bs</p>
+      </div>
+    </div>
+
+    <% if (quoteNotice || createdQuote) { %>
+      <div class="rounded-2xl bg-emerald-500/15 border border-emerald-500/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span class="text-xs font-black uppercase tracking-wider text-emerald-300 block">
+            ✅ Cita Registrada en Base de Datos <%= createdQuote ? createdQuote.code : '' %>
+          </span>
+          <p class="text-sm font-bold text-white">
+            <%= quoteNotice || 'Tu cita de cotización quedó guardada. Jhoel te contactará a la hora indicada.' %>
+          </p>
+          <% if (createdQuote) { %>
+            <p class="text-xs text-gray-300">
+              Producto: <strong class="text-cyan-300"><%= createdQuote.productName %></strong> · Horario acordado: <strong class="text-amber-300"><%= createdQuote.preferredDate %> (<%= createdQuote.preferredTime %>)</strong>
+            </p>
+          <% } %>
+        </div>
+        <% if (createdQuote) { %>
+          <%
+            const waNum = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+            const waMsg = encodeURIComponent(
+              `Hola Jhoel, dejé agendada mi cita ${createdQuote.code} en GAMERECHARGES para cotizar "${createdQuote.productName}" el día ${createdQuote.preferredDate} a las ${createdQuote.preferredTime}. Mi nombre es ${createdQuote.clientName}.`
+            );
+          %>
+          <a
+            href="https://wa.me/<%= waNum %>?text=<%= waMsg %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0 text-center"
+          >
+            📲 Avisar mi Cita por WhatsApp
+          </a>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (quoteError) { %>
+      <div class="rounded-2xl bg-rose-500/15 border border-rose-500/40 p-4 text-xs sm:text-sm text-rose-200 font-semibold">
+        ⚠️ <%= quoteError %>
+      </div>
+    <% } %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Formulario Principal para Agendar Cita (7 Cols) -->
+      <div class="lg:col-span-7 rounded-3xl bg-[#11151d] border border-white/10 p-6 sm:p-7 space-y-5 shadow-xl">
+        <div>
+          <span class="text-[11px] font-display font-bold uppercase tracking-wider text-cyan-400 block">
+            Paso Único · Reserva tu Horario de Cotización
+          </span>
+          <h2 class="font-display font-extrabold text-xl text-white mt-0.5">
+            Datos para que Jhoel te Cotice Más Tarde
+          </h2>
+        </div>
+
+        <form action="/citas/agendar" method="POST" class="space-y-4">
+          <input type="hidden" name="redirectTo" value="/citas" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Tu Nombre o Nick Gamer *
+              </label>
+              <input
+                type="text"
+                name="clientName"
+                required
+                value="<%= user ? user.nick : '' %>"
+                placeholder="Ej: Carlos / xXShadowXx"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Tu WhatsApp (Con código de país) *
+              </label>
+              <input
+                type="tel"
+                name="whatsapp"
+                required
+                value="<%= user && user.whatsapp ? user.whatsapp : '' %>"
+                placeholder="Ej: 59170000000 o 51900000000"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              ¿Qué Producto, Servicio o Lote quieres cotizar más tarde? *
+            </label>
+            <input
+              type="text"
+              name="productName"
+              id="quote-product-input"
+              required
+              value="<%= preselectedProduct || '' %>"
+              placeholder="Ej: Netflix Anual, Tienda Web a Medida, 5000 Diamantes Free Fire, Lote Revendedor..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <% (products || []).slice(0, 8).forEach(function(p) { %>
+                <button
+                  type="button"
+                  onclick="document.getElementById('quote-product-input').value='<%= p.name.replace(/'/g, '') %>'"
+                  class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-[11px] text-gray-300 hover:text-cyan-200 cursor-pointer transition-colors"
+                >
+                  + <%= p.name %>
+                </button>
+              <% }); %>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Fecha para Cotizar *
+              </label>
+              <input
+                type="date"
+                name="preferredDate"
+                required
+                value="<%= new Date().toISOString().slice(0, 10) %>"
+                class="w-full px-3 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Hora Preferida (BOT) *
+              </label>
+              <input
+                type="text"
+                name="preferredTime"
+                required
+                placeholder="Ej: 19:30 o Por la noche"
+                value="19:00"
+                class="w-full px-3 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Moneda / Método
+              </label>
+              <select
+                name="paymentPreference"
+                class="w-full px-3 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+              >
+                <option value="QR / Yape Bolivia (Bs)">🇧🇴 QR / Yape Bolivia (Bs)</option>
+                <option value="Binance Pay (USDT - xzjhoel)">🪙 Binance Pay (USDT - xzjhoel)</option>
+                <option value="Créditos de la Página">💳 Créditos de la Página</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              Detalles, Cantidad o Presupuesto Estimado (Opcional)
+            </label>
+            <textarea
+              name="notes"
+              rows="3"
+              placeholder="Ej: Salgo del trabajo a las 7pm, quiero saber en cuánto me dejas 2 cuentas anuales de YouTube Premium pagando por Binance..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            class="btn-neon w-full py-3.5 px-6 rounded-xl font-display font-black text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+          >
+            📅 Guardar Cita de Cotización con Jhoel
+          </button>
+        </form>
+      </div>
+
+      <!-- Columna Derecha: QR de Contacto Directo (Idea 9) + Mis Citas Agendadas (5 Cols) -->
+      <div class="lg:col-span-5 space-y-5">
+        <!-- IDEA 9: QR DE CONTACTO DIRECTO A WHATSAPP DE CAJA (PARA ESCANEAR DESDE PC) -->
+        <div class="rounded-3xl bg-[#11151d] border border-emerald-500/30 p-5 space-y-3 text-center">
+          <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-display font-bold uppercase tracking-wider">
+            📱 Idea 9 · Contacto Rápido sin Agendar Número
+          </span>
+          <h3 class="font-display font-bold text-base text-white">
+            ¿Estás en PC? Escanea con tu celular para abrir el WhatsApp de Caja
+          </h3>
+          <div class="w-40 h-40 mx-auto rounded-2xl bg-white p-2 shadow-lg border border-emerald-400/40">
+            <img
+              src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<%= encodeURIComponent('https://wa.me/' + String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '') + '?text=Hola%20Jhoel,%20quiero%20cotizar%20un%20producto%20en%20GAMERECHARGES') %>"
+              alt="QR Directo WhatsApp Caja"
+              class="w-full h-full object-contain"
+            />
+          </div>
+          <p class="text-xs text-gray-300">
+            Caja Oficial: <strong class="text-emerald-400">+<%= (settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %></strong> (<%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %>)
+          </p>
+        </div>
+
+        <!-- Historial de Mis Citas Agendadas -->
+        <div class="rounded-3xl bg-[#11151d] border border-white/10 p-5 space-y-3">
+          <h3 class="font-display font-bold text-sm uppercase tracking-wider text-cyan-300">
+            📋 Tus Citas de Cotización Recientes
+          </h3>
+          <% if (!myQuotes || myQuotes.length === 0) { %>
+            <p class="text-xs text-gray-400">
+              Cuando agendes una cita de cotización con tu cuenta activa, podrás ver su estado aquí.
+            </p>
+          <% } else { %>
+            <div class="space-y-2.5">
+              <% myQuotes.slice(0, 5).forEach(function(q) { %>
+                <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-3 text-xs space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-bold text-neon"><%= q.code %></span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <%= q.status === 'atendida' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300' %>">
+                      <%= q.status === 'atendida' ? '✅ Atendida por Jhoel' : '⏳ Pendiente de Contacto' %>
+                    </span>
+                  </div>
+                  <p class="font-bold text-white"><%= q.productName %></p>
+                  <p class="text-[11px] text-gray-400">
+                    📅 <%= q.preferredDate %> · ⏰ <%= q.preferredTime %> · <%= q.paymentPreference %>
+                  </p>
+                </div>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

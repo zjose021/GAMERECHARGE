@@ -17,6 +17,10 @@ const {
   calculateRechargeStreakPoints,
   REFERRAL_REWARD_REFERRER_GP,
   VIP_GOAL_GP,
+  getExpiringOrdersForRenewalReminder,
+  buildAdminQuickWhatsappTemplates,
+  detectDuplicateReceiptsInOrders,
+  buildDailyCashierCloseSummary,
 } = require('../models/economy');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const { saveDatabaseToCloud } = require('../models/cloudPersistence');
@@ -66,7 +70,7 @@ async function renderDashboard(req, res) {
       req.session.user.gamerPoints = Number(adminRecord.gamerPoints || 0);
     }
 
-    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.11);
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
 
     // Mapa de costo de proveedor por paquete para órdenes históricas
     const pkgCostLookup = new Map();
@@ -136,24 +140,50 @@ async function renderDashboard(req, res) {
     const totalProviderCostBs = allTimeSummary.costBs;
     const netProfitBs = allTimeSummary.profitBs;
 
-    // Filtro de búsqueda por Nick, WhatsApp o #GR-XXXX
+    // BLOQUE D (#3): Detector automático de comprobantes duplicados (Hash SHA-256 de imagen o N° de Referencia)
+    const duplicateAlertsByCode = detectDuplicateReceiptsInOrders(db.orders || []);
+    const duplicateCount = Object.values(duplicateAlertsByCode).filter((a) => a && a.isDuplicate).length;
+
+    // BLOQUE D (#4): Cierre de Caja Diario en 1 Clic para el WhatsApp personal de Jhoel
+    const dailyCashierClose = buildDailyCashierCloseSummary(
+      financialPeriods,
+      usdRate,
+      (db.settings && db.settings.whatsappNumber) || '59174652185',
+      (db.settings && db.settings.cashierName) || 'Jhoel'
+    );
+
+    // BLOQUE C (#4): Lista de cuentas entregadas con recordatorio de vencimiento / renovación por WhatsApp
+    const expiringRenewalReminders = getExpiringOrdersForRenewalReminder(db.orders || [], nowMs);
+
+    // Filtro de búsqueda por Nick, WhatsApp, #GR-XXXX o Correo/Perfil entregado
     const searchQuery = req.query.q ? String(req.query.q).trim().toLowerCase() : '';
-    const filteredOrders = searchQuery
+    const rawFilteredOrders = searchQuery
       ? db.orders.filter((o) => {
           const code = String(o.code || '').toLowerCase();
           const nick = String(o.userNick || '').toLowerCase();
           const email = String(o.userEmail || '').toLowerCase();
           const wa = String(o.whatsapp || '').toLowerCase();
           const pid = String(o.playerId || '').toLowerCase();
+          const creds = String(o.deliveredCredentials || '').toLowerCase();
+          const ref = String(o.receiptReference || '').toLowerCase();
           return (
             code.includes(searchQuery) ||
             nick.includes(searchQuery) ||
             email.includes(searchQuery) ||
             wa.includes(searchQuery) ||
-            pid.includes(searchQuery)
+            pid.includes(searchQuery) ||
+            creds.includes(searchQuery) ||
+            ref.includes(searchQuery)
           );
         })
       : db.orders;
+
+    // Enriquecer cada orden con plantillas rápidas de 1 clic (Bloque D #2) y alerta de duplicado (Bloque D #3)
+    const filteredOrders = rawFilteredOrders.map((o) => ({
+      ...o,
+      quickWaTemplates: buildAdminQuickWhatsappTemplates(o),
+      duplicateAlert: duplicateAlertsByCode[o.code] || { isDuplicate: false, matchedCodes: [], reason: '' },
+    }));
 
     // Filtro Anti-Fraude: Ventas > 1,000 Bs
     const highValueOrders = db.orders.filter(
@@ -301,6 +331,10 @@ async function renderDashboard(req, res) {
       user: req.session.user,
       settings: db.settings,
       financialPeriods,
+      dailyCashierClose,
+      duplicateAlertsByCode,
+      duplicateCount,
+      expiringRenewalReminders,
       topWeeklySellers,
       expiringSubscriptions,
       resellmeData,
@@ -312,6 +346,7 @@ async function renderDashboard(req, res) {
         pendingOrders: db.orders.filter((o) => o.status !== 'entregado').length,
         totalUsers: db.users.length,
         highValueCount: highValueOrders.length,
+        duplicateCount,
         usdRate,
       },
       searchQuery: req.query.q || '',
@@ -322,6 +357,8 @@ async function renderDashboard(req, res) {
       users: db.users,
       giftCodes: db.giftCodes,
       coupons: db.coupons || [],
+      chatReferences: db.chatReferences || [],
+      quoteAppointments: db.quoteAppointments || [],
       feedback: db.feedback,
       news: db.news,
       formatBs,
@@ -535,11 +572,16 @@ async function approveOrder(req, res) {
       req.body && req.body.deliveredCredentials ? String(req.body.deliveredCredentials).trim() : '';
     const rawDeliveryProofImage =
       req.body && req.body.deliveryProofImage ? String(req.body.deliveryProofImage).trim() : '';
+    const rawAdminDispatchNote =
+      req.body && req.body.adminDispatchNote ? String(req.body.adminDispatchNote).trim() : '';
 
     let approvedOrder = null;
     let generatedCode = null;
 
     await updateDB((data) => {
+      if (data.settings) {
+        data.settings.lastAdminSeenAt = new Date().toISOString();
+      }
       const order = data.orders.find((o) => o.id === orderId || o.code === orderId);
       if (!order) return data;
 
@@ -554,6 +596,10 @@ async function approveOrder(req, res) {
       if (rawDeliveryProofImage) {
         order.deliveryProofImage = rawDeliveryProofImage;
       }
+      order.adminDispatchNote =
+        rawAdminDispatchNote ||
+        `Despachado y verificado personalmente en Caja por ${(data.settings && data.settings.cashierName) || 'Jhoel'}. ¡Gracias por tu compra bro!`;
+      order.dispatchedByCashier = (data.settings && data.settings.cashierName) || 'Jhoel';
 
       const buyer = data.users.find(
         (u) => u.id === order.userId || u.email === order.userEmail
@@ -835,11 +881,20 @@ async function updateAdminConfig(req, res) {
           data.settings.usdExchangeRate = Number(parsedRate.toFixed(2));
         }
       }
+      if (req.body.cashierName !== undefined) {
+        data.settings.cashierName = String(req.body.cashierName).trim() || 'Jhoel';
+      }
+      if (req.body.cashierSchedule !== undefined) {
+        data.settings.cashierSchedule = String(req.body.cashierSchedule).trim() || '09:00 a 23:30 BOT';
+      }
+      if (req.body.cashierAvgTime !== undefined) {
+        data.settings.cashierAvgTime = String(req.body.cashierAvgTime).trim() || '4 min';
+      }
       return data;
     });
 
     return res.redirect(
-      '/admin?notice=Configuraci%C3%B3n+de+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada'
+      '/admin?notice=Configuraci%C3%B3n+de+Turno+de+Caja%2C+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada'
     );
   } catch (error) {
     console.error('[ADMIN updateAdminConfig ERROR]:', error);
@@ -1854,6 +1909,165 @@ async function checkPendingOrders(req, res) {
   }
 }
 
+/**
+ * Agrega una captura real de WhatsApp / Discord a Referencias de Clientes (Idea 3)
+ * POST /admin/referencias-chat/agregar
+ */
+async function addChatReference(req, res) {
+  try {
+    const clientNick = req.body && req.body.clientNick ? String(req.body.clientNick).trim() : '';
+    const productName = req.body && req.body.productName ? String(req.body.productName).trim() : '';
+    const channel = req.body && req.body.channel ? String(req.body.channel).trim() : 'WhatsApp';
+    const caption = req.body && req.body.caption ? String(req.body.caption).trim() : '';
+    const imageUrl = req.body && req.body.imageUrl ? String(req.body.imageUrl).trim() : '';
+
+    if (!imageUrl || !productName) {
+      return res.redirect(
+        '/admin?error=Sube+o+pega+la+captura+real+de+chat+y+escribe+el+producto+entregado#referencias-chat'
+      );
+    }
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.chatReferences)) {
+        data.chatReferences = [];
+      }
+      data.chatReferences.unshift({
+        id: `chatref-${Date.now()}`,
+        clientNick: clientNick || 'Cliente Verificado',
+        productName,
+        channel: channel === 'Discord' ? 'Discord' : 'WhatsApp',
+        caption: caption || `Entrega confirmada por ${channel}`,
+        imageUrl,
+        createdAt: new Date().toISOString(),
+      });
+      return data;
+    });
+
+    return res.redirect(
+      '/admin?notice=Captura+real+de+chat+publicada+en+la+p%C3%A1gina+de+Proofs#referencias-chat'
+    );
+  } catch (error) {
+    console.error('[ADMIN addChatReference ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+guardar+la+referencia+de+chat#referencias-chat');
+  }
+}
+
+/**
+ * Elimina una captura de chat de Referencias de Clientes (POST /admin/referencias-chat/eliminar)
+ */
+async function deleteChatReference(req, res) {
+  try {
+    const refId = req.body && req.body.refId ? String(req.body.refId).trim() : '';
+    if (!refId) return res.redirect('/admin#referencias-chat');
+
+    await updateDB((data) => {
+      if (Array.isArray(data.chatReferences)) {
+        data.chatReferences = data.chatReferences.filter((r) => r.id !== refId);
+      }
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Captura+de+chat+eliminada#referencias-chat');
+  } catch (error) {
+    console.error('[ADMIN deleteChatReference ERROR]:', error);
+    return res.redirect('/admin#referencias-chat');
+  }
+}
+
+/**
+ * Marca una cita de cotización como atendida (POST /admin/citas/atender)
+ */
+async function completeQuoteAppointment(req, res) {
+  try {
+    const quoteId =
+      req.body && (req.body.quoteId || req.body.appointmentId)
+        ? String(req.body.quoteId || req.body.appointmentId).trim()
+        : '';
+    if (!quoteId) return res.redirect('/admin#citas-cotizacion');
+
+    await updateDB((data) => {
+      if (data.settings) data.settings.lastAdminSeenAt = new Date().toISOString();
+      if (Array.isArray(data.quoteAppointments)) {
+        const q = data.quoteAppointments.find((item) => item.id === quoteId);
+        if (q) {
+          q.status = q.status === 'atendida' ? 'pendiente' : 'atendida';
+          q.attendedAt = new Date().toISOString();
+        }
+      }
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Estado+de+cita+de+cotizaci%C3%B3n+actualizado#citas-cotizacion');
+  } catch (error) {
+    console.error('[ADMIN completeQuoteAppointment ERROR]:', error);
+    return res.redirect('/admin#citas-cotizacion');
+  }
+}
+
+/**
+ * Elimina una cita de cotización (POST /admin/citas/eliminar)
+ */
+async function deleteQuoteAppointment(req, res) {
+  try {
+    const quoteId =
+      req.body && (req.body.quoteId || req.body.appointmentId)
+        ? String(req.body.quoteId || req.body.appointmentId).trim()
+        : '';
+    if (!quoteId) return res.redirect('/admin#citas-cotizacion');
+
+    await updateDB((data) => {
+      if (Array.isArray(data.quoteAppointments)) {
+        data.quoteAppointments = data.quoteAppointments.filter((item) => item.id !== quoteId);
+      }
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Cita+de+cotizaci%C3%B3n+eliminada#citas-cotizacion');
+  } catch (error) {
+    console.error('[ADMIN deleteQuoteAppointment ERROR]:', error);
+    return res.redirect('/admin#citas-cotizacion');
+  }
+}
+
+/**
+ * Idea 3 & Idea 8: Actualiza desde el Admin el Aviso de Estado de Bancos Hoy en Bolivia y la Bitácora de Reposiciones del Día (POST /admin/actualizar-bitacora-bancos)
+ */
+async function updateBankAndRestockLog(req, res) {
+  try {
+    const bankStatusNotice =
+      req.body && req.body.bankStatusNotice !== undefined
+        ? String(req.body.bankStatusNotice).trim()
+        : '';
+    const bankStatusLevel =
+      req.body && req.body.bankStatusLevel === 'warning' ? 'warning' : 'normal';
+    const dailyRestockLog =
+      req.body && req.body.dailyRestockLog !== undefined
+        ? String(req.body.dailyRestockLog).trim()
+        : '';
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.lastAdminSeenAt = new Date().toISOString();
+      if (bankStatusNotice) {
+        data.settings.bankStatusNotice = bankStatusNotice;
+      }
+      data.settings.bankStatusLevel = bankStatusLevel;
+      if (dailyRestockLog) {
+        data.settings.dailyRestockLog = dailyRestockLog;
+        data.settings.dailyRestockUpdatedAt = new Date().toISOString();
+      }
+      return data;
+    });
+
+    return res.redirect(
+      '/admin?notice=Aviso+de+Bancos+y+Bit%C3%A1cora+de+Reposiciones+actualizados+correctamente#bitacora-bancos'
+    );
+  } catch (error) {
+    console.error('[ADMIN updateBankAndRestockLog ERROR]:', error);
+    return res.redirect('/admin#bitacora-bancos');
+  }
+}
+
 module.exports = {
   requireAdmin,
   renderDashboard,
@@ -1891,5 +2105,11 @@ module.exports = {
   importResellMeProduct,
   dispatchOrderWithResellMe,
   checkPendingOrders,
+  addChatReference,
+  deleteChatReference,
+  completeQuoteAppointment,
+  deleteQuoteAppointment,
+  updateBankAndRestockLog,
 };
+
 

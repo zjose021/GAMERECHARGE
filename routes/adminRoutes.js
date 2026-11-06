@@ -57,5 +57,18 @@ router.post('/resellme/import-product', adminController.importResellMeProduct);
 router.post('/resellme/save-key', adminController.saveResellMeKey);
 router.post('/resellme/dispatch-order', adminController.dispatchOrderWithResellMe);
 
+// Referencias de Chat Reales WhatsApp / Discord (Idea 3)
+router.post('/referencias-chat/agregar', adminController.addChatReference);
+router.post('/referencias-chat/eliminar', adminController.deleteChatReference);
+
+// Citas Agendadas para Cotizar Productos Más Tarde
+router.post('/citas/atender', adminController.completeQuoteAppointment);
+router.post('/citas/eliminar', adminController.deleteQuoteAppointment);
+
+// Idea 3 & Idea 8: Aviso de Bancos Hoy en Bolivia + Bitácora de Reposiciones del Día
+router.post('/actualizar-bitacora-bancos', adminController.updateBankAndRestockLog);
+
 module.exports = router;
+
+
 
