@@ -42,7 +42,10 @@ const {
 const {
   sendDiscordOrderEmbed,
   sendDiscordProofEmbed,
+  sendDiscordChatReferenceProofEmbed,
   sendDiscordExpirationAlertEmbed,
+  DEFAULT_DISCORD_WEBHOOK_URL,
+  DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
 } = require('../models/discord');
 const { saveDatabaseToCloud } = require('../models/cloudPersistence');
 const {
@@ -961,29 +964,112 @@ async function creditUserBalance(req, res) {
 }
 
 /**
- * Reenvía manualmente la notificación Embed de un pedido al Webhook de Discord (POST /admin/resend-discord)
+ * Reenvía manualmente la notificación Embed de un pedido al Webhook de Pedidos de Discord (POST /admin/resend-discord)
  */
 async function resendDiscordOrder(req, res) {
   try {
     const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
-    if (!orderId) {
-      return res.redirect('/admin?error=ID+de+pedido+no+proporcionado');
-    }
     const db = await readDB();
-    const order = db.orders.find((o) => o.id === orderId || o.code === orderId);
+    const order = orderId
+      ? (db.orders || []).find((o) => o.id === orderId || o.code === orderId)
+      : (db.orders || [])[0];
     if (!order) {
-      return res.redirect('/admin?error=Pedido+no+encontrado');
+      return res.redirect('/admin?error=No+hay+pedidos+registrados+para+enviar+a+Discord#gestor-pedidos');
     }
     const sent = await sendDiscordOrderEmbed(order, db.settings);
     if (!sent) {
-      return res.redirect(`/admin?error=No+se+pudo+reenviar+el+pedido+${encodeURIComponent(order.code)}+a+Discord`);
+      return res.redirect(
+        `/admin?error=No+se+pudo+enviar+el+pedido+${encodeURIComponent(order.code)}+al+Webhook+de+Pedidos#gestor-pedidos`
+      );
     }
     return res.redirect(
-      `/admin?notice=${encodeURIComponent(`¡Pedido ${order.code} reenviado con éxito al Webhook de Discord!`)}`
+      `/admin?notice=${encodeURIComponent(
+        `📢 ¡Pedido ${order.code} (${order.gameName}) enviado con éxito al Webhook de Pedidos de Discord!`
+      )}#gestor-pedidos`
     );
   } catch (error) {
     console.error('[ADMIN resendDiscordOrder ERROR]:', error);
-    return res.redirect('/admin?error=Error+al+reenviar+pedido+a+Discord');
+    return res.redirect('/admin?error=Error+al+enviar+pedido+a+Discord#gestor-pedidos');
+  }
+}
+
+/**
+ * Envía o reenvía un Proof Guardado (Pedido entregado #GR-XXXX o Captura de Chat #referencias-chat)
+ * al Webhook de Compras / Proofs de Discord (POST /admin/resend-discord-proof)
+ */
+async function resendDiscordProof(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const refId = req.body && req.body.refId ? String(req.body.refId).trim() : '';
+    const returnTo = req.body && req.body.returnTo ? String(req.body.returnTo).trim() : '';
+
+    const db = await readDB();
+
+    // Caso 1: Enviar una Captura de Chat guardada (#referencias-chat)
+    if (refId) {
+      const chatRef = (db.chatReferences || []).find((r) => r.id === refId);
+      if (!chatRef) {
+        const errUrl = returnTo === '/proofs'
+          ? '/proofs?error=Referencia+de+chat+no+encontrada#referencias-chat'
+          : '/admin?error=Referencia+de+chat+no+encontrada#referencias-chat';
+        return res.redirect(errUrl);
+      }
+      const sentRef = await sendDiscordChatReferenceProofEmbed(chatRef, db.settings);
+      if (!sentRef) {
+        return res.redirect(
+          '/admin?error=No+se+pudo+enviar+la+referencia+al+Webhook+de+Compras/Proofs#referencias-chat'
+        );
+      }
+      const okUrl = returnTo === '/proofs'
+        ? `/proofs?notice=${encodeURIComponent(`✅ Captura de ${chatRef.productName} (${chatRef.clientNick}) enviada a Discord Compras`)}#referencias-chat`
+        : `/admin?notice=${encodeURIComponent(`✅ Captura guardada de "${chatRef.productName}" (${chatRef.clientNick}) enviada con éxito al Webhook de Compras de Discord.`)}#referencias-chat`;
+      return res.redirect(okUrl);
+    }
+
+    // Caso 2: Enviar un Pedido / Proof Guardado (por ID/código o el último entregado/registrado)
+    const targetOrder = orderId
+      ? (db.orders || []).find((o) => o.id === orderId || o.code === orderId)
+      : (db.orders || []).find((o) => o.status === 'entregado') || (db.orders || [])[0];
+
+    if (!targetOrder) {
+      // Si no hay órdenes pero sí hay referencias de chat guardadas, enviar la última referencia
+      const latestChatRef = (db.chatReferences || [])[0];
+      if (latestChatRef) {
+        const sentRef = await sendDiscordChatReferenceProofEmbed(latestChatRef, db.settings);
+        if (sentRef) {
+          return res.redirect(
+            `/admin?notice=${encodeURIComponent(
+              `✅ Proof guardado de chat "${latestChatRef.productName}" enviado al Webhook de Compras de Discord.`
+            )}#gestor-pedidos`
+          );
+        }
+      }
+      return res.redirect('/admin?error=No+se+encontr%C3%B3+el+Proof+guardado+para+enviar#gestor-pedidos');
+    }
+
+    const sent = await sendDiscordProofEmbed(targetOrder, db.settings);
+    if (!sent) {
+      return res.redirect(
+        `/admin?error=No+se+pudo+enviar+el+Proof+${encodeURIComponent(targetOrder.code)}+al+Webhook+de+Compras#gestor-pedidos`
+      );
+    }
+
+    if (returnTo === '/proofs') {
+      return res.redirect(
+        `/proofs?notice=${encodeURIComponent(
+          `✅ Proof guardado ${targetOrder.code} enviado al canal de Compras en Discord.`
+        )}`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `✅ ¡Proof guardado ${targetOrder.code} (${targetOrder.gameName} - ${targetOrder.packageName}) enviado con éxito al Webhook de Compras de Discord!`
+      )}#gestor-pedidos`
+    );
+  } catch (error) {
+    console.error('[ADMIN resendDiscordProof ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+enviar+Proof+guardado+a+Discord#gestor-pedidos');
   }
 }
 
@@ -1063,8 +1149,9 @@ async function updateAdminConfig(req, res) {
       if (whatsappNumber) {
         data.settings.whatsappNumber = whatsappNumber.replace(/\s+/g, '');
       }
-      data.settings.discordWebhookUrl = discordWebhookUrl;
-      data.settings.discordProofWebhookUrl = discordProofWebhookUrl || discordWebhookUrl;
+      data.settings.discordWebhookUrl = discordWebhookUrl || DEFAULT_DISCORD_WEBHOOK_URL;
+      data.settings.discordProofWebhookUrl =
+        discordProofWebhookUrl || DEFAULT_DISCORD_PROOF_WEBHOOK_URL;
       if (req.body.binancePayId !== undefined) {
         data.settings.binancePayId = String(req.body.binancePayId).trim();
       }
@@ -1093,7 +1180,7 @@ async function updateAdminConfig(req, res) {
     });
 
     return res.redirect(
-      '/admin?notice=Configuraci%C3%B3n+de+Turno+de+Caja%2C+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada'
+      '/admin?notice=Configuraci%C3%B3n+de+Turno+de+Caja%2C+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada#config-webhooks'
     );
   } catch (error) {
     console.error('[ADMIN updateAdminConfig ERROR]:', error);
@@ -1102,21 +1189,37 @@ async function updateAdminConfig(req, res) {
 }
 
 /**
- * Envía un Embed de prueba CON IMAGEN ADJUNTA al Webhook de Discord configurado (POST /admin/test-discord)
+ * Envía un Embed de Pedido de Prueba CON IMAGEN ADJUNTA al Webhook de Pedidos de Discord (POST /admin/test-discord)
  */
 async function testDiscordWebhook(req, res) {
   try {
-    const db = await readDB();
-    const webhookUrl = db.settings && db.settings.discordWebhookUrl ? db.settings.discordWebhookUrl : '';
-    if (!webhookUrl || !webhookUrl.startsWith('http')) {
-      return res.redirect(
-        '/admin?error=Primero+guarda+una+URL+v%C3%A1lida+de+Discord+Webhook+en+la+configuraci%C3%B3n'
-      );
+    const customUrl =
+      req.body && req.body.discordWebhookUrl ? String(req.body.discordWebhookUrl).trim() : '';
+    const createRealOrder = req.body && String(req.body.createRealOrder) === '1';
+
+    if (customUrl && customUrl.startsWith('http')) {
+      await updateDB((data) => {
+        if (!data.settings) data.settings = {};
+        data.settings.discordWebhookUrl = customUrl;
+        return data;
+      });
     }
 
+    const db = await readDB();
+    const activeSettings = {
+      ...(db.settings || {}),
+      discordWebhookUrl:
+        (customUrl && customUrl.startsWith('http') ? customUrl : null) ||
+        (db.settings && db.settings.discordWebhookUrl) ||
+        DEFAULT_DISCORD_WEBHOOK_URL,
+    };
+
     const nowDisplay = new Date().toLocaleDateString('es-BO');
+    const randNum = Math.floor(1000 + Math.random() * 9000);
     const sampleOrder = {
-      code: '#GR-TEST-IMG',
+      id: `ord-test-${Date.now()}`,
+      code: createRealOrder ? `#GR-${randNum}` : '#GR-TEST-IMG',
+      gameSlug: 'free-fire',
       gameName: 'Free Fire',
       packageName: '310 Diamantes (+31 bono)',
       modality: 'account',
@@ -1126,10 +1229,12 @@ async function testDiscordWebhook(req, res) {
       discountBs: 0,
       gpUsed: 0,
       amountBs: 29.5,
+      providerCostBs: 23.6,
       gpEarnedTotal: 1110,
       userNick: req.session.user ? req.session.user.nick : 'JoseJhoelAdmin',
       userEmail: req.session.user ? req.session.user.email : 'zjosejhoel@gmail.com',
-      whatsapp: req.session.user && req.session.user.whatsapp ? req.session.user.whatsapp : '59174652185',
+      whatsapp:
+        req.session.user && req.session.user.whatsapp ? req.session.user.whatsapp : '59174652185',
       receiptReference: 'YAPE-TEST-884920 (Hector Zelada Vera)',
       receiptImage: '/assets/aistudio/qr_1792969528225_455af176.png',
       aiVerification: {
@@ -1146,33 +1251,68 @@ async function testDiscordWebhook(req, res) {
       status: 'pendiente',
       fraudReview: false,
       isTestNotification: true,
+      createdAt: new Date().toISOString(),
     };
 
-    const sent = await sendDiscordOrderEmbed(sampleOrder, db.settings);
+    if (createRealOrder) {
+      await updateDB((data) => {
+        if (!Array.isArray(data.orders)) data.orders = [];
+        data.orders.unshift(sampleOrder);
+        return data;
+      });
+    }
+
+    const sent = await sendDiscordOrderEmbed(sampleOrder, activeSettings);
     if (!sent) {
       return res.redirect(
-        '/admin?error=No+se+pudo+enviar+el+Embed+con+imagen+a+Discord.+Verifica+que+la+URL+del+Webhook+sea+correcta'
+        '/admin?error=No+se+pudo+enviar+el+Pedido+de+Prueba+a+Discord.+Verifica+la+URL+del+Webhook+de+Pedidos#gestor-pedidos'
       );
     }
 
     return res.redirect(
-      '/admin?notice=Prueba+exitosa%3A+Se+envi%C3%B3+el+Pedido+de+Prueba+CON+LA+IMAGEN+ADJUNTADA+y+verificaci%C3%B3n+Gemini+Argon+al+Webhook+de+Discord'
+      `/admin?notice=${encodeURIComponent(
+        createRealOrder
+          ? `🧪 ¡Pedido de Prueba ${sampleOrder.code} creado en Caja y enviado CON IMAGEN al Webhook de Pedidos en Discord!`
+          : '🧪 ¡Pedido de Prueba enviado CON IMAGEN ADJUNTA al Webhook de Pedidos en Discord!'
+      )}#gestor-pedidos`
     );
   } catch (error) {
     console.error('[ADMIN testDiscordWebhook ERROR]:', error);
-    return res.redirect('/admin?error=Error+al+probar+el+Webhook+de+Discord');
+    return res.redirect('/admin?error=Error+al+probar+el+Webhook+de+Pedidos#gestor-pedidos');
   }
 }
 
 /**
- * Envía un Proof de Compra Completada de prueba al Webhook de Proofs de Discord (POST /admin/test-discord-proof)
+ * Envía un Proof de Compra Completada de prueba al Webhook de Compras/Proofs de Discord (POST /admin/test-discord-proof)
  */
 async function testDiscordProofWebhook(req, res) {
   try {
+    const customProofUrl =
+      req.body && req.body.discordProofWebhookUrl
+        ? String(req.body.discordProofWebhookUrl).trim()
+        : '';
+
+    if (customProofUrl && customProofUrl.startsWith('http')) {
+      await updateDB((data) => {
+        if (!data.settings) data.settings = {};
+        data.settings.discordProofWebhookUrl = customProofUrl;
+        return data;
+      });
+    }
+
     const db = await readDB();
+    const activeSettings = {
+      ...(db.settings || {}),
+      discordProofWebhookUrl:
+        (customProofUrl && customProofUrl.startsWith('http') ? customProofUrl : null) ||
+        (db.settings && db.settings.discordProofWebhookUrl) ||
+        DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
+    };
+
     const sent = await sendDiscordProofEmbed(
       {
         code: '#GR-PROOF',
+        status: 'entregado',
         gameName: 'Free Fire',
         packageName: '310 Diamantes (+31 bono)',
         modality: 'account',
@@ -1180,23 +1320,24 @@ async function testDiscordProofWebhook(req, res) {
         amountBs: 29.5,
         gpEarnedTotal: 1110,
         userNick: req.session.user ? req.session.user.nick : 'JoseJhoelAdmin',
+        deliveredAt: new Date().toISOString(),
         isTestProof: true,
       },
-      db.settings
+      activeSettings
     );
 
     if (!sent) {
       return res.redirect(
-        '/admin?error=No+se+pudo+enviar+el+Proof+de+prueba+a+Discord.+Verifica+la+URL+del+Webhook'
+        '/admin?error=No+se+pudo+enviar+el+Proof+de+prueba+a+Discord.+Verifica+la+URL+del+Webhook+de+Compras#gestor-pedidos'
       );
     }
 
     return res.redirect(
-      '/admin?notice=Proof+de+Compra+Verificada+enviado+con+%C3%A9xito+al+Webhook+de+Discord'
+      '/admin?notice=%E2%9C%85+Proof+de+Prueba+enviado+con+%C3%A9xito+al+Webhook+de+Compras+%28Proofs%29+en+Discord#gestor-pedidos'
     );
   } catch (error) {
     console.error('[ADMIN testDiscordProofWebhook ERROR]:', error);
-    return res.redirect('/admin?error=Error+al+probar+el+Webhook+de+Proofs');
+    return res.redirect('/admin?error=Error+al+probar+el+Webhook+de+Proofs#gestor-pedidos');
   }
 }
 
@@ -2158,11 +2299,15 @@ async function addChatReference(req, res) {
       );
     }
 
+    let createdRef = null;
+    let currentSettings = {};
+
     await updateDB((data) => {
       if (!Array.isArray(data.chatReferences)) {
         data.chatReferences = [];
       }
-      data.chatReferences.unshift({
+      currentSettings = data.settings || {};
+      createdRef = {
         id: `chatref-${Date.now()}`,
         clientNick: clientNick || 'Cliente Verificado',
         productName,
@@ -2170,12 +2315,17 @@ async function addChatReference(req, res) {
         caption: caption || `Entrega confirmada por ${channel}`,
         imageUrl,
         createdAt: new Date().toISOString(),
-      });
+      };
+      data.chatReferences.unshift(createdRef);
       return data;
     });
 
+    if (createdRef) {
+      sendDiscordChatReferenceProofEmbed(createdRef, currentSettings).catch(() => {});
+    }
+
     return res.redirect(
-      '/admin?notice=Captura+real+de+chat+publicada+en+la+p%C3%A1gina+de+Proofs#referencias-chat'
+      '/admin?notice=Captura+real+de+chat+publicada+en+%2Fproofs+y+enviada+al+Webhook+de+Compras+en+Discord#referencias-chat'
     );
   } catch (error) {
     console.error('[ADMIN addChatReference ERROR]:', error);
@@ -3354,6 +3504,7 @@ module.exports = {
   approveOrder,
   creditUserBalance,
   resendDiscordOrder,
+  resendDiscordProof,
   attachOrderQr,
   toggleBlockUser,
   updateAdminConfig,

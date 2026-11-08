@@ -724,25 +724,24 @@
           const v = payload && payload.verification ? payload.verification : null;
 
           if (!res.ok || !payload.ok || !v) {
-            if (hiddenEl) hiddenEl.value = '';
+            if (hiddenEl) hiddenEl.value = dataUrl;
+            if (submitEl) submitEl.disabled = false;
             if (statusEl) {
               statusEl.className =
-                'rounded-xl p-3.5 text-xs border bg-red-500/15 border-red-500/40 text-red-200 font-semibold';
+                'rounded-xl p-3.5 text-xs border bg-amber-500/15 border-amber-500/40 text-amber-200 font-semibold';
               statusEl.textContent =
-                (payload && payload.message) ||
-                '❌ No se pudo verificar el comprobante. Intenta con una imagen más clara.';
+                '⚠️ Imagen cargada correctamente. Se enviará directo a Caja y Discord para verificación manual del Administrador.';
             }
-            if (submitEl) submitEl.disabled = true;
             return;
           }
 
-          if (v.isValid) {
-            if (hiddenEl) hiddenEl.value = dataUrl;
-            if (refEl && v.detectedReference && !refEl.value) {
-              refEl.value = v.detectedReference;
-            }
-            if (submitEl) submitEl.disabled = false;
+          if (hiddenEl) hiddenEl.value = dataUrl;
+          if (refEl && v.detectedReference && !refEl.value) {
+            refEl.value = v.detectedReference;
+          }
+          if (submitEl) submitEl.disabled = false;
 
+          if (v.isValid) {
             if (statusEl) {
               statusEl.className =
                 'rounded-xl p-3.5 text-xs border bg-emerald-500/15 border-emerald-500/40 text-emerald-200 space-y-1.5';
@@ -758,27 +757,27 @@
               `;
             }
           } else {
-            if (hiddenEl) hiddenEl.value = '';
-            if (submitEl) submitEl.disabled = true;
             if (statusEl) {
               statusEl.className =
-                'rounded-xl p-3.5 text-xs border bg-red-500/15 border-red-500/40 text-red-200 space-y-1.5';
+                'rounded-xl p-3.5 text-xs border bg-amber-500/15 border-amber-500/40 text-amber-200 space-y-1.5';
               statusEl.innerHTML = `
-                <p class="font-display font-bold text-red-300">${v.summaryMessage}</p>
+                <p class="font-display font-bold text-amber-300">${v.summaryMessage || '⚠️ Comprobante con observación — Pasa a Revisión Manual'}</p>
                 <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px] text-gray-300">
-                  <div><span class="text-gray-400">Fecha leída:</span> <strong>${v.detectedDateRaw || 'No detectada'}</strong> (Esperada: ${v.expectedDateDisplay || 'Hoy'})</div>
-                  <div><span class="text-gray-400">Destinatario leído:</span> <strong>${v.detectedRecipient || 'No detectado'}</strong></div>
+                  <div><span class="text-gray-400">Fecha leída:</span> <strong>${v.detectedDateRaw || 'Revisión manual'}</strong> (Hoy: ${v.expectedDateDisplay || 'Hoy'})</div>
+                  <div><span class="text-gray-400">Destinatario leído:</span> <strong>${v.detectedRecipient || 'Revisión manual'}</strong></div>
                 </div>
-                <p class="text-[11px] text-amber-200 pt-1">Por favor sube un comprobante válido del día (${v.expectedDateDisplay || 'Hoy'}) transferido a <strong>Hector Zelada Vera</strong>.</p>
+                <p class="text-[11px] text-emerald-300 pt-1">✅ Imagen adjuntada: Puedes enviar el pedido ahora mismo; llegará al Webhook de Pedidos en Discord y al Panel Admin para revisión manual de Caja.</p>
               `;
             }
           }
         } catch (err) {
+          if (hiddenEl && dataUrl) hiddenEl.value = dataUrl;
+          if (submitEl) submitEl.disabled = false;
           if (statusEl) {
             statusEl.classList.remove('hidden');
             statusEl.className =
-              'rounded-xl p-3.5 text-xs border bg-red-500/15 border-red-500/40 text-red-200';
-            statusEl.textContent = '❌ Error al procesar la imagen del comprobante.';
+              'rounded-xl p-3.5 text-xs border bg-amber-500/15 border-amber-500/40 text-amber-200';
+            statusEl.textContent = '✅ Imagen adjuntada. Lista para enviar a revisión manual en Caja.';
           }
         }
       });

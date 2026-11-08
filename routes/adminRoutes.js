@@ -24,6 +24,7 @@ router.post('/toggle-double-gp', adminController.toggleDoubleGpEvent);
 router.post('/aprobar-pedido', adminController.approveOrder);
 router.post('/acreditar-creditos', adminController.creditUserBalance);
 router.post('/resend-discord', adminController.resendDiscordOrder);
+router.post('/resend-discord-proof', adminController.resendDiscordProof);
 router.post('/adjuntar-qr', adminController.attachOrderQr);
 router.post('/bloquear-cliente', adminController.toggleBlockUser);
 router.post('/config', adminController.updateAdminConfig);
@@ -59,6 +60,7 @@ router.post('/resellme/dispatch-order', adminController.dispatchOrderWithResellM
 
 // Referencias de Chat Reales WhatsApp / Discord (Idea 3)
 router.post('/referencias-chat/agregar', adminController.addChatReference);
+router.post('/referencias-chat/enviar-discord', adminController.resendDiscordProof);
 router.post('/referencias-chat/eliminar', adminController.deleteChatReference);
 
 // Citas Agendadas para Cotizar Productos Más Tarde

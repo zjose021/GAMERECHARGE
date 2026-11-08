@@ -1510,6 +1510,56 @@
       </form>
     </div>
 
+    <!-- BARRA RÁPIDA DE ENVÍO DIRECTO A DISCORD (CANAL PEDIDOS Y CANAL COMPRAS / PROOFS) -->
+    <div class="rounded-xl bg-[#0b1018] border border-indigo-500/35 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <span class="text-[11px] font-display font-extrabold uppercase tracking-wider text-indigo-300 block">
+          👾 Centro Rápido Discord Webhooks (Pedidos &amp; Compras / Proofs)
+        </span>
+        <p class="text-[11px] text-gray-400">
+          Envía en 1 clic un <strong>Pedido de Prueba</strong> al canal de <em>Pedidos</em>, o un <strong>Proof de Prueba</strong> / <strong>Proof Guardado</strong> al canal de <em>Compras</em>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <form action="/admin/test-discord" method="POST" class="inline">
+          <button
+            type="submit"
+            class="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/45 text-[11px] font-display font-bold text-indigo-200 cursor-pointer transition-colors"
+          >
+            📸 Enviar Pedido de Prueba (Webhook Pedidos)
+          </button>
+        </form>
+
+        <form action="/admin/test-discord" method="POST" class="inline">
+          <input type="hidden" name="createRealOrder" value="1" />
+          <button
+            type="submit"
+            class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/45 text-[11px] font-display font-bold text-cyan-200 cursor-pointer transition-colors"
+          >
+            🧪 Crear Pedido de Prueba en Caja + Discord
+          </button>
+        </form>
+
+        <form action="/admin/test-discord-proof" method="POST" class="inline">
+          <button
+            type="submit"
+            class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-[11px] font-display font-bold text-emerald-200 cursor-pointer transition-colors"
+          >
+            ✅ Enviar Proof de Prueba (Webhook Compras)
+          </button>
+        </form>
+
+        <form action="/admin/resend-discord-proof" method="POST" class="inline">
+          <button
+            type="submit"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[11px] cursor-pointer transition-colors shadow"
+          >
+            🏆 Enviar Proof Guardado (Webhook Compras)
+          </button>
+        </form>
+      </div>
+    </div>
+
     <% if (!orders || orders.length === 0) { %>
       <div class="rounded-xl bg-[#0d0f12] border border-white/[0.06] p-8 text-center">
         <p class="font-display font-bold text-sm text-white">No hay pedidos que coincidan</p>
@@ -1861,15 +1911,27 @@
                 💬 Notificar Entrega por WhatsApp
               </a>
 
-              <!-- 4.1 [Reenviar / Enviar a Discord Webhook] -->
+              <!-- 4.1 [Reenviar / Enviar a Discord Webhook de Pedidos] -->
               <form action="/admin/resend-discord" method="POST" class="inline">
                 <input type="hidden" name="orderId" value="<%= o.id %>" />
                 <button
                   type="submit"
                   class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-[11px] font-semibold text-indigo-300 cursor-pointer"
-                  title="Reenviar este pedido con imagen al Webhook de Discord"
+                  title="Enviar este pedido con imagen al Webhook de Pedidos en Discord"
                 >
-                  📢 Enviar a Discord
+                  📢 Enviar a Webhook Pedidos
+                </button>
+              </form>
+
+              <!-- 4.2 [Enviar Proof Guardado de esta Orden al Webhook de Compras / Proofs] -->
+              <form action="/admin/resend-discord-proof" method="POST" class="inline">
+                <input type="hidden" name="orderId" value="<%= o.id %>" />
+                <button
+                  type="submit"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-bold text-emerald-300 cursor-pointer"
+                  title="Enviar el Proof de esta orden al Webhook de Compras en Discord"
+                >
+                  🏆 Enviar Proof Guardado (Compras)
                 </button>
               </form>
 
@@ -2070,32 +2132,32 @@
     </div>
 
     <!-- 2. Integración Discord Webhook y Publicación de Noticias por Juego -->
-    <div class="space-y-6">
+    <div class="space-y-6" id="config-webhooks">
       <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
         <div>
           <p class="text-xs uppercase tracking-wider text-neon font-semibold">Notificaciones Automáticas</p>
           <h3 class="font-display font-bold text-lg text-white">
-            🔔 Integración Discord Webhook & WhatsApp
+            🔔 Integración Discord Webhook &amp; WhatsApp (Pedidos y Compras)
           </h3>
         </div>
 
         <form action="/admin/config" method="POST" class="space-y-3">
           <div>
-            <label class="block text-xs text-gray-400 mb-1">URL de Discord Webhook General (Alertas de Nuevos Pedidos #GR-XXXX)</label>
+            <label class="block text-xs text-indigo-300 mb-1 font-semibold">📦 URL de Discord Webhook de PEDIDOS (Alertas de Nuevos Pedidos #GR-XXXX)</label>
             <input
               type="url"
               name="discordWebhookUrl"
               value="<%= settings.discordWebhookUrl || 'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo' %>"
               placeholder="https://discord.com/api/webhooks/..."
-              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs text-white placeholder-gray-500"
+              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-indigo-500/35 text-xs text-white placeholder-gray-500"
             />
           </div>
           <div>
-            <label class="block text-xs text-emerald-400 mb-1 font-semibold">✅ URL de Discord Webhook para PROOFS de Compras Completadas (Automático al completar compra)</label>
+            <label class="block text-xs text-emerald-400 mb-1 font-semibold">✅ URL de Discord Webhook de COMPRAS / PROOFS (Compras Verificadas y Proofs Guardados)</label>
             <input
               type="url"
               name="discordProofWebhookUrl"
-              value="<%= settings.discordProofWebhookUrl || settings.discordWebhookUrl || 'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo' %>"
+              value="<%= settings.discordProofWebhookUrl || 'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7' %>"
               placeholder="https://discord.com/api/webhooks/..."
               class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-emerald-500/35 text-xs text-white placeholder-gray-500"
             />
@@ -2273,10 +2335,18 @@
               <% chatReferences.forEach(function(cr) { %>
                 <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0d0f12] border border-white/10 text-xs">
                   <span class="truncate text-gray-200"><strong><%= cr.productName %></strong> · <%= cr.clientNick %> (<%= cr.channel %>)</span>
-                  <form action="/admin/referencias-chat/eliminar" method="POST" class="shrink-0">
-                    <input type="hidden" name="refId" value="<%= cr.id %>" />
-                    <button type="submit" class="text-rose-400 hover:text-rose-300 font-bold text-[11px] cursor-pointer">Eliminar</button>
-                  </form>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <form action="/admin/resend-discord-proof" method="POST" class="inline">
+                      <input type="hidden" name="refId" value="<%= cr.id %>" />
+                      <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-300 font-bold text-[11px] cursor-pointer">
+                        📢 Enviar a Discord Compras
+                      </button>
+                    </form>
+                    <form action="/admin/referencias-chat/eliminar" method="POST" class="inline">
+                      <input type="hidden" name="refId" value="<%= cr.id %>" />
+                      <button type="submit" class="text-rose-400 hover:text-rose-300 font-bold text-[11px] cursor-pointer">Eliminar</button>
+                    </form>
+                  </div>
                 </div>
               <% }); %>
             </div>
@@ -2290,7 +2360,7 @@
                 type="submit"
                 class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs font-semibold text-indigo-300 cursor-pointer"
               >
-                📸 Probar Alerta de Pedido + Imagen Adjunta en Discord
+                📸 Enviar Pedido de Prueba (Webhook Pedidos)
               </button>
             </form>
 
@@ -2299,7 +2369,16 @@
                 type="submit"
                 class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-300 cursor-pointer"
               >
-                ✅ Enviar Proof de Compra a Discord
+                ✅ Enviar Proof de Prueba (Webhook Compras)
+              </button>
+            </form>
+
+            <form action="/admin/resend-discord-proof" method="POST">
+              <button
+                type="submit"
+                class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs cursor-pointer"
+              >
+                🏆 Enviar Proof Guardado (Webhook Compras)
               </button>
             </form>
           </div>
@@ -3844,7 +3923,7 @@
           Bóveda de Cuentas Streaming (Spotify, YouTube, Netflix, Disney+, Canva y más)
         </h2>
         <p class="text-xs text-gray-400 mt-0.5">
-          Selecciona la cuenta (Spotify, YouTube, Netflix, Disney+, etc.) y elige por separado si es <strong>👑 Cuenta Completa</strong>, <strong>👤 1 Perfil (Aparte)</strong> o de <strong>2 a 6 Perfiles</strong>.
+          Selecciona la cuenta (Spotify, YouTube, Netflix, Disney+, etc.) y elige por separado si es <strong>👑 Cuenta Completa</strong> o <strong>1, 2, 3, 4 o 5 Perfiles por separado (5 es el máximo)</strong>.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -3888,18 +3967,17 @@
         </div>
 
         <div class="lg:col-span-3">
-          <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">👥 N° de Perfiles / Modalidad *</label>
+          <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">👥 N° de Perfiles / Modalidad (Máx. 5) *</label>
           <select
             name="totalProfiles"
             class="w-full px-3 py-2 rounded-lg bg-[#121722] border border-amber-400/40 text-xs text-white font-bold focus:border-amber-400 focus:outline-none"
           >
             <option value="cuenta_completa">👑 Cuenta Completa (Spotify / YouTube / Entera)</option>
-            <option value="1_perfil">👤 1 Perfil (1 Pantalla Individual aparte)</option>
-            <option value="2">👥 2 Perfiles (2 Pantallas)</option>
-            <option value="3">👥 3 Perfiles (3 Pantallas)</option>
-            <option value="4">👥 4 Perfiles (4 Pantallas)</option>
-            <option value="5" selected>👥 5 Perfiles (Ej. Netflix / Disney+ / Max)</option>
-            <option value="6">👨‍👩‍👧‍👦 6 Perfiles / Familiar (Ej. Spotify / YouTube Familiar)</option>
+            <option value="1_perfil">👤 1 Perfil (Por separado / Individual)</option>
+            <option value="2">👥 2 Perfiles (Por separado)</option>
+            <option value="3">👥 3 Perfiles (Por separado)</option>
+            <option value="4">👥 4 Perfiles (Por separado)</option>
+            <option value="5" selected>👥 5 Perfiles (Máximo - Por separado)</option>
           </select>
         </div>
 
@@ -4051,7 +4129,7 @@
             <!-- Editor rápido de la cuenta en Bóveda -->
             <details class="pt-1 border-t border-white/5 text-xs">
               <summary class="text-[11px] text-purple-300 hover:text-purple-200 cursor-pointer font-semibold select-none">
-                ✏️ Editar Cuenta / Cambiar entre Cuenta Completa, 1 Perfil o 2-6 Perfiles
+                ✏️ Editar Cuenta / Cambiar entre Cuenta Completa o 1, 2, 3, 4, 5 Perfiles (Máx. 5)
               </summary>
               <form action="/admin/boveda/actualizar-cuenta" method="POST" class="mt-2 p-2.5 rounded-lg bg-[#121722] border border-white/10 space-y-2">
                 <input type="hidden" name="vaultId" value="<%= acc.id %>" />
@@ -4065,15 +4143,14 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[10px] uppercase text-amber-300 mb-0.5">Modalidad / N° de Perfiles</label>
+                    <label class="block text-[10px] uppercase text-amber-300 mb-0.5">Modalidad / N° de Perfiles (Máx. 5)</label>
                     <select name="totalProfiles" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/40 text-xs text-white font-bold">
                       <option value="cuenta_completa" <%= isFullAcc ? 'selected' : '' %>>👑 Cuenta Completa (Entera)</option>
-                      <option value="1_perfil" <%= isSingleProf ? 'selected' : '' %>>👤 1 Perfil (Aparte)</option>
-                      <option value="2" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 2) ? 'selected' : '' %>>👥 2 Perfiles</option>
-                      <option value="3" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 3) ? 'selected' : '' %>>👥 3 Perfiles</option>
-                      <option value="4" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 4) ? 'selected' : '' %>>👥 4 Perfiles</option>
-                      <option value="5" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 5) ? 'selected' : '' %>>👥 5 Perfiles</option>
-                      <option value="6" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 6) ? 'selected' : '' %>>👨‍👩‍👧‍👦 6 Perfiles / Familiar</option>
+                      <option value="1_perfil" <%= isSingleProf ? 'selected' : '' %>>👤 1 Perfil (Por separado)</option>
+                      <option value="2" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 2) ? 'selected' : '' %>>👥 2 Perfiles (Por separado)</option>
+                      <option value="3" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 3) ? 'selected' : '' %>>👥 3 Perfiles (Por separado)</option>
+                      <option value="4" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length === 4) ? 'selected' : '' %>>👥 4 Perfiles (Por separado)</option>
+                      <option value="5" <%= (!isFullAcc && !isSingleProf && (acc.profiles || []).length >= 5) ? 'selected' : '' %>>👥 5 Perfiles (Máximo - Por separado)</option>
                     </select>
                   </div>
                 </div>
@@ -4356,6 +4433,8 @@
       'gestor-pedidos': 'pedidos',
       'citas-cotizacion': 'pedidos',
       'bitacora-bancos': 'pedidos',
+      'referencias-chat': 'pedidos',
+      'config-webhooks': 'pedidos',
       'control-renovaciones': 'vencimientos',
       'gestor-catalogo': 'catalogo',
       'evento-doble-gp': 'catalogo',
@@ -4387,6 +4466,7 @@
           child.setAttribute('data-admin-section-group', 'pedidos');
         } else if (child.querySelector('form[action="/admin/acreditar-creditos"]')) {
           child.setAttribute('data-admin-section-group', 'equipo');
+          child.setAttribute('data-has-webhooks-block', '1');
         } else if (child.textContent && child.textContent.indexOf('Ingresos Totales (Bs / USD)') !== -1) {
           child.setAttribute('data-admin-section-group', 'finanzas');
         }
@@ -4399,11 +4479,12 @@
       groups.forEach(function (el) {
         var g = el.getAttribute('data-admin-section-group');
         var isVencimientosBlock = el.id === 'control-renovaciones';
-        // Mostrar Vencimientos WhatsApp también en la pestaña principal 'pedidos' y en 'boveda' para acceso inmediato
+        var hasWebhooksBlock = el.getAttribute('data-has-webhooks-block') === '1';
         if (
           tabName === 'all' ||
           g === tabName ||
-          (isVencimientosBlock && (tabName === 'pedidos' || tabName === 'boveda'))
+          (isVencimientosBlock && (tabName === 'pedidos' || tabName === 'boveda')) ||
+          (hasWebhooksBlock && (tabName === 'pedidos' || tabName === 'ajustes'))
         ) {
           el.style.display = '';
         } else {

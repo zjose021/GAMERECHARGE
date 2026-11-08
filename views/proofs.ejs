@@ -117,12 +117,27 @@
               <% } %>
             </div>
 
-            <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+            <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
               <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">+<%= proof.earnedPoints %> GP acreditados</span>
-              <a href="/orden/recibo/<%= encodeURIComponent(proof.orderCode) %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors">
-                <span>Ver Recibo Real</span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-              </a>
+              <div class="flex items-center gap-1.5">
+                <% if (user && (user.role === 'admin' || user.role === 'subadmin')) { %>
+                  <form action="/admin/resend-discord-proof" method="POST" class="inline">
+                    <input type="hidden" name="orderId" value="<%= proof.orderCode %>" />
+                    <input type="hidden" name="returnTo" value="/proofs" />
+                    <button
+                      type="submit"
+                      class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-extrabold cursor-pointer transition-colors"
+                      title="Enviar este Proof guardado al canal de Compras en Discord"
+                    >
+                      🏆 Enviar a Discord
+                    </button>
+                  </form>
+                <% } %>
+                <a href="/orden/recibo/<%= encodeURIComponent(proof.orderCode) %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors">
+                  <span>Ver Recibo Real</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                </a>
+              </div>
             </div>
           </div>
         <% }) %>
@@ -143,7 +158,7 @@
             Capturas reales subidas directamente por Caja (<strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>) cuando el cliente confirma en WhatsApp o Discord: <em>"Ya me llegó bro, gracias"</em>. Cero capturas falsas.
           </p>
         </div>
-        <% if (user && user.role === 'admin') { %>
+        <% if (user && (user.role === 'admin' || user.role === 'subadmin')) { %>
           <a
             href="/admin#referencias-chat"
             class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0"
@@ -173,9 +188,20 @@
                     <h3 class="font-display font-bold text-sm text-white mt-1.5"><%= ref.productName %></h3>
                     <p class="text-[11px] text-slate-400">Cliente: <strong class="text-slate-200"><%= ref.clientNick %></strong></p>
                   </div>
-                  <span class="text-[10px] font-mono text-slate-400">
-                    <%= ref.createdAt ? new Date(ref.createdAt).toLocaleDateString('es-BO') : '' %>
-                  </span>
+                  <div class="text-right space-y-1">
+                    <span class="text-[10px] font-mono text-slate-400 block">
+                      <%= ref.createdAt ? new Date(ref.createdAt).toLocaleDateString('es-BO') : '' %>
+                    </span>
+                    <% if (user && (user.role === 'admin' || user.role === 'subadmin')) { %>
+                      <form action="/admin/resend-discord-proof" method="POST">
+                        <input type="hidden" name="refId" value="<%= ref.id %>" />
+                        <input type="hidden" name="returnTo" value="/proofs" />
+                        <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-[10px] cursor-pointer">
+                          📢 Enviar a Discord
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
                 </div>
                 <a href="<%= ref.imageUrl %>" target="_blank" rel="noopener noreferrer" class="block bg-black/60 overflow-hidden group">
                   <img

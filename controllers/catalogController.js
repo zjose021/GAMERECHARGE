@@ -618,11 +618,15 @@ async function createOrder(req, res) {
         expectedAmountBs: previewBreakdown.finalPriceBs,
       });
 
-      if (!aiVerificationResult || !aiVerificationResult.isValid) {
-        const rejectMsg =
-          (aiVerificationResult && aiVerificationResult.summaryMessage) ||
-          '❌ Comprobante rechazado por la IA: Verifica que sea del día de hoy y a nombre de Hector Zelada Vera.';
-        return res.redirect(`/juego/${game.slug}?orderError=${encodeURIComponent(rejectMsg)}`);
+      if (!aiVerificationResult) {
+        aiVerificationResult = {
+          isValid: false,
+          summaryMessage: '⚠️ Comprobante enviado para revisión manual directa en Caja',
+          detectedDateRaw: getTodayDateString(),
+          detectedRecipient: 'Revisión Manual Caja',
+          detectedAmountBs: previewBreakdown.finalPriceBs,
+          detectedReference: manualReceiptRef || 'QR Manual',
+        };
       }
     } else if (paymentMethod === 'binance') {
       if (!receiptImageData) {
@@ -1298,16 +1302,20 @@ async function createCreditTopupOrder(req, res) {
       );
     }
 
-    const aiVerificationResult = await verifyReceiptWithGemini({
+    let aiVerificationResult = await verifyReceiptWithGemini({
       imageDataUrl: receiptImageData,
       expectedAmountBs: amountBs,
     });
 
-    if (!aiVerificationResult || !aiVerificationResult.isValid) {
-      const rejectMsg =
-        (aiVerificationResult && aiVerificationResult.summaryMessage) ||
-        '❌ Comprobante rechazado por la IA: Verifica que sea del día de hoy y a nombre de Hector Zelada Vera.';
-      return res.redirect(`/creditos?error=${encodeURIComponent(rejectMsg)}`);
+    if (!aiVerificationResult) {
+      aiVerificationResult = {
+        isValid: false,
+        summaryMessage: '⚠️ Comprobante enviado para revisión manual directa en Caja',
+        detectedDateRaw: getTodayDateString(),
+        detectedRecipient: 'Revisión Manual Caja',
+        detectedAmountBs: amountBs,
+        detectedReference: 'QR Manual',
+      };
     }
 
     let createdOrderRecord = null;
@@ -2112,26 +2120,50 @@ async function renderCartPage(req, res) {
  * Feature 7: Checkout Multi-Recarga desde el Carrito (POST /carrito/checkout)
  */
 async function checkoutCart(req, res) {
+  const wantsJson =
+    (req.headers && req.headers['content-type'] && req.headers['content-type'].includes('application/json')) ||
+    (req.headers && req.headers.accept && req.headers.accept.includes('application/json'));
+
+  const sendCartError = (msg, redirectPath = `/carrito?error=${encodeURIComponent(msg)}`) => {
+    if (wantsJson) {
+      return res.status(400).json({ ok: false, message: msg, redirectUrl: redirectPath });
+    }
+    return res.redirect(redirectPath);
+  };
+
   try {
     const db = await readDB();
     syncSessionUser(req, db);
     const activeUser = req.session && req.session.user ? req.session.user : null;
 
     let items = [];
-    try {
-      items = JSON.parse(req.body.itemsJson || '[]');
-    } catch {
-      items = [];
+    if (Array.isArray(req.body.items)) {
+      items = req.body.items;
+    } else {
+      try {
+        items = JSON.parse(req.body.itemsJson || '[]');
+      } catch {
+        items = [];
+      }
     }
 
     if (!Array.isArray(items) || items.length === 0) {
-      return res.redirect('/carrito?error=Tu+carrito+est%C3%A1+vac%C3%ADo');
+      return sendCartError('Tu carrito está vacío.');
     }
 
-    const paymentMethod = req.body.paymentMethod === 'credits' ? 'credits' : req.body.paymentMethod === 'binance' ? 'binance' : 'qr';
+    const paymentMethod =
+      req.body.paymentMethod === 'credits'
+        ? 'credits'
+        : req.body.paymentMethod === 'binance'
+        ? 'binance'
+        : 'qr';
     const whatsapp = String(req.body.whatsapp || (activeUser && activeUser.whatsapp) || '').trim();
     const couponCode = String(req.body.couponCode || '').trim().toUpperCase();
-    const redeemGp = req.body.redeemGp === 'true' || req.body.redeemGp === '1';
+    const redeemGp =
+      req.body.useGpDiscount === true ||
+      req.body.useGpDiscount === 'true' ||
+      req.body.redeemGp === 'true' ||
+      req.body.redeemGp === '1';
     const receiptBase64 = String(req.body.receiptBase64 || req.body.receiptImageData || '');
     let aiVerification = null;
     if (req.body.aiVerificationJson) {
@@ -2163,7 +2195,7 @@ async function checkoutCart(req, res) {
     }
 
     if (validatedItems.length === 0) {
-      return res.redirect('/carrito?error=No+se+encontraron+productos+v%C3%A1lidos');
+      return sendCartError('No se encontraron productos válidos en tu carrito.');
     }
 
     let couponDiscountBs = 0;
@@ -2193,10 +2225,10 @@ async function checkoutCart(req, res) {
 
     if (paymentMethod === 'credits') {
       if (!activeUser) {
-        return res.redirect('/login?returnUrl=/carrito');
+        return sendCartError('Debes iniciar sesión para pagar con tus Créditos.', '/login?returnUrl=/carrito');
       }
       if (Number(activeUser.credits || 0) < finalTotalBs) {
-        return res.redirect('/carrito?error=Saldo+insuficiente+en+tus+Cr%C3%A9ditos+(Bs).+Recarga+tu+billetera+o+paga+por+QR.');
+        return sendCartError('Saldo insuficiente en tus Créditos (Bs). Recarga tu billetera o paga por QR.');
       }
     }
 
@@ -2296,17 +2328,21 @@ async function checkoutCart(req, res) {
     const freshDb = await readDB();
     syncSessionUser(req, freshDb);
 
-    if (primaryCode) {
-      const primaryOrder = freshDb.orders.find((o) => o.code === primaryCode);
-      if (primaryOrder) {
-        sendDiscordOrderEmbed(primaryOrder, freshDb.settings).catch(() => {});
+    for (const code of createdOrderCodes) {
+      const ord = freshDb.orders.find((o) => o.code === code);
+      if (ord) {
+        sendDiscordOrderEmbed(ord, freshDb.settings).catch(() => {});
       }
     }
 
-    return res.redirect(`/orden/recibo/${primaryCode.replace('#', '')}?cart=1&count=${createdOrderCodes.length}`);
+    const redirectUrl = `/orden/recibo/${primaryCode.replace('#', '')}?cart=1&count=${createdOrderCodes.length}`;
+    if (wantsJson) {
+      return res.json({ ok: true, redirectUrl, orderCodes: createdOrderCodes });
+    }
+    return res.redirect(redirectUrl);
   } catch (error) {
     console.error('[checkoutCart ERROR]:', error);
-    return res.redirect('/carrito?error=Error+al+procesar+el+pedido+del+carrito');
+    return sendCartError('Error al procesar el pedido del carrito.');
   }
 }
 

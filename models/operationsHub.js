@@ -501,7 +501,7 @@ function createStreamingVaultAccount(payload = {}) {
     accountModeLabel = '👤 1 Perfil (Aparte)';
     totalProfiles = 1;
   } else {
-    totalProfiles = Math.min(7, Math.max(1, parseInt(rawMode, 10) || 5));
+    totalProfiles = Math.min(5, Math.max(1, parseInt(rawMode, 10) || 5));
     if (totalProfiles === 1) {
       accountMode = '1_perfil';
       accountModeLabel = '👤 1 Perfil (Aparte)';

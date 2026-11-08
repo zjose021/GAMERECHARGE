@@ -175,6 +175,27 @@ test('Bloque D (Ideas 46, 47, 48, 50, 54, 56, 60): Bóveda Streaming, Perfiles L
   assert.equal(youtubeOneProfile.profiles.length, 1);
   assert.equal(youtubeOneProfile.profiles[0].profileName, 'Perfil 1');
 
+  for (const count of [2, 3, 4, 5]) {
+    const multiAcc = createStreamingVaultAccount({
+      platform: 'Disney+ Premium',
+      email: `disney${count}@gmail.com`,
+      password: 'Clave',
+      totalProfiles: String(count),
+    });
+    assert.equal(multiAcc.accountMode, 'perfiles');
+    assert.equal(multiAcc.accountModeLabel, `👥 ${count} Perfiles`);
+    assert.equal(multiAcc.profiles.length, count);
+  }
+
+  const clampedMax5 = createStreamingVaultAccount({
+    platform: 'Netflix 4K Ultra HD',
+    email: 'max5@gmail.com',
+    password: 'Clave',
+    totalProfiles: '9',
+  });
+  assert.equal(clampedMax5.profiles.length, 5);
+  assert.equal(clampedMax5.accountModeLabel, '👥 5 Perfiles');
+
   const freeSlots = getAvailableVaultProfiles([vaultAcc]);
   assert.equal(freeSlots.length, 5);
 
