@@ -37,6 +37,23 @@ const {
   getOrGenerateCustomerPin,
   validateQuoteAppointmentInput,
 } = require('../models/economy');
+const {
+  RESELLER_MIN_TOPUP_BS,
+  RESELLER_TIERS,
+  getResellerStatusAndTier,
+  calculateResellerPackagePrice,
+  buildWhiteLabelReceiptData,
+  buildResellerWarrantyReportUrl,
+  verifyOfficialJhoelAccount,
+  getDirectCashierWarrantyRules,
+  summarizePostPurchaseFeedback,
+  resolvePackageDeliveryTypeLabel,
+  formatOrderCredentialsForCustomerProfile,
+  validateGamePlayerIdFormat,
+  getGameUidLocationGuide,
+  calculateDiamondEventOptimizer,
+  countPlayerIdRecharges,
+} = require('../models/operationsHub');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
   OFFICIAL_QR_IMAGE_PATH,
@@ -124,10 +141,10 @@ function syncSessionUser(req, db) {
   if (!fresh) return req.session.user;
 
   const adminEmails = ['zjosejhoel@gmail.com', 'shirleydanisebas@gmail.com'];
-  const role =
-    adminEmails.includes(String(fresh.email || '').toLowerCase()) || fresh.role === 'admin'
-      ? 'admin'
-      : fresh.role || 'user';
+  let role = fresh.role || 'user';
+  if (adminEmails.includes(String(fresh.email || '').toLowerCase()) && role !== 'subadmin') {
+    role = 'admin';
+  }
   const todayStr = getTodayDateString();
   const referralCode =
     fresh.referralCode || generateReferralCode(fresh.nick || fresh.email, fresh.id);
@@ -142,6 +159,9 @@ function syncSessionUser(req, db) {
     email: fresh.email,
     whatsapp: fresh.whatsapp || '',
     role,
+    isReseller: Boolean(role === 'reseller' || fresh.isReseller === true),
+    isSubadmin: Boolean(role === 'subadmin' || fresh.isSubadmin === true),
+    adminPermissions: fresh.adminPermissions || null,
     credits: Number(fresh.credits || 0),
     gamerPoints: gp,
     dailyStreak: Number(fresh.dailyStreak || 1),
@@ -156,6 +176,7 @@ function syncSessionUser(req, db) {
     referralsCount: Number(fresh.referralsCount || 0),
     referralGpEarned: Number(fresh.referralGpEarned || 0),
     savedPlayerIds,
+    savedCart: Array.isArray(fresh.savedCart) ? fresh.savedCart : [],
     claimedMissions,
     subscription: fresh.subscription || null,
     supportPin: getOrGenerateCustomerPin(fresh),
@@ -259,10 +280,18 @@ function buildCommonLocals(db, user) {
   const recentCashierPayments = buildRecentCashierPaymentsTicker(db.orders || [], exchangeRate, 6);
   const streamingProfileRules = getStreamingProfileRules();
   const customerSupportPin = user ? getOrGenerateCustomerPin(user) : null;
+  const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
+  const directWarrantyRules = getDirectCashierWarrantyRules();
+  const postPurchasePollStats = summarizePostPurchaseFeedback(db.orders || []);
+  const customerQuestions = (db.customerQuestions || []).slice(0, 15);
 
   return {
     user,
     currentUser,
+    resellerStatus,
+    directWarrantyRules,
+    postPurchasePollStats,
+    customerQuestions,
     settings: db.settings,
     exchangeRate,
     currency,
@@ -342,19 +371,35 @@ async function renderProductDetail(req, res) {
       return res.redirect('/catalogo');
     }
 
+    const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
+    const usdRateNow = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+
     const enrichedPackages = (game.packages || []).map((pkg) => {
       const flashPct = Number(pkg.flashDiscountPct || 0);
-      const effectivePriceBs =
+      const publicPriceBs =
         flashPct > 0
           ? Number(Math.max(0.5, Number(pkg.priceBs) * (1 - flashPct / 100)).toFixed(2))
           : Number(pkg.priceBs);
+      const resellerCalc = calculateResellerPackagePrice(
+        { ...pkg, priceBs: publicPriceBs },
+        resellerStatus.tier,
+        usdRateNow
+      );
+      const effectivePriceBs = resellerStatus.isReseller
+        ? resellerCalc.resellerPriceBs
+        : publicPriceBs;
       return {
         ...pkg,
         originalPriceBs: Number(pkg.priceBs),
+        publicPriceBs,
         priceBs: effectivePriceBs,
+        resellerPriceBs: resellerCalc.resellerPriceBs,
+        resellerPriceUsd: resellerCalc.resellerPriceUsd,
+        resellerDiscountBs: resellerCalc.discountBs,
         flashDiscountPct: flashPct,
         creditsCost: effectivePriceBs,
         gamerPointsEarned: calculateGamerPoints(effectivePriceBs),
+        deliveryTypeLabel: resolvePackageDeliveryTypeLabel(game, pkg),
       };
     });
 
@@ -374,11 +419,15 @@ async function renderProductDetail(req, res) {
       }
     }
 
-    // IDs de jugador guardados por el usuario para este juego
-    const savedGamePlayerIds =
+    // IDs de jugador guardados por el usuario para este juego (con contador de recargas al mismo ID — Idea 69)
+    const rawSavedGamePlayerIds =
       user && user.savedPlayerIds && Array.isArray(user.savedPlayerIds[game.slug])
         ? user.savedPlayerIds[game.slug]
         : [];
+    const savedGamePlayerIds = rawSavedGamePlayerIds.map((entry) => ({
+      ...entry,
+      rechargesCount: countPlayerIdRecharges(db.orders || [], entry.playerId),
+    }));
 
     // Proofs reales recientes de este juego
     const gameProofs = getRealCompletedProofs(db, 20)
@@ -388,6 +437,12 @@ async function renderProductDetail(req, res) {
     return res.render('producto', {
       title: `${game.name} · Recargas en GAMERECHARGES`,
       user,
+      resellerStatus,
+      uidLocationGuide: getGameUidLocationGuide(game.slug),
+      directWarrantyRules: getDirectCashierWarrantyRules(),
+      customerQuestions: (db.customerQuestions || []).slice(0, 8),
+      preselectedPlayerId: req.query.playerId ? String(req.query.playerId).trim() : '',
+      preselectedPackageId: req.query.packageId ? String(req.query.packageId).trim() : '',
       settings: db.settings,
       game,
       currencyPackages,
@@ -497,6 +552,16 @@ async function createOrder(req, res) {
       );
     }
 
+    // Idea 62: Validar el formato del UID de Jugador según el juego antes de crear la orden
+    if (modality === 'account' && (game.section || 'games') === 'games') {
+      const uidCheck = validateGamePlayerIdFormat(game.slug, playerId);
+      if (!uidCheck.valid) {
+        return res.redirect(
+          `/juego/${game.slug}?orderError=${encodeURIComponent(uidCheck.warning)}`
+        );
+      }
+    }
+
     // Idea 10: Si enviaron un cupón, verificar que NO sea un videojuego
     if (rawCouponCode && !isCouponAllowedForSection(game.section)) {
       return res.redirect(
@@ -506,15 +571,21 @@ async function createOrder(req, res) {
       );
     }
 
-    // Calcular monto esperado para validar el comprobante si eligió pago por QR
+    // Calcular monto esperado para validar el comprobante (aplicando Precio Mayorista si es Revendedor Oficial — Idea 2)
     const currentUserInDb = db.users.find(
       (u) => u.id === req.session.user.id || u.email === req.session.user.email
     );
+    const resellerInfo = getResellerStatusAndTier(currentUserInDb, db.orders || []);
+    const usdRateActive = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+    const basePkgPriceBs = resellerInfo.isReseller
+      ? calculateResellerPackagePrice(pkg, resellerInfo.tier, usdRateActive).resellerPriceBs
+      : Number(pkg.priceBs);
+
     const previewBreakdown = calculateOrderBreakdown({
-      priceBs: pkg.priceBs,
+      priceBs: basePkgPriceBs,
       userGamerPoints: currentUserInDb ? currentUserInDb.gamerPoints || 0 : 0,
       useGpDiscount,
-      flashDiscountPct: Number(pkg.flashDiscountPct || 0),
+      flashDiscountPct: resellerInfo.isReseller ? 0 : Number(pkg.flashDiscountPct || 0),
       user: currentUserInDb,
       productSlug: game.slug,
       packageType: pkg.type,
@@ -590,15 +661,23 @@ async function createOrder(req, res) {
         return data;
       }
 
+      const resellerCheck = getResellerStatusAndTier(userRecord, data.orders || []);
+      const rateInDb = Number((data.settings && data.settings.usdExchangeRate) || 12.3);
+      const effectiveBasePriceBs = resellerCheck.isReseller
+        ? calculateResellerPackagePrice(pkg, resellerCheck.tier, rateInDb).resellerPriceBs
+        : Number(pkg.priceBs);
+
       const breakdown = calculateOrderBreakdown({
-        priceBs: pkg.priceBs,
+        priceBs: effectiveBasePriceBs,
         userGamerPoints: userRecord.gamerPoints || 0,
         useGpDiscount,
-        flashDiscountPct: Number(pkg.flashDiscountPct || 0),
+        flashDiscountPct: resellerCheck.isReseller ? 0 : Number(pkg.flashDiscountPct || 0),
         user: userRecord,
         productSlug: game.slug,
         packageType: pkg.type,
       });
+      breakdown.isResellerOrder = resellerCheck.isReseller;
+      breakdown.resellerTierName = resellerCheck.isReseller ? resellerCheck.tier.name : null;
 
       // Idea 10: Aplicar cupón manual si corresponde (SOLO categorías que NO sean videojuegos)
       let couponDiscountBs = 0;
@@ -1051,7 +1130,12 @@ async function trackOrderApi(req, res) {
         modality: order.modality,
         giftCodeGenerated: order.giftCodeGenerated || null,
         receiptSignature: generateReceiptSignature(order),
-        status: order.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡',
+        status:
+          order.status === 'entregado'
+            ? 'Entregado 🟢'
+            : order.status === 'verificando'
+            ? `Verificando tu QR en Caja (${order.takenBy || 'Jhoel'}) 🔵`
+            : 'En Proceso 🟡',
         rawStatus: order.status,
         createdAt: order.createdAt,
       },
@@ -1191,9 +1275,18 @@ async function createCreditTopupOrder(req, res) {
     const receiptImage =
       req.body && req.body.receiptImage ? String(req.body.receiptImage).trim() : '';
 
-    if (!amountBs || amountBs < 5) {
+    const isResellerUser = Boolean(
+      req.session.user.role === 'reseller' || req.session.user.isReseller === true
+    );
+    const minTopupRequired = isResellerUser ? RESELLER_MIN_TOPUP_BS : 5;
+
+    if (!amountBs || amountBs < minTopupRequired) {
       return res.redirect(
-        '/creditos?error=El+monto+m%C3%ADnimo+para+recargar+Cr%C3%A9ditos+es+de+5,00+Bs'
+        `/creditos?error=${encodeURIComponent(
+          isResellerUser
+            ? `Como Revendedor Oficial, el monto mínimo de recarga de Billetera Mayorista es de ${formatBs(RESELLER_MIN_TOPUP_BS)} Bs (Idea 7).`
+            : 'El monto mínimo para recargar Créditos es de 5,00 Bs'
+        )}`
       );
     }
 
@@ -1441,20 +1534,34 @@ async function renderProfilePage(req, res) {
 
     const db = await readDB();
     const user = syncSessionUser(req, db);
-    const myOrders = db.orders.filter(
+    const rawMyOrders = db.orders.filter(
       (o) => o.userId === user.id || o.userEmail === user.email
+    );
+    const adminPhoneClean = (db.settings && db.settings.whatsappNumber) || '59174652185';
+    const myOrders = rawMyOrders.map((o) => ({
+      ...o,
+      profileWarrantyView: formatOrderCredentialsForCustomerProfile(o, adminPhoneClean),
+      warrantyReportUrl: buildResellerWarrantyReportUrl(o, '', adminPhoneClean),
+      sameIdRechargeCount: countPlayerIdRecharges(db.orders || [], o.playerId),
+    }));
+    const lastCompletedGameOrder = myOrders.find(
+      (o) => o.status === 'entregado' && o.gameSlug && o.gameSlug !== 'creditos' && o.gameSlug !== 'membresia-vip'
     );
     const myGiftCodes = db.giftCodes.filter(
       (g) => g.buyerId === user.id || g.buyerEmail === user.email
     );
     const userMissions = buildUserMissions(user, myOrders);
+    const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
 
     return res.render('perfil', {
       title: `Mi Perfil Gamer (${user.nick}) · GAMERECHARGES`,
       user,
+      resellerStatus,
+      lastCompletedGameOrder: lastCompletedGameOrder || null,
       settings: db.settings,
       products: db.products,
       myOrders,
+      userOrders: myOrders,
       myGiftCodes,
       userMissions,
       vipTiers: VIP_TIERS,
@@ -2533,10 +2640,21 @@ async function renderReviewsPage(req, res) {
       };
     });
 
-    const filteredReviews =
+    const productFilter = req.query.producto ? String(req.query.producto).trim().toLowerCase() : '';
+    const byStarReviews =
       starFilter && starFilter >= 1 && starFilter <= 5
         ? enrichedReviews.filter((r) => r.rating === starFilter)
         : enrichedReviews;
+    // Idea 90: Filtro de Reseñas por Producto en /resenas
+    const filteredReviews = productFilter
+      ? byStarReviews.filter((r) =>
+          String(r.gameName || r.game || '').toLowerCase().includes(productFilter)
+        )
+      : byStarReviews;
+
+    const availableReviewProducts = Array.from(
+      new Set(rawReviews.map((r) => String(r.gameName || r.game || '').trim()).filter(Boolean))
+    );
 
     const stats = calculateRealReviewStats(rawReviews);
 
@@ -2548,6 +2666,8 @@ async function renderReviewsPage(req, res) {
       reviewStats: stats,
       starFilter,
       activeStarFilter: starFilter,
+      productFilter,
+      availableReviewProducts,
       reviewSuccess: Boolean(req.query.notice || req.query.reviewSuccess),
       notice: req.query.notice || null,
       error: req.query.error || null,
@@ -2748,6 +2868,278 @@ async function updateCustomerPin(req, res) {
   }
 }
 
+/**
+ * BLOQUE A (Ideas 1, 2, 3, 4, 7, 9, 10, 11, 15): Renderiza la Página Exclusiva `/revendedores` (Panel Mayorista)
+ */
+async function renderResellersPage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const common = buildCommonLocals(db, user);
+    const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+    const adminPhoneClean = (db.settings && db.settings.whatsappNumber) || '59174652185';
+
+    // Enriquecer productos con precio mayorista según el nivel del revendedor
+    const wholesaleProducts = (db.products || []).map((prod) => ({
+      ...prod,
+      packages: (prod.packages || []).map((pkg) => {
+        const calc = calculateResellerPackagePrice(pkg, resellerStatus, usdRate);
+        return {
+          ...pkg,
+          ...calc,
+          deliveryTypeLabel: resolvePackageDeliveryTypeLabel(prod, pkg),
+        };
+      }),
+    }));
+
+    const resellerOrders = user
+      ? (db.orders || [])
+          .filter((o) => o.userId === user.id || o.userEmail === user.email)
+          .map((o) => ({
+            ...o,
+            whiteLabelUrl: `/recibo-marca-blanca/${encodeURIComponent(String(o.code || '').replace(/^#/, ''))}`,
+            warrantyReportUrl: buildResellerWarrantyReportUrl(o, '', adminPhoneClean),
+          }))
+      : [];
+
+    const resellerStockNotice =
+      (db.settings && db.settings.resellerStockNotice) ||
+      'Lote mayorista activo: Perfiles Netflix 4K, Disney+ Estándar/Premium, Spotify Individual y Diamantes Free Fire con despacho prioritario.';
+
+    return res.render('revendedores', {
+      title: 'Panel Mayorista & Revendedores Oficiales · GAMERECHARGES Bolivia',
+      ...common,
+      resellerStatus,
+      resellerTiers: RESELLER_TIERS,
+      minTopupBs: RESELLER_MIN_TOPUP_BS,
+      usdRate,
+      resellerStockNotice,
+      wholesaleProducts,
+      resellerCatalog: wholesaleProducts,
+      resellerOrders,
+      myResellerOrders: resellerOrders,
+      notice: req.query.notice || null,
+      error: req.query.error || null,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderResellersPage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * BLOQUE A (Idea 10): Exporta el historial de compras del Revendedor Oficial en Excel / CSV (`GET /revendedores/exportar-csv`)
+ */
+async function exportResellerHistoryCsv(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.redirect('/login?error=Inicia+sesi%C3%B3n+para+descargar+tu+historial+mayorista');
+    }
+    const db = await readDB();
+    const user = req.session.user;
+    const myOrders = (db.orders || []).filter(
+      (o) => o.userId === user.id || o.userEmail === user.email
+    );
+
+    const escapeCsv = (val) => `"${String(val === undefined || val === null ? '' : val).replace(/"/g, '""')}"`;
+    const lines = [
+      'HISTORIAL MAYORISTA - REVENDEDOR GAMERECHARGES BOLIVIA',
+      `Revendedor,${escapeCsv(user.nick || user.email)}`,
+      `Saldo Actual Billetera (Bs),${Number(user.credits || 0).toFixed(2)}`,
+      '',
+      ['Codigo Orden', 'Fecha', 'Producto', 'Paquete', 'Destino / Cliente', 'Credenciales Entregadas', 'Costo Pagado (Bs)', 'Estado'].join(','),
+    ];
+
+    for (const o of myOrders) {
+      lines.push(
+        [
+          escapeCsv(o.code),
+          escapeCsv(o.deliveredAt || o.createdAt),
+          escapeCsv(o.gameName),
+          escapeCsv(o.packageName),
+          escapeCsv(o.playerId),
+          escapeCsv(o.deliveredCredentials || '-'),
+          Number(o.amountBs || 0).toFixed(2),
+          escapeCsv(o.status),
+        ].join(',')
+      );
+    }
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="historial-revendedor-gamerecharges.csv"');
+    return res.status(200).send('\uFEFF' + lines.join('\r\n'));
+  } catch (error) {
+    console.error('[CATALOG exportResellerHistoryCsv ERROR]:', error);
+    return res.redirect('/revendedores');
+  }
+}
+
+/**
+ * BLOQUE A (Idea 4): Renderiza un Recibo "Marca Blanca" (sin logos ni precios de GAMERECHARGES)
+ * para que el revendedor se lo mande a su propio cliente final (`GET /recibo-marca-blanca/:code`)
+ */
+async function renderWhiteLabelReceiptPage(req, res) {
+  try {
+    const rawCode = String(req.params.code || '').trim().toUpperCase();
+    const cleanCode = rawCode.replace(/^#/, '');
+    const withHash = `#${cleanCode}`;
+
+    const db = await readDB();
+    const order = (db.orders || []).find((o) => {
+      const c = String(o.code || '').toUpperCase();
+      return c === withHash || c === cleanCode;
+    });
+
+    if (!order) {
+      return res.redirect('/revendedores?error=No+se+encontr%C3%B3+la+orden+indicada');
+    }
+
+    const whiteLabel = buildWhiteLabelReceiptData(order);
+    return res.render('recibo-marca-blanca', {
+      title: `Comprobante de Entrega ${whiteLabel.code}`,
+      whiteLabel,
+      order,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderWhiteLabelReceiptPage ERROR]:', error);
+    return res.redirect('/revendedores');
+  }
+}
+
+/**
+ * BLOQUE C (Idea 31): API del Verificador Público "¿Es cuenta oficial de Jhoel?" (`GET /api/verificar-oficial`)
+ */
+async function verifyOfficialJhoelApi(req, res) {
+  try {
+    const q = req.query && req.query.q ? String(req.query.q).trim() : '';
+    const db = await readDB();
+    const result = verifyOfficialJhoelAccount(q, db.settings || {});
+    return res.status(200).json({ ok: true, ...result });
+  } catch (error) {
+    return res.status(500).json({ ok: false, message: 'Error al verificar cuenta.' });
+  }
+}
+
+/**
+ * BLOQUE C (Idea 32): Guarda una pregunta corta de un visitante en el Muro de Preguntas de Caja (`POST /preguntas-caja`)
+ */
+async function submitCustomerQuestion(req, res) {
+  try {
+    const clientNick =
+      (req.body && req.body.clientNick ? String(req.body.clientNick).trim() : '') ||
+      (req.session && req.session.user && req.session.user.nick) ||
+      'Visitante Bolivia';
+    const productName =
+      req.body && req.body.productName ? String(req.body.productName).trim() : 'Consulta General';
+    const questionText =
+      req.body && req.body.questionText ? String(req.body.questionText).trim() : '';
+    const redirectBack =
+      req.body && req.body.redirectTo ? String(req.body.redirectTo).trim() : '/estado';
+
+    if (!questionText || questionText.length < 4) {
+      return res.redirect(`${redirectBack}?error=Escribe+tu+duda+para+Jhoel`);
+    }
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.customerQuestions)) data.customerQuestions = [];
+      data.customerQuestions.unshift({
+        id: `q-${Date.now()}`,
+        clientNick: clientNick.slice(0, 35),
+        productName: productName.slice(0, 50),
+        questionText: questionText.slice(0, 260),
+        answerText: null,
+        answeredBy: null,
+        status: 'pendiente',
+        createdAt: new Date().toISOString(),
+      });
+      return data;
+    });
+
+    const sep = redirectBack.includes('?') ? '&' : '?';
+    return res.redirect(
+      `${redirectBack}${sep}notice=${encodeURIComponent(
+        '💬 Tu pregunta fue enviada a Caja. Jhoel la responderá aquí mismo.'
+      )}`
+    );
+  } catch (error) {
+    console.error('[CATALOG submitCustomerQuestion ERROR]:', error);
+    return res.redirect('/estado');
+  }
+}
+
+/**
+ * BLOQUE C (Idea 44): Encuesta Rápida de 1 Clic Post-Compra en `/perfil` (`POST /perfil/encuesta-pedido`)
+ */
+async function submitQuickOrderSurvey(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.redirect('/login');
+    }
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const vote = req.body && req.body.vote ? String(req.body.vote).trim() : 'al_toque';
+    const allowedVotes = ['al_toque', 'todo_bien', 'tardo_un_poco'];
+    const cleanVote = allowedVotes.includes(vote) ? vote : 'al_toque';
+
+    await updateDB((data) => {
+      const o = (data.orders || []).find(
+        (item) =>
+          (item.id === orderId || item.code === orderId) &&
+          (item.userId === req.session.user.id || item.userEmail === req.session.user.email)
+      );
+      if (o) {
+        o.quickFeedback = cleanVote;
+        o.quickFeedbackAt = new Date().toISOString();
+      }
+      return data;
+    });
+
+    return res.redirect(
+      '/perfil?notice=⚡+¡Gracias+por+calificar+la+atenci%C3%B3n+de+Jhoel+en+Caja!#mis-pedidos'
+    );
+  } catch (error) {
+    console.error('[CATALOG submitQuickOrderSurvey ERROR]:', error);
+    return res.redirect('/perfil');
+  }
+}
+
+/**
+ * BLOQUE F (Idea 81): Sincroniza el Carrito Persistente entre Celular y Cuenta (`GET/POST /api/cart-sync`)
+ */
+async function syncUserCartApi(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.status(200).json({ ok: true, authenticated: false, items: [] });
+    }
+    if (req.method === 'GET') {
+      const db = await readDB();
+      const u = (db.users || []).find(
+        (usr) => usr.id === req.session.user.id || usr.email === req.session.user.email
+      );
+      return res.status(200).json({
+        ok: true,
+        authenticated: true,
+        items: u && Array.isArray(u.savedCart) ? u.savedCart : [],
+      });
+    }
+
+    const incomingItems = Array.isArray(req.body && req.body.items) ? req.body.items.slice(0, 25) : [];
+    await updateDB((data) => {
+      const u = (data.users || []).find(
+        (usr) => usr.id === req.session.user.id || usr.email === req.session.user.email
+      );
+      if (u) {
+        u.savedCart = incomingItems;
+      }
+      return data;
+    });
+
+    return res.status(200).json({ ok: true, authenticated: true, savedCount: incomingItems.length });
+  } catch (error) {
+    return res.status(500).json({ ok: false, items: [] });
+  }
+}
+
 module.exports = {
   renderHome,
   renderCatalogSectionPage,
@@ -2784,4 +3176,12 @@ module.exports = {
   renderQuoteAppointmentsPage,
   createQuoteAppointment,
   updateCustomerPin,
+  renderResellersPage,
+  exportResellerHistoryCsv,
+  renderWhiteLabelReceiptPage,
+  verifyOfficialJhoelApi,
+  submitCustomerQuestion,
+  submitQuickOrderSurvey,
+  syncUserCartApi,
 };
+

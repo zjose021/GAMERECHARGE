@@ -8,7 +8,7 @@
  * - Carga el Catálogo Base Inicial de los 10 juegos oficiales con precios reales en Bs/Créditos.
  */
 
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { readDB, writeDB, createBackup } = require('./models/db');
 const { calculateGamerPoints } = require('./models/economy');
 

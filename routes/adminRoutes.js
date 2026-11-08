@@ -68,7 +68,39 @@ router.post('/citas/eliminar', adminController.deleteQuoteAppointment);
 // Idea 3 & Idea 8: Aviso de Bancos Hoy en Bolivia + Bitácora de Reposiciones del Día
 router.post('/actualizar-bitacora-bancos', adminController.updateBankAndRestockLog);
 
+// Bloque A & B: Gestión de Revendedores Oficiales, Admins Secundarios, Permisos, Turnos y Botón de Pánico
+router.post('/cambiar-rol-usuario', adminController.updateUserRoleAndPermissions);
+router.post('/toggle-bloqueo-subadmins', adminController.toggleLockSubadmins);
+router.post('/cambiar-turno-rapido', adminController.quickSwitchCashierShift);
+router.post('/tomar-pedido', adminController.takeOrderInQueue);
+router.post('/nota-interna-pedido', adminController.saveInternalOrderNote);
+router.post('/registrar-reemplazo-garantia', adminController.registerWarrantyReplacement);
+
+// Bloque D: Bóveda / Inventario de Cuentas Madre Streaming (Gestor de Perfiles y Cuentas Completas)
+router.post('/boveda/agregar-cuenta', adminController.addStreamingVaultAccount);
+router.post('/boveda/actualizar-cuenta', adminController.updateStreamingVaultAccount);
+router.post('/boveda/liberar-perfil', adminController.toggleVaultProfileStatus);
+router.post('/boveda/eliminar-cuenta', adminController.deleteStreamingVaultAccount);
+
+// Bloque C (#32): Responder Preguntas Reales de Visitantes desde Caja
+router.post('/responder-pregunta', adminController.answerCustomerQuestion);
+
+// Bloque F: Gestor Manual de Vencimientos para Ventas por WhatsApp / Externas (Mensual / Anual / 2 Años, Pago, Webhook 4 días antes, Pasar a Libre)
+router.post('/vencimientos/agregar', adminController.addManualRenewal);
+router.post('/vencimientos/actualizar', adminController.updateManualRenewal);
+router.post('/vencimientos/cancelar-liberar', adminController.cancelAndFreeManualRenewal);
+router.post('/vencimientos/reasignar', adminController.reassignFreeManualRenewal);
+router.post('/vencimientos/notificar-discord', adminController.sendManualRenewalDiscordAlert);
+router.post('/vencimientos/eliminar', adminController.deleteManualRenewal);
+
+// Gestor Manual de Comisiones por Pagar a Cajeros y Revendedores (WhatsApp o Web) + Pedir QR por WhatsApp
+router.post('/comisiones-manuales/agregar', adminController.addManualCommission);
+router.post('/comisiones-manuales/actualizar', adminController.updateManualCommission);
+router.post('/comisiones-manuales/toggle-pago', adminController.toggleManualCommissionPaid);
+router.post('/comisiones-manuales/eliminar', adminController.deleteManualCommission);
+
 module.exports = router;
+
 
 
 

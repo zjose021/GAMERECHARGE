@@ -48,6 +48,13 @@ const DEFAULT_SCHEMA = {
     dailyRestockLog:
       '📌 Bitácora de Jhoel hoy: Entraron +10 cuentas de YouTube Premium Anual, Spotify y licencias verificadas (Proveedor Perú #1). Netflix Ultra HD sigue en reposición (puedes pedir aviso por WhatsApp sin pagar aún).',
     dailyRestockUpdatedAt: new Date().toISOString(),
+    resellerStockNotice:
+      '📦 Lote Mayorista Hoy: Stock activo en YouTube Premium Anual, Crunchyroll, Spotify, Disney+ y Diamantes Free Fire con descuento automático por nivel.',
+    specialEventNotice:
+      '🇧🇴 Aviso de Caja Bolivia: Pagos por Yape, Soli, Tigo Money, QR Bancario (Hector Zelada Vera) y Binance Pay (xzjhoel) operando sin interrupciones.',
+    subadminsLocked: false,
+    subadminCommissionPerOrderBs: 2.0,
+    storeShiftStatus: 'open',
   },
   users: [],
   products: [],
@@ -59,6 +66,11 @@ const DEFAULT_SCHEMA = {
   reviews: [],
   chatReferences: [],
   quoteAppointments: [],
+  adminAuditLogs: [],
+  customerQuestions: [],
+  streamingVault: [],
+  manualRenewals: [],
+  manualCommissions: [],
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
@@ -82,6 +94,11 @@ function normalizeParsedDb(parsed) {
     reviews: Array.isArray(parsed && parsed.reviews) ? parsed.reviews : [],
     chatReferences: Array.isArray(parsed && parsed.chatReferences) ? parsed.chatReferences : [],
     quoteAppointments: Array.isArray(parsed && parsed.quoteAppointments) ? parsed.quoteAppointments : [],
+    adminAuditLogs: Array.isArray(parsed && parsed.adminAuditLogs) ? parsed.adminAuditLogs : [],
+    customerQuestions: Array.isArray(parsed && parsed.customerQuestions) ? parsed.customerQuestions : [],
+    streamingVault: Array.isArray(parsed && parsed.streamingVault) ? parsed.streamingVault : [],
+    manualRenewals: Array.isArray(parsed && parsed.manualRenewals) ? parsed.manualRenewals : [],
+    manualCommissions: Array.isArray(parsed && parsed.manualCommissions) ? parsed.manualCommissions : [],
   };
 }
 
@@ -159,7 +176,7 @@ function writeDB(newData) {
     inMemoryDbCache = structuredClone(normalized);
     if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    await saveDatabaseToCloud(normalized).catch((err) => {
+    saveDatabaseToCloud(normalized).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
     return normalized;
@@ -187,7 +204,7 @@ function updateDB(mutatorFn) {
     inMemoryDbCache = structuredClone(normalized);
     if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    await saveDatabaseToCloud(normalized).catch((err) => {
+    saveDatabaseToCloud(normalized).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
     return normalized;

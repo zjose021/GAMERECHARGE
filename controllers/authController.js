@@ -6,7 +6,7 @@
  *   Día 1 = 0 pts | Día 2 = +5 pts | Día 3 = +6 pts | Día N = (N + 3) GP.
  */
 
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { readDB, updateDB } = require('../models/db');
 const {
   calculateVipProgress,
@@ -193,6 +193,9 @@ async function login(req, res) {
           error: 'No se pudo iniciar la sesión. Intenta nuevamente.',
           success: null,
         });
+      }
+      if (resolvedRole === 'admin' || resolvedRole === 'subadmin') {
+        return res.redirect('/admin');
       }
       return res.redirect('/');
     });

@@ -143,7 +143,7 @@
           <div id="verificador-alcance-carrito" class="pt-3 border-t border-white/10 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-display font-extrabold uppercase tracking-wider text-cyan-300">
-                🧮 Idea 9 · ¿Me alcanza con mis Bs o USDT?
+                🧮 ¿Me alcanza con mis Bs o USDT?
               </span>
               <span class="text-[10px] font-mono text-amber-300">1$ = 12.30 Bs</span>
             </div>
@@ -649,10 +649,25 @@
     });
   }
 
+  function showCartNotice(msg) {
+    var existing = document.getElementById('gr-cart-toast');
+    if (!existing) {
+      existing = document.createElement('div');
+      existing.id = 'gr-cart-toast';
+      existing.className = 'fixed bottom-6 right-6 z-50 max-w-sm px-4 py-3 rounded-xl bg-[#11151d] border border-amber-400/50 text-amber-200 text-xs font-semibold shadow-2xl';
+      document.body.appendChild(existing);
+    }
+    existing.textContent = '⚠️ ' + msg;
+    existing.style.display = 'block';
+    setTimeout(function () {
+      existing.style.display = 'none';
+    }, 4000);
+  }
+
   window.submitCartOrder = async function(paymentMethod) {
     const cart = getCart();
     if (cart.length === 0) {
-      alert('Tu carrito está vacío.');
+      showCartNotice('Tu carrito está vacío.');
       return;
     }
 
@@ -661,7 +676,7 @@
     const receiptImageData = document.getElementById('cart-receipt-data-hidden')?.value || '';
 
     if ((paymentMethod === 'qr' || paymentMethod === 'binance') && !receiptImageData) {
-      alert('Por favor sube la foto o captura de tu comprobante de pago (o pégala con Ctrl + V) para continuar.');
+      showCartNotice('Por favor sube la foto o captura de tu comprobante de pago (o pégala con Ctrl + V) para continuar.');
       return;
     }
 
@@ -682,10 +697,10 @@
         localStorage.removeItem('gr_cart');
         window.location.href = data.redirectUrl || '/perfil';
       } else {
-        alert(data.message || 'Error al procesar el pedido.');
+        showCartNotice(data.message || 'Error al procesar el pedido.');
       }
     } catch {
-      alert('Error de conexión al procesar el carrito.');
+      showCartNotice('Error de conexión al procesar el carrito.');
     }
   };
 

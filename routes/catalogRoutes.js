@@ -103,7 +103,22 @@ router.get('/estado', catalogController.renderStatusPage);
 router.get('/citas', catalogController.renderQuoteAppointmentsPage);
 router.post('/citas/agendar', catalogController.createQuoteAppointment);
 
+// Bloque A (Ideas 1, 2, 3, 4, 7, 9, 10, 11, 15): Página Exclusiva de Revendedores Oficiales y Recibo Marca Blanca
+router.get('/revendedores', catalogController.renderResellersPage);
+router.get('/revendedores/exportar-csv', catalogController.exportResellerHistoryCsv);
+router.get('/recibo-marca-blanca/:code', catalogController.renderWhiteLabelReceiptPage);
+
+// Bloque C (Ideas 31, 32, 44): Verificador Público de Cuenta Oficial de Jhoel, Muro de Preguntas y Encuesta Post-Compra
+router.get('/api/verificar-oficial', catalogController.verifyOfficialJhoelApi);
+router.post('/preguntas-caja', catalogController.submitCustomerQuestion);
+router.post('/perfil/encuesta-pedido', catalogController.submitQuickOrderSurvey);
+
+// Bloque F (Idea 81): Carrito Persistente sincronizado entre Celular y Cuenta
+router.get('/api/cart-sync', catalogController.syncUserCartApi);
+router.post('/api/cart-sync', catalogController.syncUserCartApi);
+
 module.exports = router;
+
 
 
 

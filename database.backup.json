@@ -1,6 +1,6 @@
 {
   "settings": {
-    "adminOnline": false,
+    "adminOnline": true,
     "maintenanceMode": false,
     "autoCloudSync": true,
     "whatsappNumber": "59174652185",
@@ -9,7 +9,7 @@
     "cashierAvgTime": "4 min",
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
-    "lastBackupAt": "2026-11-06T10:56:52.980Z",
+    "lastBackupAt": "2026-11-08T03:16:25.373Z",
     "doubleGpEvent": {
       "active": false,
       "expiresAt": null,
@@ -22,14 +22,19 @@
     "binanceAccountName": "xzjhoel",
     "binanceUsdtNetwork": "USDT (Binance Pay / TRC-20)",
     "usdExchangeRate": 12.3,
-    "lastAdminSeenAt": "2026-11-06T02:23:00.000Z",
+    "lastAdminSeenAt": "2026-11-07T22:37:07.648Z",
     "bankStatusNotice": "⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR",
     "bankStatusLevel": "normal",
     "dailyRestockLog": "📌 Bitácora de Jhoel hoy: Entraron +10 cuentas de YouTube Premium Anual, Spotify y licencias verificadas (Proveedor Perú #1). Netflix Ultra HD sigue en reposición (puedes pedir aviso por WhatsApp sin pagar aún).",
     "dailyRestockUpdatedAt": "2026-11-06T03:30:00.000Z",
+    "resellerStockNotice": "📦 Lote Mayorista Hoy: Stock activo en YouTube Premium Anual, Crunchyroll, Spotify, Disney+ y Diamantes Free Fire con descuento automático por nivel.",
+    "specialEventNotice": "🇧🇴 Aviso de Caja Bolivia: Pagos por Yape, Soli, Tigo Money, QR Bancario (Hector Zelada Vera) y Binance Pay (xzjhoel) operando sin interrupciones.",
+    "subadminsLocked": false,
+    "subadminCommissionPerOrderBs": 2,
+    "storeShiftStatus": "open",
     "resellmeApiKey": "sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7",
     "resellmeProviderName": "ResellMe (Proveedor #1)",
-    "lastUpdated": 1793962694991,
+    "lastUpdated": 1794107786026,
     "binancePayEnabled": true,
     "binanceAlias": "xzjhoel",
     "binanceQrImage": "/assets/aistudio/image_5bd10551.png",
@@ -40,7 +45,7 @@
       "id": "admin-001",
       "nick": "JoseJhoelAdmin",
       "email": "zjosejhoel@gmail.com",
-      "password": "$2b$10$6TdA.Xre0E9sjbVN7xKKOuSe/UYXlcl084mtCA06hybZamB63XeS6",
+      "password": "$2b$10$SbjwPotmFiUexSakNWDl9uZH9WbdB4TouTxnZ8sSVfaUEu3GQ25mK",
       "role": "admin",
       "credits": 0,
       "gamerPoints": 2150,
@@ -50,7 +55,7 @@
       "lastWheelSpin": "2026-10-28",
       "blocked": false,
       "createdAt": "2026-10-25T13:51:16.482Z",
-      "lastLoginDate": "2026-11-01",
+      "lastLoginDate": "2026-11-07",
       "dailyWheelCount": 1,
       "wheelHistory": [
         {
@@ -121,10 +126,10 @@
       "password": "$2b$10$BZVrIVcF86TRqn/xn4mGNOPU62ytkr91ZAaxm8HpNFMTqpD131T4G",
       "role": "admin",
       "credits": 0,
-      "gamerPoints": 5,
+      "gamerPoints": 11,
       "isVip": false,
-      "dailyStreak": 2,
-      "lastLoginDate": "2026-11-06",
+      "dailyStreak": 3,
+      "lastLoginDate": "2026-11-07",
       "rechargeStreak": 0,
       "lastWheelSpin": null,
       "referralCode": "SQUAD-SHIRL777",
@@ -1262,17 +1267,20 @@
       "packages": [
         {
           "id": "spotify-1-perfil",
-          "name": "1 Perfil Spotify Premium",
-          "bonus": "1 Perfil",
+          "name": "Spotify Premium individual",
+          "bonus": "cuenta",
           "type": "currency",
           "priceBs": 50,
-          "usdPrice": 4.13,
+          "usdPrice": 4.07,
           "creditsCost": 50,
           "gamerPointsEarned": 125,
-          "providerCostBs": 40,
-          "providerCostUsd": 3.3
+          "providerCostBs": 47.15,
+          "providerCostUsd": 3.83,
+          "stockCount": 59,
+          "flashDiscountPct": 0
         }
-      ]
+      ],
+      "stockUpdatedAt": "2026-11-07T22:22:01.911Z"
     },
     {
       "id": "stream-magis-tv",
@@ -2741,5 +2749,156 @@
   "news": [],
   "reviews": [],
   "chatReferences": [],
-  "quoteAppointments": []
+  "quoteAppointments": [],
+  "adminAuditLogs": [
+    {
+      "id": "audit-1794095283760-693",
+      "timestamp": "2026-11-07T23:48:03.760Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "COMISION_MANUAL_AGREGADA",
+      "detail": "Registró comisión por pagar de 45.00 Bs a Leo WhatsApp Test"
+    },
+    {
+      "id": "audit-1794091027648-706",
+      "timestamp": "2026-11-07T22:37:07.648Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "CAMBIO_TURNO_CAJA",
+      "detail": "Activó Turno en Caja: Jhoel (4 min)"
+    },
+    {
+      "id": "audit-1794091027449-572",
+      "timestamp": "2026-11-07T22:37:07.449Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "CAMBIO_TURNO_CAJA",
+      "detail": "Marcó Caja Cerrada / En Descanso"
+    },
+    {
+      "id": "audit-1794090755101-515",
+      "timestamp": "2026-11-07T22:32:35.101Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: Tareck -> Spotify Premium (Mensual (1 Mes), Ya pagó)"
+    },
+    {
+      "id": "audit-1794090724701-16",
+      "timestamp": "2026-11-07T22:32:04.701Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: Tareck -> Spotify Premium (Mensual (1 Mes), Ya pagó)"
+    },
+    {
+      "id": "audit-1794090122108-854",
+      "timestamp": "2026-11-07T22:22:02.108Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_CANCELAR_LIBERAR",
+      "detail": "Canceló renovación de Carlos Prueba en Spotify Premium y pasó el producto a LIBRE para otro usuario"
+    },
+    {
+      "id": "audit-1794090122088-367",
+      "timestamp": "2026-11-07T22:22:02.088Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: Carlos Prueba -> Spotify Premium (Por 2 Años (24 Meses), Aún falta pagar)"
+    },
+    {
+      "id": "audit-1794090121911-526",
+      "timestamp": "2026-11-07T22:22:01.911Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "EDITAR_PAQUETE",
+      "detail": "Actualizó paquete \"Spotify Premium individual\" de Spotify Premium (50 Bs → 50 Bs)"
+    },
+    {
+      "id": "audit-1794089297168-610",
+      "timestamp": "2026-11-07T22:08:17.168Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "EDITAR_PAQUETE",
+      "detail": "Actualizó paquete \"Spotify Premium individual\" de Spotify Premium (50 Bs → 50 Bs)"
+    }
+  ],
+  "customerQuestions": [],
+  "streamingVault": [
+    {
+      "id": "vault-1794107786026-265",
+      "platform": "Spotify Premium",
+      "serviceName": "Spotify Premium",
+      "email": "manuelfunn@gmail.com",
+      "password": "JoelXz29@@",
+      "providerName": "Caja / Proveedor Oficial",
+      "accountMode": "cuenta_completa",
+      "accountModeLabel": "👑 Cuenta Completa",
+      "totalProfiles": 1,
+      "durationDays": 30,
+      "createdAt": "2026-11-08T03:16:26.026Z",
+      "expiresAt": "2026-12-04T12:00:00.000Z",
+      "profiles": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": null,
+          "assignedUserNick": "Tareck",
+          "assignedWhatsapp": "59172148939",
+          "assignedAt": "2026-11-08T03:16:26.026Z"
+        }
+      ]
+    }
+  ],
+  "manualRenewals": [
+    {
+      "id": "ren-1794090755101-596",
+      "customerName": "Tareck",
+      "whatsapp": "59172148939",
+      "productName": "Spotify Premium",
+      "accountDetails": "Correo: manuelfunn@gmail.com contra: JoelXz29@@",
+      "vaultId": null,
+      "slotNumber": null,
+      "billingCycle": "mensual",
+      "billingCycleLabel": "Mensual (1 Mes)",
+      "durationDays": 30,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-07T22:32:35.101Z",
+      "expiresAt": "2026-12-04T12:00:00.000Z",
+      "lastDiscordAlertExpiry": "2026-12-04T12:00:00.000Z",
+      "lastDiscordAlertSentAt": "2026-11-07T22:32:35.405Z"
+    },
+    {
+      "id": "ren-1794090724700-653",
+      "customerName": "Tareck",
+      "whatsapp": "59172148939",
+      "productName": "Spotify Premium",
+      "accountDetails": "Correo: manuelfunn@gmail.com",
+      "vaultId": null,
+      "slotNumber": null,
+      "billingCycle": "mensual",
+      "billingCycleLabel": "Mensual (1 Mes)",
+      "durationDays": 30,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-07T22:32:04.700Z",
+      "expiresAt": "2026-12-04T12:00:00.000Z",
+      "lastDiscordAlertExpiry": null
+    }
+  ],
+  "manualCommissions": []
 }

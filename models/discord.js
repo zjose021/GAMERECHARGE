@@ -174,9 +174,11 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
     fields.push({
       name: '🛡️ Estado del Pedido',
       value: order.fraudReview
-        ? '⚠️ REVISIÓN MANUAL OBLIGATORIA (> 1,000 Bs)'
+        ? '⚠️ REVISIÓN MANUAL OBLIGATORY (> 1,000 Bs)'
         : isDelivered
-        ? '🟢 Entregado'
+        ? `🟢 Entregado por Cajero: **${order.approvedBy || order.dispatchedByCashier || 'Jhoel'}**`
+        : order.status === 'verificando'
+        ? `🔵 Verificando QR en Caja (${order.takenBy || 'Jhoel'})`
         : '🟡 Pendiente de Confirmación Final del Admin',
       inline: false,
     });
@@ -394,9 +396,108 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
   }
 }
 
+/**
+ * Envía una alerta al Webhook de Pedidos de Discord avisando 4 días antes (o cuando el admin lo solicite)
+ * que a "Persona Tal" se le vence el "Producto Tal" (ej. Spotify) en la fecha indicada (ej. 4/12/2026).
+ * @param {Object} renewalItem - Registro de vencimiento ({ customerName, whatsapp, productName, accountDetails, billingCycle, paymentStatus, expiresAtDisplay, daysLeft })
+ * @param {Object|string} configOrUrl - Objeto settings ({ discordWebhookUrl, whatsappNumber }) o string con la URL
+ */
+async function sendDiscordExpirationAlertEmbed(renewalItem, configOrUrl) {
+  if (!renewalItem) return false;
+
+  const isConfigObj = configOrUrl && typeof configOrUrl === 'object';
+  const targetUrl =
+    (isConfigObj ? configOrUrl.discordWebhookUrl : configOrUrl) ||
+    process.env.DISCORD_WEBHOOK_URL ||
+    DEFAULT_DISCORD_WEBHOOK_URL;
+  const supportWhatsapp =
+    (isConfigObj ? configOrUrl.whatsappNumber : null) ||
+    process.env.WHATSAPP_NUMBER ||
+    DEFAULT_WHATSAPP_NUMBER;
+
+  if (!targetUrl || !String(targetUrl).trim().startsWith('http')) {
+    return false;
+  }
+
+  try {
+    const customerName = String(renewalItem.customerName || renewalItem.userNick || 'Cliente').trim();
+    const productName = String(renewalItem.productName || renewalItem.gameName || 'Suscripción').trim();
+    const expiresAtFormatted = String(renewalItem.expiresAtDisplay || '-').trim();
+    const daysLeft = typeof renewalItem.daysLeft === 'number' ? renewalItem.daysLeft : 4;
+
+    const cycleMap = {
+      mensual: 'Mensual (1 Mes)',
+      anual: 'Anual (1 Año)',
+      dos_anos: 'Por 2 Años (24 Meses)',
+    };
+    const cycleLabel = cycleMap[renewalItem.billingCycle] || renewalItem.cycleLabel || 'Mensual (1 Mes)';
+    const paymentLabel =
+      renewalItem.paymentStatus === 'pendiente'
+        ? '⏳ Aún falta pagar'
+        : '✅ Ya se hizo el pago';
+
+    const clientClean = renewalItem.whatsapp ? cleanPhoneNumber(renewalItem.whatsapp, '') : '';
+    const supportClean = cleanPhoneNumber(supportWhatsapp, DEFAULT_WHATSAPP_NUMBER);
+
+    let clientWaField = 'No especificado';
+    if (clientClean) {
+      const waMsg = encodeDiscordSafeUrlText(
+        `Hola ${customerName}, te escribe Jhoel de GAMERECHARGES. Te aviso que tu ${productName} (${cycleLabel}) vence el ${expiresAtFormatted}. Avísame si deseas renovarlo para mantener tu cuenta activa.`
+      );
+      const waUrl = `https://wa.me/${clientClean}?text=${waMsg}`;
+      clientWaField = `[📲 +${clientClean} (Notificar a ${customerName})](${waUrl})`;
+    }
+
+    const payload = {
+      username: 'GAMERECHARGES · Aviso de Vencimientos',
+      content: `🔔 **AVISO DE VENCIMIENTO (${
+        daysLeft <= 0 ? 'VENCE HOY / VENCIDO' : `${daysLeft} DÍAS ANTES`
+      }):** A **${customerName}** se le vence el producto **${productName}** el **${expiresAtFormatted}** (${cycleLabel} · ${paymentLabel}). ¡Notifícale al cliente por WhatsApp!`,
+      embeds: [
+        {
+          title: `⏰ Vencimiento Próximo · ${productName}`,
+          description: `A **${customerName}** se le vence el producto **${productName}** el **${expiresAtFormatted}**.`,
+          color: daysLeft <= 0 ? 0xef4444 : 0xf59e0b,
+          fields: [
+            { name: '👤 Persona / Cliente', value: `**${customerName}**`, inline: true },
+            { name: '📦 Producto', value: `**${productName}**`, inline: true },
+            { name: '📅 Fecha que Vence', value: `**${expiresAtFormatted}**`, inline: true },
+            { name: '🔄 Duración / Ciclo', value: cycleLabel, inline: true },
+            { name: '💰 Estado del Pago', value: paymentLabel, inline: true },
+            {
+              name: '⏳ Tiempo Restante',
+              value: daysLeft < 0 ? `Venció hace ${Math.abs(daysLeft)} día(s)` : `Faltan **${daysLeft} día(s)**`,
+              inline: true,
+            },
+            ...(renewalItem.accountDetails
+              ? [{ name: '🔐 Cuenta / Perfil', value: `\`${String(renewalItem.accountDetails)}\``, inline: false }]
+              : []),
+            { name: '📲 Contacto Directo WhatsApp', value: clientWaField, inline: false },
+          ],
+          timestamp: new Date().toISOString(),
+          footer: {
+            text: `GAMERECHARGES Bolivia · Control de Vencimientos · Caja +${supportClean}`,
+          },
+        },
+      ],
+    };
+
+    const res = await fetch(String(targetUrl).trim(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('[DISCORD EXPIRATION ALERT ERROR]:', err.message);
+    return false;
+  }
+}
+
 module.exports = {
   sendDiscordOrderEmbed,
   sendDiscordProofEmbed,
+  sendDiscordExpirationAlertEmbed,
   buildOrderWhatsAppLinks,
   cleanPhoneNumber,
   DEFAULT_DISCORD_WEBHOOK_URL,

@@ -81,6 +81,67 @@
         </div>
       </div>
     </div>
+
+    <!-- IDEA 64: CALCULADORA OPTIMIZADORA DE "¿CUÁNTOS DIAMANTES NECESITO PARA ESTE EVENTO?" -->
+    <div id="calculadora-diamantes-evento" class="mt-8 rounded-3xl bg-[#11151e] border border-amber-500/35 p-6 md:p-8 shadow-2xl space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+            💎 Optimizador de Eventos (Free Fire / Mobile Legends)
+          </span>
+          <h2 class="text-xl md:text-2xl font-extrabold font-display text-white">
+            ¿Cuántos Diamantes necesito para este evento o Ruleta Mágica?
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1">
+            Escribe la cantidad exacta de diamantes que te pide el evento (ej: <strong>1,350 Diamantes</strong> para sacar un traje evolutivo) y te calculamos la combinación de paquetes reales más barata en Bolivianos.
+          </p>
+        </div>
+        <a href="/juego/free-fire" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0">
+          🔥 Ir a Recargar Free Fire →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 bg-[#0b0e14] border border-white/10 rounded-2xl p-5 space-y-4">
+          <label for="diamond-target-input" class="block text-xs font-bold uppercase tracking-wider text-amber-300">
+            Diamantes que necesitas alcanzar:
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              type="number"
+              id="diamond-target-input"
+              min="50"
+              max="25000"
+              step="10"
+              value="1350"
+              oninput="window.runDiamondEventOptimizer()"
+              class="flex-1 bg-[#141923] border border-amber-400/40 rounded-xl px-4 py-2.5 text-white font-mono font-black text-base focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              onclick="window.runDiamondEventOptimizer()"
+              class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-display font-black text-xs uppercase tracking-wider cursor-pointer"
+            >
+              Calcular
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" onclick="document.getElementById('diamond-target-input').value=600; window.runDiamondEventOptimizer();" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 cursor-pointer">600 💎 (Pase)</button>
+            <button type="button" onclick="document.getElementById('diamond-target-input').value=1350; window.runDiamondEventOptimizer();" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 cursor-pointer">1,350 💎 (Ruleta)</button>
+            <button type="button" onclick="document.getElementById('diamond-target-input').value=2500; window.runDiamondEventOptimizer();" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-gray-300 cursor-pointer">2,500 💎 (Arma Evo)</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-[#0b0e14] border border-emerald-500/30 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">✅ Combinación Más Económica Recomendada:</span>
+            <span id="diamond-opt-total-bs" class="font-display font-black text-xl text-neon">0,00 Bs</span>
+          </div>
+          <p id="diamond-opt-summary" class="text-xs sm:text-sm text-white font-semibold"></p>
+          <div id="diamond-opt-combo-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -89,10 +150,88 @@
     gameName: p.name,
     gameSlug: p.slug,
     name: pkg.name,
-    price: pkg.price,
-    priceUsd: pkg.priceUsd || Number((pkg.price / (exchangeRate || 12.11)).toFixed(2)),
+    price: pkg.priceBs || pkg.price,
+    priceUsd: pkg.priceUsd || Number(((pkg.priceBs || pkg.price) / (exchangeRate || 12.3)).toFixed(2)),
     bonus: pkg.bonus
   })))) %>
+</script>
+<script>
+  window.runDiamondEventOptimizer = function () {
+    var input = document.getElementById('diamond-target-input');
+    var sumEl = document.getElementById('diamond-opt-summary');
+    var totalEl = document.getElementById('diamond-opt-total-bs');
+    var listEl = document.getElementById('diamond-opt-combo-list');
+    if (!input || !sumEl || !totalEl || !listEl) return;
+
+    var target = Math.max(50, Math.min(25000, parseInt(input.value, 10) || 100));
+    var rawPkgs = [];
+    try {
+      rawPkgs = JSON.parse(document.getElementById('store-packages-json').textContent || '[]');
+    } catch (e) {}
+
+    var ffPkgs = rawPkgs
+      .filter(function (p) { return p.gameSlug === 'free-fire' && /(\d[\d.,]*)\s*diamantes/i.test(p.name); })
+      .map(function (p) {
+        var m = p.name.match(/(\d[\d.,]*)\s*diamantes/i);
+        var base = m ? parseInt(m[1].replace(/[.,]/g, ''), 10) : 0;
+        var bm = String(p.bonus || '').match(/\+?\s*(\d[\d.,]*)/);
+        var bonus = bm ? parseInt(bm[1].replace(/[.,]/g, ''), 10) : 0;
+        return { name: p.name, diamonds: base + bonus, priceBs: Number(p.price || 0) };
+      })
+      .filter(function (p) { return p.diamonds > 0 && p.priceBs > 0; })
+      .sort(function (a, b) { return b.diamonds - a.diamonds; });
+
+    if (ffPkgs.length === 0) {
+      ffPkgs = [
+        { name: '5,600 Diamantes (+1,120 bono)', diamonds: 6720, priceBs: 315 },
+        { name: '2,180 Diamantes (+436 bono)', diamonds: 2616, priceBs: 132 },
+        { name: '1,060 Diamantes (+212 bono)', diamonds: 1272, priceBs: 66 },
+        { name: '520 Diamantes (+104 bono)', diamonds: 624, priceBs: 34 },
+        { name: '310 Diamantes (+62 bono)', diamonds: 372, priceBs: 21 },
+        { name: '100 Diamantes (+20 bono)', diamonds: 120, priceBs: 7.5 }
+      ];
+    }
+
+    var rem = target;
+    var chosen = [];
+    var smallest = ffPkgs[ffPkgs.length - 1];
+    var guard = 0;
+    while (rem > 0 && guard < 40) {
+      guard++;
+      var pick = null;
+      for (var i = 0; i < ffPkgs.length; i++) {
+        if (ffPkgs[i].diamonds <= rem * 1.18) {
+          pick = ffPkgs[i];
+          break;
+        }
+      }
+      if (!pick) pick = smallest;
+      chosen.push(pick);
+      rem -= pick.diamonds;
+    }
+
+    var grouped = {};
+    var totalD = 0;
+    var totalBs = 0;
+    chosen.forEach(function (c) {
+      totalD += c.diamonds;
+      totalBs += c.priceBs;
+      if (!grouped[c.name]) grouped[c.name] = { name: c.name, qty: 0, diamonds: c.diamonds, priceBs: c.priceBs };
+      grouped[c.name].qty += 1;
+    });
+
+    var rate = <%= exchangeRate || 12.3 %>;
+    totalEl.textContent = totalBs.toFixed(2).replace('.', ',') + ' Bs ($' + (totalBs / rate).toFixed(2) + ' USD)';
+    sumEl.textContent = 'Recibirás ' + totalD.toLocaleString('es-BO') + ' Diamantes en total (Te sobran +' + Math.max(0, totalD - target) + ' 💎 para giros extra).';
+    listEl.innerHTML = Object.keys(grouped).map(function (k) {
+      var item = grouped[k];
+      return '<a href="/juego/free-fire" class="p-3 rounded-xl bg-[#131823] border border-amber-400/30 hover:border-amber-400 flex items-center justify-between text-xs">' +
+        '<div><strong class="text-amber-300">' + item.qty + 'x</strong> <span class="text-white font-semibold">' + item.name + '</span></div>' +
+        '<span class="font-mono font-bold text-emerald-300">' + (item.qty * item.priceBs).toFixed(2) + ' Bs</span>' +
+      '</a>';
+    }).join('');
+  };
+  window.addEventListener('DOMContentLoaded', window.runDiamondEventOptimizer);
 </script>
 
 <%- include('partials/footer') %>

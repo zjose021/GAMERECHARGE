@@ -25,8 +25,14 @@ import {
   writeBatch,
   serverTimestamp,
   getDocFromServer,
+  setLogLevel,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+
+// Silenciar advertencias de red de Firestore en segundo plano cuando opera en modo local
+try {
+  setLogLevel('silent');
+} catch {}
 
 // Scopes de Google Workspace configurados (drive.file + drive.appdata + spreadsheets)
 export const SCOPES = [
@@ -1051,8 +1057,9 @@ function setupAdminCloudBackupUI() {
       }
       if (signOutBtn) signOutBtn.classList.remove('hidden');
       if (actionsContainer) actionsContainer.classList.remove('opacity-60');
-      // Ejecutar auto-sincronización silenciosa en segundo plano al detectar sesión activa
-      runAutoBackgroundSync(false);
+      if (token) {
+        runAutoBackgroundSync(false);
+      }
     } else {
       if (userBadge) {
         userBadge.textContent = '⚪ Conecta tu cuenta de Google una vez para activar el Auto-Guardado en Firebase';
@@ -1066,11 +1073,6 @@ function setupAdminCloudBackupUI() {
     (user, token) => updateAuthUI(user, token),
     () => updateAuthUI(null, null)
   );
-
-  // Vigilante automático cada 15 segundos para guardar nuevos pedidos o cambios de catálogo en Firestore
-  setInterval(() => {
-    runAutoBackgroundSync(false);
-  }, 15000);
 
   signInBtn.addEventListener('click', async () => {
     try {

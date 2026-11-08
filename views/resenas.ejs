@@ -159,18 +159,18 @@
       </div>
     </div>
 
-    <!-- Filtros por Estrellas (Todas, 5★, 4★, 3★, 2★, 1★) -->
+    <!-- Filtros por Estrellas (Todas, 5★, 4★, 3★, 2★, 1★) + IDEA 90: FILTRO POR PRODUCTO -->
     <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <div class="flex flex-wrap items-center gap-2">
         <a
-          href="/resenas"
+          href="/resenas<%= (typeof productFilter !== 'undefined' && productFilter) ? '?producto=' + encodeURIComponent(productFilter) : '' %>"
           class="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all <%= !starFilter ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20' : 'bg-[#18110c] text-amber-200/80 border-amber-500/20 hover:border-amber-500/40' %>"
         >
           Todas (<%= reviewStats.total %>)
         </a>
         <% [5, 4, 3, 2, 1].forEach(star => { %>
           <a
-            href="/resenas?estrellas=<%= star %>"
+            href="/resenas?estrellas=<%= star %><%= (typeof productFilter !== 'undefined' && productFilter) ? '&producto=' + encodeURIComponent(productFilter) : '' %>"
             class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all <%= starFilter === star ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20' : 'bg-[#18110c] text-amber-200/80 border-amber-500/20 hover:border-amber-500/40' %>"
           >
             <%= star %> ★ (<%= reviewStats.counts[star] || 0 %>)
@@ -178,9 +178,28 @@
         <% }) %>
       </div>
 
-      <span class="text-xs font-bold text-amber-200/60">
-        Mostrando <%= reviews.length %> reseña(s)
-      </span>
+      <div class="flex flex-wrap items-center gap-3">
+        <form action="/resenas" method="GET" class="flex items-center gap-2">
+          <% if (starFilter) { %>
+            <input type="hidden" name="estrellas" value="<%= starFilter %>" />
+          <% } %>
+          <label for="filter-review-product" class="text-xs font-bold text-amber-200/80">Filtrar por Producto:</label>
+          <select
+            id="filter-review-product"
+            name="producto"
+            onchange="this.form.submit()"
+            class="bg-[#18110c] border border-amber-500/35 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-amber-400"
+          >
+            <option value="">Todos los productos</option>
+            <% (products || []).forEach(p => { %>
+              <option value="<%= p.name %>" <%= (typeof productFilter !== 'undefined' && productFilter && productFilter.toLowerCase() === p.name.toLowerCase()) ? 'selected' : '' %>><%= p.name %></option>
+            <% }) %>
+          </select>
+        </form>
+        <span class="text-xs font-bold text-amber-200/60">
+          Mostrando <%= reviews.length %> reseña(s)
+        </span>
+      </div>
     </div>
 
     <!-- MURO DE TARJETAS DE RESEÑAS -->

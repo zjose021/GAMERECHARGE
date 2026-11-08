@@ -51,6 +51,21 @@
         >
           🎁 Modo Tarjeta de Regalo (Ocultar Precio en Bs)
         </button>
+        <a
+          href="/recibo-marca-blanca/<%= encodeURIComponent(String(order.code).replace(/^#/, '')) %>"
+          target="_blank"
+          class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display font-extrabold text-amber-200 transition-all"
+          title="Recibo Marca Blanca sin logos ni precios para revendedores"
+        >
+          📄 Recibo Marca Blanca
+        </a>
+        <button
+          type="button"
+          onclick="window.downloadOfficialReceiptPng()"
+          class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-xs font-display font-extrabold text-cyan-200 cursor-pointer"
+        >
+          🖼️ Descargar Recibo PNG
+        </button>
         <button
           type="button"
           onclick="window.print()"
@@ -88,15 +103,67 @@
 
         <div class="text-left sm:text-right">
           <span
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold border <%= order.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/40' %>"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold border <%= order.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : (order.status === 'verificando' ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/50' : 'bg-amber-500/15 text-amber-300 border-amber-500/40') %>"
           >
-            <%= order.status === 'entregado' ? '✅ COMPRA REAL COMPLETADA' : '🟡 EN PROCESO DE VERIFICACIÓN' %>
+            <%= order.status === 'entregado' ? '✅ COMPRA REAL COMPLETADA' : (order.status === 'verificando' ? '🔵 VERIFICANDO TU QR EN CAJA (' + (order.takenBy || 'Jhoel') + ')' : '🟡 EN PROCESO DE VERIFICACIÓN') %>
           </span>
           <p class="text-[11px] text-gray-400 mt-1.5 font-mono">
             <%= new Date(order.deliveredAt || order.createdAt).toLocaleString('es-BO') %>
           </p>
         </div>
       </div>
+      <script>
+        // IDEA 43: DESCARGAR RECIBO OFICIAL EN IMAGEN PNG CON CANVAS HTML5
+        window.downloadOfficialReceiptPng = function () {
+          var canvas = document.createElement('canvas');
+          canvas.width = 960;
+          canvas.height = 600;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0d1118';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = '#00e5ff';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+          ctx.fillStyle = '#00e5ff';
+          ctx.font = 'bold 20px Inter, sans-serif';
+          ctx.fillText('GAMERECHARGES BOLIVIA · COMPROBANTE DIGITAL OFICIAL', 50, 70);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.fillText('Pedido ' + <%- JSON.stringify(order.code) %>, 50, 120);
+
+          ctx.fillStyle = '#10b981';
+          ctx.font = 'bold 20px Inter, sans-serif';
+          ctx.fillText(<%- JSON.stringify(order.status === 'entregado' ? 'ESTADO: COMPRA ENTREGADA Y VERIFICADA' : 'ESTADO: EN REVISIÓN EN CAJA') %>, 50, 160);
+
+          ctx.fillStyle = '#e5e7eb';
+          ctx.font = '20px Inter, sans-serif';
+          ctx.fillText('Producto: ' + <%- JSON.stringify(order.gameName + ' — ' + order.packageName) %>, 50, 215);
+          ctx.fillText('Cliente: ' + <%- JSON.stringify(order.userNick) %> + ' | Destino/ID: ' + <%- JSON.stringify(order.playerId) %>, 50, 255);
+          if (!window.isGiftReceiptMode) {
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 24px monospace';
+            ctx.fillText('Importe Total: ' + <%- JSON.stringify(formatBs(order.amountBs) + ' Bs') %> + ' (+' + <%- JSON.stringify(String(order.gpEarnedTotal || 0)) %> + ' GP)', 50, 305);
+          }
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 18px Inter, sans-serif';
+          ctx.fillText('Atendido en Caja por: ' + <%- JSON.stringify(order.approvedBy || order.dispatchedByCashier || (settings && settings.cashierName) || 'Jhoel') %>, 50, 365);
+
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '15px monospace';
+          ctx.fillText('Firma Criptográfica Proof: ' + <%- JSON.stringify(signature) %>, 50, 420);
+          ctx.fillText('Fecha/Hora: ' + new Date(<%- JSON.stringify(order.deliveredAt || order.createdAt) %>).toLocaleString('es-BO'), 50, 455);
+          ctx.fillStyle = '#10b981';
+          ctx.fillText('Garantía Oficial GAMERECHARGES Bolivia · Entrega Manual Verificada', 50, 520);
+
+          var a = document.createElement('a');
+          a.download = 'Recibo-GAMERECHARGES-' + String(<%- JSON.stringify(order.code) %>).replace('#', '') + '.png';
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+        };
+      </script>
 
       <!-- Cuerpo del Comprobante -->
       <div class="p-6 sm:p-8 space-y-6">
@@ -366,7 +433,7 @@
               </div>
               <div>
                 <span class="text-[10px] font-display font-extrabold uppercase tracking-widest text-emerald-300 block">
-                  SELLO DE CAJA MANUAL · IDEA 10
+                  SELLO DE CAJA MANUAL OFICIAL
                 </span>
                 <h3 class="font-display font-black text-sm sm:text-base text-white">
                   <%= order.status === 'entregado' ? '✅ Verificado y Despachado Personalmente por ' + (order.dispatchedByCashier || (settings && settings.cashierName) || 'Jhoel') : '⏳ En Cola de Verificación Manual por ' + ((settings && settings.cashierName) || 'Jhoel') %>

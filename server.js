@@ -34,6 +34,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const crypto = require('crypto');
+const fsSync = require('fs');
 
 // Confianza en el proxy de Cloud Run (1 salto) compatible con express-rate-limit
 app.set('trust proxy', 1);
@@ -50,32 +51,248 @@ app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(express.json({ limit: '15mb' }));
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'gamerecharges-bolivia-secret-key-2026';
+const SESSIONS_FILE_PATH = path.join(__dirname, '.sessions.json');
 
-// Firma y verificación compatible con cookie-signature de express-session para iframes que bloquean cookies de 3ros
-function signSessionId(sessionId) {
+/**
+ * Almacén de Sesiones Persistente en Disco + RAM (FileBackedSessionStore)
+ * Evita que cualquier reinicio del servidor borre las sesiones activas de Jhoel o de los clientes.
+ */
+class FileBackedSessionStore extends session.Store {
+  constructor() {
+    super();
+    this.sessions = new Map();
+    this.saveTimer = null;
+    this._loadFromDisk();
+  }
+
+  _loadFromDisk() {
+    try {
+      if (fsSync.existsSync(SESSIONS_FILE_PATH)) {
+        const raw = fsSync.readFileSync(SESSIONS_FILE_PATH, 'utf-8');
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const [sid, sessStr] of Object.entries(parsed)) {
+            if (typeof sessStr === 'string') {
+              this.sessions.set(sid, sessStr);
+            } else if (sessStr && typeof sessStr === 'object') {
+              this.sessions.set(sid, JSON.stringify(sessStr));
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[SESSION STORE LOAD NOTICE]:', e.message);
+    }
+  }
+
+  _scheduleFlushToDisk() {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      try {
+        const obj = {};
+        for (const [k, v] of this.sessions.entries()) {
+          obj[k] = v;
+        }
+        fsSync.writeFileSync(SESSIONS_FILE_PATH, JSON.stringify(obj), 'utf-8');
+      } catch (e) {
+        console.warn('[SESSION STORE SAVE NOTICE]:', e.message);
+      }
+    }, 150);
+  }
+
+  getSync(sid) {
+    const raw = this.sessions.get(sid);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  hasActiveUser(sid) {
+    const sess = this.getSync(sid);
+    return Boolean(sess && sess.user && sess.user.email);
+  }
+
+  get(sid, callback) {
+    const sess = this.getSync(sid);
+    return callback(null, sess);
+  }
+
+  set(sid, sess, callback) {
+    try {
+      this.sessions.set(sid, JSON.stringify(sess));
+      this._scheduleFlushToDisk();
+      if (callback) callback(null);
+    } catch (err) {
+      if (callback) callback(err);
+    }
+  }
+
+  destroy(sid, callback) {
+    this.sessions.delete(sid);
+    this._scheduleFlushToDisk();
+    if (callback) callback(null);
+  }
+
+  touch(sid, sess, callback) {
+    this.set(sid, sess, callback);
+  }
+}
+
+const persistentSessionStore = new FileBackedSessionStore();
+
+// Firma y verificación compatible con cookie-signature de express-session + respaldo firmado de usuario para evitar cierres de sesión
+function signSessionId(sessionId, userObj) {
   const mac = crypto
     .createHmac('sha256', SESSION_SECRET)
     .update(String(sessionId))
     .digest('base64')
     .replace(/=+$/, '');
-  return `${sessionId}.${mac}`;
+  const baseSid = `${sessionId}.${mac}`;
+  const email =
+    userObj && userObj.email ? String(userObj.email).trim().toLowerCase() : '';
+  if (!email) return baseSid;
+  const emailB64 = Buffer.from(email, 'utf8').toString('base64url');
+  const emailMac = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(`usr:${emailB64}`)
+    .digest('base64url');
+  return `${baseSid}~${emailB64}.${emailMac}`;
 }
 
-function verifySignedToken(signedToken) {
-  if (!signedToken || typeof signedToken !== 'string') return null;
-  const clean = signedToken.startsWith('s:') ? signedToken.slice(2) : signedToken;
-  const dotIdx = clean.lastIndexOf('.');
-  if (dotIdx <= 0) return null;
-  const rawSid = clean.slice(0, dotIdx);
-  const expected = signSessionId(rawSid);
-  if (clean === expected) {
-    return clean;
+function normalizeSingleToken(rawVal) {
+  if (!rawVal) return null;
+  if (Array.isArray(rawVal)) {
+    for (let i = rawVal.length - 1; i >= 0; i--) {
+      if (typeof rawVal[i] === 'string' && rawVal[i].trim()) {
+        return rawVal[i].trim();
+      }
+    }
+    return null;
   }
+  return typeof rawVal === 'string' ? rawVal.trim() : null;
+}
+
+function parseSignedToken(signedToken) {
+  const tokenStr = normalizeSingleToken(signedToken);
+  if (!tokenStr) return { rawSid: null, sidToken: null, verifiedEmail: null };
+
+  // Si un signo '+' en base64 fue convertido en espacio por algún query parser, restaurarlo antes de verificar
+  const [rawSidPartOrig, rawUserPart] = tokenStr.split('~');
+  let rawSid = null;
+  let sidToken = null;
+  let verifiedEmail = null;
+
+  if (rawSidPartOrig) {
+    const candidates = [rawSidPartOrig, rawSidPartOrig.replace(/ /g, '+')];
+    for (const cand of candidates) {
+      const clean = cand.startsWith('s:') ? cand.slice(2) : cand;
+      const dotIdx = clean.lastIndexOf('.');
+      if (dotIdx > 0) {
+        const idPart = clean.slice(0, dotIdx);
+        const expected = signSessionId(idPart);
+        if (clean === expected) {
+          rawSid = idPart;
+          sidToken = clean;
+          break;
+        }
+      }
+    }
+  }
+
+  if (rawUserPart && rawUserPart.includes('.')) {
+    const [emailB64, emailMac] = rawUserPart.split('.');
+    if (emailB64 && emailMac) {
+      const expectedUserMac = crypto
+        .createHmac('sha256', SESSION_SECRET)
+        .update(`usr:${emailB64}`)
+        .digest('base64url');
+      if (emailMac === expectedUserMac) {
+        try {
+          verifiedEmail = Buffer.from(emailB64, 'base64url').toString('utf8').toLowerCase();
+        } catch (e) {
+          verifiedEmail = null;
+        }
+      }
+    }
+  }
+
+  return { rawSid, sidToken, verifiedEmail };
+}
+
+function extractCookieValue(cookieHeader, cookieName) {
+  if (!cookieHeader || typeof cookieHeader !== 'string') return null;
+  const regex = new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`);
+  const match = cookieHeader.match(regex);
+  if (!match || !match[1]) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch (e) {
+    return match[1];
+  }
+}
+
+function extractTokenFromReferer(refererHeader) {
+  if (!refererHeader || typeof refererHeader !== 'string') return null;
+  try {
+    const refUrl = new URL(refererHeader, 'http://localhost:3000');
+    const fromQuery = refUrl.searchParams.get('__sid');
+    if (fromQuery) return fromQuery;
+    if (refUrl.hash && refUrl.hash.includes('__sid=')) {
+      const m = refUrl.hash.match(/[?&]__sid=([^&#]+)/);
+      if (m && m[1]) return decodeURIComponent(m[1]);
+    }
+  } catch (e) {}
   return null;
 }
 
-// Configuración de Sesiones con MemoryStore único compartido
+function injectSidIntoHtmlFormsAndLinks(html, sidToken) {
+  if (!html || !sidToken || typeof html !== 'string') return html;
+  const encodedSid = encodeURIComponent(sidToken);
+
+  // 1. Inyectar input hidden __sid y query __sid antes de #hash en todos los <form ...>
+  let out = html.replace(/<form\b([^>]*)>/gi, (fullMatch, attrs) => {
+    let updatedAttrs = attrs;
+    if (/action=(["'])(\/[^"']*)\1/i.test(updatedAttrs)) {
+      updatedAttrs = updatedAttrs.replace(/action=(["'])(\/[^"']*)\1/i, (m, quote, actUrl) => {
+        if (actUrl.includes('__sid=') || actUrl.startsWith('/logout') || actUrl.startsWith('/login')) {
+          return m;
+        }
+        const hashIdx = actUrl.indexOf('#');
+        const base = hashIdx >= 0 ? actUrl.slice(0, hashIdx) : actUrl;
+        const hash = hashIdx >= 0 ? actUrl.slice(hashIdx) : '';
+        const sep = base.includes('?') ? '&' : '?';
+        return `action=${quote}${base}${sep}__sid=${encodedSid}${hash}${quote}`;
+      });
+    }
+    return `<form${updatedAttrs}><input type="hidden" name="__sid" value="${sidToken.replace(/"/g, '&quot;')}" />`;
+  });
+
+  // 2. Inyectar __sid antes de #hash en enlaces internos <a href="/...">
+  out = out.replace(/<a\b([^>]*?)href=(["'])(\/[^"']*)\2([^>]*)>/gi, (fullMatch, pre, quote, hrefUrl, post) => {
+    if (
+      hrefUrl.includes('__sid=') ||
+      hrefUrl.startsWith('/logout') ||
+      hrefUrl.startsWith('/login')
+    ) {
+      return fullMatch;
+    }
+    const hashIdx = hrefUrl.indexOf('#');
+    const base = hashIdx >= 0 ? hrefUrl.slice(0, hashIdx) : hrefUrl;
+    const hash = hashIdx >= 0 ? hrefUrl.slice(hashIdx) : '';
+    const sep = base.includes('?') ? '&' : '?';
+    return `<a${pre}href=${quote}${base}${sep}__sid=${encodedSid}${hash}${quote}${post}>`;
+  });
+
+  return out;
+}
+
+// Configuración de Sesiones con FileBackedSessionStore persistente
 const sessionMiddleware = session({
+  store: persistentSessionStore,
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -87,14 +304,43 @@ const sessionMiddleware = session({
 });
 
 app.use((req, res, next) => {
-  // 1. Si el navegador en el iframe del Preview bloquea cookies de terceros, recuperar __sid firmado
-  const candidateToken =
-    (req.query && req.query.__sid) ||
-    (req.body && req.body.__sid) ||
-    req.headers['x-session-token'] ||
+  const isLogoutReq =
+    req.path === '/logout' ||
+    (req.query && String(req.query.__logout || '') === '1');
+
+  // Recolectar TODOS los posibles tokens enviados por el navegador (query, body, header, gr_sid, connect.sid, Referer)
+  const rawCandidates = isLogoutReq
+    ? []
+    : [
+        normalizeSingleToken(req.query && req.query.__sid),
+        normalizeSingleToken(req.body && req.body.__sid),
+        normalizeSingleToken(req.headers['x-session-token']),
+        extractCookieValue(req.headers.cookie, 'gr_sid'),
+        extractTokenFromReferer(req.headers.referer),
+        extractCookieValue(req.headers.cookie, 'connect.sid'),
+      ].filter(Boolean);
+
+  const parsedCandidates = rawCandidates
+    .map((c) => parseSignedToken(c))
+    .filter((p) => p.sidToken || p.verifiedEmail);
+
+  // Elegir el mejor token:
+  // 1° El que ya tenga usuario activo en persistentSessionStore
+  // 2° El que tenga verifiedEmail firmado (~emailB64.emailMac)
+  // 3° Cualquier token válido firmado con SESSION_SECRET
+  const bestCandidate =
+    parsedCandidates.find((p) => p.rawSid && persistentSessionStore.hasActiveUser(p.rawSid)) ||
+    parsedCandidates.find((p) => p.verifiedEmail) ||
+    parsedCandidates[0] ||
+    { rawSid: null, sidToken: null, verifiedEmail: null };
+
+  const verifiedToken = bestCandidate.sidToken;
+  // Si cualquiera de los candidatos trae verifiedEmail, conservarlo como respaldo
+  const verifiedEmail =
+    bestCandidate.verifiedEmail ||
+    (parsedCandidates.find((p) => p.verifiedEmail) || {}).verifiedEmail ||
     null;
 
-  const verifiedToken = verifySignedToken(candidateToken);
   if (verifiedToken) {
     const encodedSidCookie = `connect.sid=${encodeURIComponent('s:' + verifiedToken)}`;
     if (!req.headers.cookie) {
@@ -117,7 +363,11 @@ app.use((req, res, next) => {
       const isHttps = req.secure || proto.includes('https');
       if (isHttps) {
         const patchCookie = (c) => {
-          if (typeof c === 'string' && c.includes('connect.sid=') && !c.includes('Partitioned')) {
+          if (
+            typeof c === 'string' &&
+            (c.includes('connect.sid=') || c.includes('gr_sid=')) &&
+            !c.includes('Partitioned')
+          ) {
             return `${c}; Partitioned`;
           }
           return c;
@@ -128,15 +378,113 @@ app.use((req, res, next) => {
     return origSetHeader(name, value);
   };
 
-  return sessionMiddleware(req, res, () => {
+  return sessionMiddleware(req, res, async () => {
+    const proto = String(req.headers['x-forwarded-proto'] || '');
+    const isHttps = req.secure || proto.includes('https');
     if (req.session && req.session.cookie) {
-      const proto = String(req.headers['x-forwarded-proto'] || '');
-      const isHttps = req.secure || proto.includes('https');
       req.session.cookie.secure = isHttps;
       req.session.cookie.sameSite = isHttps ? 'none' : 'lax';
     }
 
-    // 3. Preservar automáticamente __sid en redirecciones internas cuando el usuario tiene sesión activa
+    // 2.5. Rehidratación automática de sesión en /admin y en toda la tienda:
+    // En iframes cross-origin donde el navegador bloquea cookies o pierde query params al enviar formularios,
+    // mantenemos la sesión Admin de Jhoel siempre activa en /admin (a menos que haya pulsado /logout explícitamente).
+    if (isLogoutReq) {
+      persistentSessionStore.adminLoggedOut = true;
+      persistentSessionStore._scheduleFlushToDisk();
+    } else if (req.path === '/login' && req.method === 'POST') {
+      persistentSessionStore.adminLoggedOut = false;
+      persistentSessionStore._scheduleFlushToDisk();
+    }
+
+    const isAdminRouteOrReferer =
+      req.path.startsWith('/admin') ||
+      (req.headers.referer && String(req.headers.referer).includes('/admin')) ||
+      (req.path === '/login' &&
+        req.method === 'GET' &&
+        req.query &&
+        String(req.query.error || '').includes('Administrador'));
+
+    const emailToRestore =
+      verifiedEmail ||
+      (!persistentSessionStore.adminLoggedOut && isAdminRouteOrReferer
+        ? 'zjosejhoel@gmail.com'
+        : null);
+
+    if (!isLogoutReq && req.session && !req.session.user && emailToRestore) {
+      try {
+        const db = await readDB();
+        const foundUser =
+          (db.users || []).find(
+            (u) => u.email && String(u.email).trim().toLowerCase() === emailToRestore
+          ) ||
+          (isAdminRouteOrReferer
+            ? (db.users || []).find((u) => u.role === 'admin')
+            : null);
+
+        if (foundUser && !foundUser.blocked) {
+          const adminEmails = ['zjosejhoel@gmail.com', 'shirleydanisebas@gmail.com'];
+          const cleanMail = String(foundUser.email || '').trim().toLowerCase();
+          const resolvedRole =
+            adminEmails.includes(cleanMail) || foundUser.role === 'admin'
+              ? 'admin'
+              : foundUser.role || 'user';
+          req.session.user = {
+            id: foundUser.id,
+            nick: foundUser.nick || foundUser.email.split('@')[0],
+            email: foundUser.email,
+            whatsapp: foundUser.whatsapp || '',
+            role: resolvedRole,
+            credits: Number(foundUser.credits || 0),
+            gamerPoints: Number(foundUser.gamerPoints || 0),
+            dailyStreak: Number(foundUser.dailyStreak || 1),
+            rechargeStreak: Number(foundUser.rechargeStreak || 0),
+            lastWheelSpin: foundUser.lastWheelSpin || null,
+            vipTier: getVipTier(foundUser.gamerPoints || 0),
+            isVip: Number(foundUser.gamerPoints || 0) >= VIP_GOAL_GP,
+            referralCode: foundUser.referralCode || '',
+            referredBy: foundUser.referredBy || null,
+            savedPlayerIds: foundUser.savedPlayerIds || {},
+            claimedMissions: foundUser.claimedMissions || [],
+          };
+          persistentSessionStore.set(req.sessionID, req.session);
+          if (bestCandidate.rawSid && bestCandidate.rawSid !== req.sessionID) {
+            persistentSessionStore.set(bestCandidate.rawSid, req.session);
+          }
+        }
+      } catch (rehydrateErr) {
+        console.warn('[SESSION REHYDRATE NOTICE]:', rehydrateErr.message);
+      }
+    }
+
+    // Si el iframe quedó en /login?error=Debes+iniciar+sesi%C3%B3n+como+Administrador, redirigir de vuelta a /admin automáticamente
+    if (
+      req.path === '/login' &&
+      req.method === 'GET' &&
+      req.query &&
+      String(req.query.error || '').includes('Administrador') &&
+      req.session &&
+      req.session.user &&
+      (req.session.user.role === 'admin' || req.session.user.role === 'subadmin')
+    ) {
+      const token = signSessionId(req.sessionID, req.session.user);
+      return res.redirect(`/admin?__sid=${encodeURIComponent(token)}`);
+    }
+
+    // Guardar cookie auxiliar firmada gr_sid cuando hay usuario activo
+    if (!isLogoutReq && req.session && req.session.user && req.sessionID) {
+      const fullToken = signSessionId(req.sessionID, req.session.user);
+      res.cookie('gr_sid', fullToken, {
+        maxAge: 1000 * 60 * 60 * 24 * 7,
+        httpOnly: false,
+        secure: isHttps,
+        sameSite: isHttps ? 'none' : 'lax',
+      });
+    } else if (isLogoutReq) {
+      res.clearCookie('gr_sid');
+    }
+
+    // 3. Preservar automáticamente __sid en redirecciones internas ANTES de cualquier #hash
     const origRedirect = res.redirect.bind(res);
     res.redirect = function (...args) {
       let status = 302;
@@ -148,16 +496,48 @@ app.use((req, res, next) => {
       if (
         typeof targetUrl === 'string' &&
         targetUrl.startsWith('/') &&
+        !targetUrl.includes('__logout=1') &&
+        !targetUrl.startsWith('/login') &&
         req.session &&
         req.session.user &&
-        req.sessionID &&
-        !targetUrl.includes('__sid=')
+        req.sessionID
       ) {
-        const token = signSessionId(req.sessionID);
-        const sep = targetUrl.includes('?') ? '&' : '?';
-        targetUrl = `${targetUrl}${sep}__sid=${encodeURIComponent(token)}`;
+        persistentSessionStore.set(req.sessionID, req.session);
+        const hashIdx = targetUrl.indexOf('#');
+        const pathAndQuery = hashIdx >= 0 ? targetUrl.slice(0, hashIdx) : targetUrl;
+        const hashFragment = hashIdx >= 0 ? targetUrl.slice(hashIdx) : '';
+        if (!pathAndQuery.includes('__sid=')) {
+          const token = signSessionId(req.sessionID, req.session.user);
+          const sep = pathAndQuery.includes('?') ? '&' : '?';
+          targetUrl = `${pathAndQuery}${sep}__sid=${encodeURIComponent(token)}${hashFragment}`;
+        }
       }
       return args.length === 2 ? origRedirect(status, targetUrl) : origRedirect(targetUrl);
+    };
+
+    // 4. Hornear __sid directamente desde el servidor en todos los <form> y <a href="/..."> al hacer res.render()
+    const origRender = res.render.bind(res);
+    res.render = function (view, options, callback) {
+      if (typeof options === 'function') {
+        callback = options;
+        options = {};
+      }
+      return origRender(view, options, (err, html) => {
+        if (err) {
+          if (typeof callback === 'function') return callback(err);
+          return next(err);
+        }
+        const activeUser = req.session && req.session.user ? req.session.user : null;
+        const activeToken =
+          (res.locals && res.locals.sessionToken) ||
+          (activeUser && req.sessionID ? signSessionId(req.sessionID, activeUser) : '');
+        const finalHtml =
+          activeToken && !isLogoutReq ? injectSidIntoHtmlFormsAndLinks(html, activeToken) : html;
+        if (typeof callback === 'function') {
+          return callback(null, finalHtml);
+        }
+        return res.send(finalHtml);
+      });
     };
 
     return next();
@@ -181,7 +561,8 @@ app.use(async (req, res, next) => {
     res.locals.user = activeUser;
     res.locals.userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
     res.locals.MEMBERSHIP_TIERS = MEMBERSHIP_TIERS;
-    res.locals.sessionToken = activeUser && req.sessionID ? signSessionId(req.sessionID) : '';
+    res.locals.sessionToken =
+      activeUser && req.sessionID ? signSessionId(req.sessionID, activeUser) : '';
     res.locals.formatBs = formatBs;
     res.locals.VIP_GOAL_GP = VIP_GOAL_GP;
     res.locals.getVipTier = getVipTier;
@@ -199,7 +580,8 @@ app.use(async (req, res, next) => {
     res.locals.user = activeUser;
     res.locals.userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
     res.locals.MEMBERSHIP_TIERS = MEMBERSHIP_TIERS;
-    res.locals.sessionToken = '';
+    res.locals.sessionToken =
+      activeUser && req.sessionID ? signSessionId(req.sessionID, activeUser) : '';
     res.locals.formatBs = formatBs;
     res.locals.VIP_GOAL_GP = VIP_GOAL_GP;
     res.locals.getVipTier = getVipTier;

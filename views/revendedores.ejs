@@ -1,0 +1,375 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden py-8 sm:py-12 px-4">
+  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-[1380px] mx-auto space-y-8">
+    <!-- MIGAS DE PAN & ACCESO RÁPIDO -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gray-400">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span>/</span>
+        <span class="text-amber-400">Panel Mayorista &amp; Revendedores Oficiales</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="/creditos"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-display font-bold text-emerald-300"
+        >
+          💳 Recargar Billetera Mayorista (Mín. <%= minTopupBs || 100 %> Bs)
+        </a>
+        <% if (user && (resellerStatus.isReseller || user.role === 'admin' || user.role === 'subadmin')) { %>
+          <a
+            href="/revendedores/exportar-csv"
+            class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-display font-bold text-neon"
+          >
+            📥 Descargar Mi Historial en Excel / CSV
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- IDEA 11: AVISO DE STOCK MAYORISTA RECIÉN LLEGADO EDITABLE POR JHOEL -->
+    <div class="rounded-2xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-cyan-500/15 border border-amber-400/45 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-black font-display font-black text-[11px] uppercase tracking-wider shrink-0">
+          📦 LOTE MAYORISTA HOY
+        </span>
+        <p class="text-xs sm:text-sm text-white font-medium leading-relaxed">
+          <%= resellerStockNotice %>
+        </p>
+      </div>
+      <span class="text-[11px] font-mono text-amber-300 shrink-0">
+        1 USD = <%= usdRate %> Bs · Caja: <%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %>
+      </span>
+    </div>
+
+    <!-- CABECERA DEL PROGRAMA DE REVENDEDORES OFICIALES (IDEAS 1, 2, 3, 7, 9, 10) -->
+    <div class="rounded-3xl bg-[#11151e] border border-amber-500/35 p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-white/10">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-display font-extrabold uppercase tracking-wider">
+              🤝 Programa Mayorista Oficial Bolivia
+            </span>
+            <% if (resellerStatus && resellerStatus.isReseller) { %>
+              <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-display font-black">
+                ✅ Cuenta Mayorista Activa: <%= resellerStatus.badge %> (-<%= resellerStatus.discountPct %>% Automático)
+              </span>
+            <% } else { %>
+              <span class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-gray-300 text-xs font-semibold">
+                🔒 Vista Previa Mayorista (Solicita activación a Jhoel)
+              </span>
+            <% } %>
+          </div>
+          <h1 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">
+            Panel Exclusivo de <span class="text-amber-400">Revendedores Oficiales</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+            Precios mayoristas ocultos para revendedores verificados por Jhoel, recibos <strong class="text-white">"Marca Blanca"</strong> (sin logo ni precios de GAMERECHARGES para enviar a tu cliente final), billetera sin fecha de vencimiento y soporte prioritario de garantías en 1 clic.
+          </p>
+        </div>
+
+        <!-- Tarjeta de Estado del Revendedor Actual -->
+        <div class="rounded-2xl bg-[#0b0e15] border border-amber-400/35 p-5 min-w-[270px] space-y-2.5 shrink-0">
+          <% if (user && resellerStatus && resellerStatus.isReseller) { %>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400">Nivel Mayorista:</span>
+              <strong class="text-amber-300 font-display"><%= resellerStatus.badge %></strong>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400">Descuento Mayorista:</span>
+              <strong class="text-emerald-400 font-mono font-black">-<%= resellerStatus.discountPct %>% en toda la tienda</strong>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-gray-400">Compras este mes:</span>
+              <strong class="text-white font-mono"><%= resellerStatus.monthlyOrdersCount %> pedidos (<%= formatBs(resellerStatus.monthlySpentBs) %> Bs)</strong>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-2 border-t border-white/10">
+              <span class="text-gray-400">Saldo Mayorista (Sin caducidad):</span>
+              <strong class="text-neon font-display text-sm"><%= formatBs(user.credits || 0) %> Bs</strong>
+            </div>
+            <% if (resellerStatus.nextTierName) { %>
+              <p class="text-[11px] text-amber-200/90 pt-1">
+                🚀 Te faltan <strong><%= resellerStatus.ordersToNextTier %></strong> ventas este mes para subir a <strong><%= resellerStatus.nextTierName %></strong>.
+              </p>
+            <% } %>
+          <% } else { %>
+            <p class="font-display font-bold text-sm text-white">¿Quieres revender Streaming, Juegos y Gift Cards?</p>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Jhoel habilita tu rango <strong class="text-amber-300">Revendedor Oficial</strong> en 1 clic desde el Panel Admin tras tu primera recarga mayorista desde <strong>100 Bs</strong>.
+            </p>
+            <%
+              const waCleanRes = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+              const reqResellerMsg = encodeURIComponent(
+                `¡Hola Jhoel! Quiero activar mi cuenta como REVENDEDOR OFICIAL en GAMERECHARGES${user ? ' (Mi correo es: ' + user.email + ')' : ''}. ¿Me habilitas el rango mayorista?`
+              );
+            %>
+            <a
+              href="https://wa.me/<%= waCleanRes %>?text=<%= reqResellerMsg %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider text-center block transition-all"
+            >
+              📲 Pedir Activación Mayorista a Jhoel
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- IDEA 9: ESCALA DE NIVELES DE REVENDEDOR POR VOLUMEN MENSUAL REAL -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-[#0d1017] border <%= resellerStatus && resellerStatus.tierKey === 'bronce' ? 'border-amber-400 bg-amber-500/5' : 'border-white/10' %> p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-black text-sm text-amber-300">🥉 Bronce Mayorista</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold text-xs">-8% OFF</span>
+          </div>
+          <p class="text-xs text-gray-400">De 0 a 4 ventas completadas al mes. Se activa apenas Jhoel te da el rol de Revendedor.</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#0d1017] border <%= resellerStatus && resellerStatus.tierKey === 'plata' ? 'border-cyan-400 bg-cyan-500/5' : 'border-white/10' %> p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-black text-sm text-cyan-300">🥈 Plata Mayorista</span>
+            <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono font-bold text-xs">-12% OFF</span>
+          </div>
+          <p class="text-xs text-gray-400">De 5 a 14 ventas completadas en el mes actual. Sube automáticamente con tus compras reales.</p>
+        </div>
+
+        <div class="rounded-2xl bg-[#0d1017] border <%= resellerStatus && resellerStatus.tierKey === 'oro' ? 'border-emerald-400 bg-emerald-500/5' : 'border-white/10' %> p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-black text-sm text-emerald-300">🥇 Oro Mayorista</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono font-bold text-xs">-16% OFF</span>
+          </div>
+          <p class="text-xs text-gray-400">15 o más ventas al mes. Máximo margen mayorista para revendedores constantes en Bolivia.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALCULADORA DE MARGEN DE GANANCIA PARA REVENDEDOR -->
+    <div class="rounded-2xl bg-[#11151d] border border-cyan-500/30 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-display font-bold uppercase tracking-wider text-neon block">
+            🧮 Simulador de Ganancia Mayorista
+          </span>
+          <h2 class="font-display font-extrabold text-lg text-white">
+            Calcula cuánto ganas revendiendo cada cuenta o recarga a tu cliente final
+          </h2>
+        </div>
+        <span class="text-xs text-gray-400">Recarga mínima mayorista en billetera: <strong class="text-amber-300"><%= minTopupBs || 100 %> Bs</strong></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Tu Costo Mayorista (Bs)</label>
+          <input
+            type="number"
+            id="reseller-sim-cost"
+            step="0.5"
+            value="22"
+            oninput="window.calcResellerMargin()"
+            class="w-full px-3.5 py-2 rounded-xl bg-[#090d14] border border-white/15 text-sm font-mono font-bold text-white"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Tu Precio al Cliente Final (Bs)</label>
+          <input
+            type="number"
+            id="reseller-sim-sell"
+            step="0.5"
+            value="30"
+            oninput="window.calcResellerMargin()"
+            class="w-full px-3.5 py-2 rounded-xl bg-[#090d14] border border-emerald-400/40 text-sm font-mono font-bold text-emerald-300"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Ventas Estimadas al Mes</label>
+          <input
+            type="number"
+            id="reseller-sim-qty"
+            step="1"
+            value="20"
+            oninput="window.calcResellerMargin()"
+            class="w-full px-3.5 py-2 rounded-xl bg-[#090d14] border border-white/15 text-sm font-mono font-bold text-cyan-300"
+          />
+        </div>
+        <div class="rounded-xl bg-emerald-500/15 border border-emerald-500/40 p-3">
+          <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">Tu Ganancia Limpia Mensual</span>
+          <p id="reseller-sim-result" class="font-display font-black text-xl text-emerald-400 mt-0.5">+160,00 Bs</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.calcResellerMargin = function () {
+        var cost = parseFloat(document.getElementById('reseller-sim-cost').value) || 0;
+        var sell = parseFloat(document.getElementById('reseller-sim-sell').value) || 0;
+        var qty = parseInt(document.getElementById('reseller-sim-qty').value, 10) || 0;
+        var total = (sell - cost) * qty;
+        var el = document.getElementById('reseller-sim-result');
+        if (el) {
+          el.textContent = (total >= 0 ? '+' : '') + total.toFixed(2).replace('.', ',') + ' Bs (' + (sell - cost).toFixed(2) + ' Bs c/u)';
+        }
+      };
+    </script>
+
+    <!-- IDEA 2: TABLA COMPLETA DE PRECIOS MAYORISTAS OCULTOS vs PRECIO PÚBLICO -->
+    <div class="rounded-3xl bg-[#11151d] border border-white/10 p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <span class="text-xs font-display font-bold uppercase tracking-wider text-amber-400 block">
+            📋 Tarifario Mayorista en Tiempo Real
+          </span>
+          <h2 class="font-display font-black text-xl sm:text-2xl text-white mt-0.5">
+            Catálogo de Precios para Revendedores vs Precio Público
+          </h2>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Cuando inicias sesión con tu cuenta de Revendedor Oficial, toda la tienda aplica automáticamente el <strong class="text-emerald-300">Precio Mayorista</strong> al pagar o agregar al carrito.
+          </p>
+        </div>
+        <input
+          type="text"
+          placeholder="Filtrar producto o paquete (ej: Netflix, Free Fire, Spotify)..."
+          oninput="window.filterWholesaleTable(this.value)"
+          class="w-full sm:w-80 px-3.5 py-2.5 rounded-xl bg-[#090d14] border border-white/15 text-xs text-white placeholder-gray-500"
+        />
+      </div>
+
+      <div class="space-y-4" id="wholesale-catalog-list">
+        <% (wholesaleProducts || []).forEach(function(prod) { %>
+          <div class="wholesale-prod-card rounded-2xl bg-[#0b0e14] border border-white/10 p-4 space-y-3" data-search="<%= (prod.name + ' ' + prod.category).toLowerCase() %>">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+              <div class="flex items-center gap-3">
+                <img src="<%= prod.image %>" alt="<%= prod.name %>" class="w-11 h-11 rounded-xl object-cover border border-white/10" loading="lazy" />
+                <div>
+                  <h3 class="font-display font-bold text-sm sm:text-base text-white"><%= prod.name %></h3>
+                  <span class="text-[11px] text-gray-400"><%= prod.category %> · Stock hoy: <strong class="text-emerald-300"><%= typeof prod.stockCount === 'number' ? prod.stockCount : 25 %></strong></span>
+                </div>
+              </div>
+              <a
+                href="/juego/<%= prod.slug %>"
+                class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-xs uppercase tracking-wider"
+              >
+                🛒 Comprar a Precio Mayorista →
+              </a>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="text-[10px] uppercase tracking-wider text-gray-400 border-b border-white/10">
+                  <tr>
+                    <th class="py-2 px-2">Paquete / Plan</th>
+                    <th class="py-2 px-2">Tipo de Entrega</th>
+                    <th class="py-2 px-2">Precio Público</th>
+                    <th class="py-2 px-2">Tu Costo Mayorista</th>
+                    <th class="py-2 px-2 text-right">Tu Ganancia por Venta</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/[0.05]">
+                  <% (prod.packages || []).forEach(function(pk) { %>
+                    <tr class="hover:bg-white/[0.02]">
+                      <td class="py-2.5 px-2 font-semibold text-white"><%= pk.name %></td>
+                      <td class="py-2.5 px-2 text-[11px] text-cyan-300"><%= pk.deliveryTypeLabel %></td>
+                      <td class="py-2.5 px-2 font-mono text-gray-400 line-through"><%= formatBs(pk.publicPriceBs) %> Bs</td>
+                      <td class="py-2.5 px-2 font-mono font-black text-emerald-400">
+                        <%= formatBs(pk.wholesalePriceBs) %> Bs
+                        <span class="text-[10px] text-amber-300 font-normal">($<%= pk.wholesalePriceUsd.toFixed(2) %>)</span>
+                      </td>
+                      <td class="py-2.5 px-2 font-mono font-bold text-neon text-right">
+                        +<%= formatBs(pk.suggestedProfitBs) %> Bs (-<%= pk.discountPct %>%)
+                      </td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <script>
+      window.filterWholesaleTable = function (q) {
+        var term = String(q || '').toLowerCase().trim();
+        var cards = document.querySelectorAll('.wholesale-prod-card');
+        cards.forEach(function (c) {
+          var hay = c.getAttribute('data-search') || '';
+          c.style.display = (!term || hay.indexOf(term) !== -1) ? '' : 'none';
+        });
+      };
+    </script>
+
+    <!-- IDEAS 4 & 15: HISTORIAL DE COMPRAS MAYORISTAS CON RECIBO MARCA BLANCA Y REPORTE DE GARANTÍA DE CLIENTE FINAL -->
+    <% if (user) { %>
+      <div class="rounded-3xl bg-[#11151d] border border-cyan-500/35 p-6 sm:p-8 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <span class="text-xs font-display font-bold uppercase tracking-wider text-neon block">
+              🧾 Gestión de tus Clientes Finales
+            </span>
+            <h2 class="font-display font-black text-xl text-white mt-0.5">
+              Mis Pedidos Mayoristas: Recibo "Marca Blanca" y Garantías Rápidas
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Envía a tu cliente final el <strong class="text-white">Recibo Marca Blanca</strong> (sin logos ni precios de GAMERECHARGES) o reporta una garantía directo a Jhoel con los datos prellenados.
+            </p>
+          </div>
+          <a
+            href="/revendedores/exportar-csv"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs uppercase tracking-wider shrink-0"
+          >
+            📊 Exportar Mis Ventas a Excel / CSV
+          </a>
+        </div>
+
+        <% if (!resellerOrders || resellerOrders.length === 0) { %>
+          <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-6 text-center text-xs text-gray-400">
+            Aún no registras pedidos en tu cuenta. Realiza tu primera compra arriba para generar recibos Marca Blanca para tus clientes.
+          </div>
+        <% } else { %>
+          <div class="space-y-3">
+            <% resellerOrders.forEach(function(ro) { %>
+              <div class="rounded-2xl bg-[#0b0e14] border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono font-black text-neon"><%= ro.code %></span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <%= ro.status === 'entregado' ? 'bg-emerald-500/20 text-emerald-300' : (ro.status === 'verificando' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300') %>">
+                      <%= ro.status === 'entregado' ? '🟢 Entregado' : (ro.status === 'verificando' ? '🔵 Verificando QR en Caja' : '🟡 Pendiente') %>
+                    </span>
+                    <strong class="text-white font-display"><%= ro.gameName %> · <%= ro.packageName %></strong>
+                  </div>
+                  <p class="text-gray-400">
+                    Destino / Cliente: <strong class="text-gray-200"><%= ro.playerId %></strong>
+                    · Costo pagado: <strong class="text-emerald-400"><%= formatBs(ro.amountBs) %> Bs</strong>
+                    · Fecha: <%= new Date(ro.createdAt).toLocaleString('es-BO') %>
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href="<%= ro.whiteLabelUrl %>"
+                    target="_blank"
+                    class="px-3.5 py-2 rounded-xl bg-white text-black hover:bg-gray-200 font-display font-black text-xs inline-flex items-center gap-1.5 shadow"
+                    title="Abrir comprobante limpio sin logos ni precios de GAMERECHARGES para enviar a tu cliente"
+                  >
+                    <span>📄 Recibo Marca Blanca (Sin Logos ni Precio)</span>
+                  </a>
+                  <a
+                    href="<%= ro.warrantyReportUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-display font-bold text-xs inline-flex items-center gap-1.5"
+                  >
+                    <span>🛠️ Reportar Garantía de Cliente Final</span>
+                  </a>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

@@ -22,7 +22,28 @@ const {
   detectDuplicateReceiptsInOrders,
   buildDailyCashierCloseSummary,
 } = require('../models/economy');
-const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
+const {
+  DEFAULT_SUBADMIN_PERMISSIONS,
+  isSuperAdminUser,
+  canAdminPerform,
+  createAuditLogEntry,
+  calculateCashierShiftAndCommissionSummary,
+  createStreamingVaultAccount,
+  getAvailableVaultProfiles,
+  createManualRenewalEntry,
+  enrichManualRenewalItem,
+  cancelAndFreeManualRenewalItem,
+  reassignManualRenewalItem,
+  resolveRenewalCycle,
+  parseExpirationDateInput,
+  createManualCommissionEntry,
+  enrichManualCommissionItem,
+} = require('../models/operationsHub');
+const {
+  sendDiscordOrderEmbed,
+  sendDiscordProofEmbed,
+  sendDiscordExpirationAlertEmbed,
+} = require('../models/discord');
 const { saveDatabaseToCloud } = require('../models/cloudPersistence');
 const {
   getResellMeBalance,
@@ -32,9 +53,9 @@ const {
 } = require('../models/resellme');
 
 /**
- * Middleware de protección de ruta Admin
+ * Middleware de protección de ruta Admin (Soporta SuperAdmin y Admin Secundario `subadmin` con permisos)
  */
-function requireAdmin(req, res, next) {
+async function requireAdmin(req, res, next) {
   const wantsJson =
     req.query.raw === '1' ||
     (req.headers.accept && req.headers.accept.includes('application/json'));
@@ -45,12 +66,49 @@ function requireAdmin(req, res, next) {
     }
     return res.redirect('/login?error=Debes+iniciar+sesi%C3%B3n+como+Administrador');
   }
-  if (req.session.user.role !== 'admin') {
+
+  const db = await readDB().catch(() => ({ settings: {}, users: [] }));
+  const freshUser =
+    (db.users || []).find(
+      (u) => u.id === req.session.user.id || u.email === req.session.user.email
+    ) || req.session.user;
+
+  const isSuper = isSuperAdminUser(freshUser);
+  const isSub =
+    freshUser.role === 'subadmin' || (freshUser.role === 'admin' && freshUser.isSubadmin === true);
+
+  if (!isSuper && !isSub) {
     if (wantsJson) {
       return res.status(403).json({ ok: false, error: 'Acceso exclusivo para Administrador.' });
     }
     return res.redirect('/');
   }
+
+  // Idea 24: Si el SuperAdmin activó el Botón de Pánico, bloquear acceso a sub-admins
+  if (!isSuper && db.settings && db.settings.subadminsLocked) {
+    if (wantsJson) {
+      return res.status(403).json({ ok: false, error: 'Acceso de Admins Secundarios pausado temporalmente por Jhoel.' });
+    }
+    return res.redirect('/?error=Acceso+de+Admins+Secundarios+pausado+por+SuperAdmin');
+  }
+
+  const perms = isSuper
+    ? {
+        isSuperAdmin: true,
+        canApproveOrders: true,
+        canEditStock: true,
+        canViewFinancials: true,
+        canEditPrices: true,
+        canManageWallets: true,
+      }
+    : {
+        isSuperAdmin: false,
+        ...DEFAULT_SUBADMIN_PERMISSIONS,
+        ...(freshUser.adminPermissions || {}),
+      };
+
+  req.adminAccess = perms;
+  res.locals.adminAccess = perms;
   return next();
 }
 
@@ -288,53 +346,147 @@ async function renderDashboard(req, res) {
     }
     expiringSubscriptions.sort((a, b) => a.daysLeft - b.daysLeft);
 
-    // Consulta en vivo al Proveedor #1: ResellMe (resellme.xyz)
-    let resellmeData = {
-      connected: false,
-      balanceEur: 0,
-      email: 'zjosejhoel@gmail.com',
-      currency: 'EUR',
-      tier: { percent: 0, sales_this_month: 0, next_tier_at: 100, next_tier_percent: 12 },
-      tiers: [],
-      productsCount: 0,
-      products: [],
-      error: null,
+    // Consulta al Proveedor #1: ResellMe (resellme.xyz) con caché en RAM para que /admin cargue al instante (~15ms)
+    if (!global.__RESELLME_CACHE__) {
+      global.__RESELLME_CACHE__ = {
+        updatedAt: 0,
+        fetching: false,
+        data: {
+          connected: false,
+          balanceEur: 0,
+          email: 'zjosejhoel@gmail.com',
+          currency: 'EUR',
+          tier: { percent: 0, sales_this_month: 0, next_tier_at: 100, next_tier_percent: 12 },
+          tiers: [],
+          productsCount: 0,
+          products: [],
+          error: null,
+        },
+      };
+    }
+
+    const rmCache = global.__RESELLME_CACHE__;
+    const forceResellmeRefresh = req.query && req.query.refreshResellme === '1';
+    const isStale = nowMs - rmCache.updatedAt > 3 * 60 * 1000;
+
+    const refreshResellmeCache = async () => {
+      if (rmCache.fetching) return;
+      rmCache.fetching = true;
+      try {
+        const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+        const [balResult, prodResult] = await Promise.all([
+          getResellMeBalance(apiKey),
+          getResellMeProducts(apiKey),
+        ]);
+        if (balResult && balResult.connected) {
+          rmCache.data = {
+            connected: true,
+            balanceEur: balResult.balanceEur || 0,
+            email: balResult.email || 'zjosejhoel@gmail.com',
+            currency: balResult.currency || 'EUR',
+            tier: balResult.tier || {},
+            tiers: balResult.tiers || [],
+            productsCount: prodResult && prodResult.products ? prodResult.products.length : 0,
+            products: prodResult && prodResult.products ? prodResult.products : [],
+            error: null,
+          };
+          rmCache.updatedAt = Date.now();
+        } else {
+          rmCache.data.error = (balResult && balResult.error) || 'No se pudo conectar con ResellMe';
+        }
+      } catch (e) {
+        rmCache.data.error = e.message;
+      } finally {
+        rmCache.fetching = false;
+      }
     };
 
-    try {
-      const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
-      const [balResult, prodResult] = await Promise.all([
-        getResellMeBalance(apiKey),
-        getResellMeProducts(apiKey),
-      ]);
-      if (balResult && balResult.connected) {
-        resellmeData = {
-          connected: true,
-          balanceEur: balResult.balanceEur || 0,
-          email: balResult.email || 'zjosejhoel@gmail.com',
-          currency: balResult.currency || 'EUR',
-          tier: balResult.tier || {},
-          tiers: balResult.tiers || [],
-          productsCount: (prodResult && prodResult.products) ? prodResult.products.length : 0,
-          products: (prodResult && prodResult.products) ? prodResult.products : [],
-          error: null,
-        };
-      } else {
-        resellmeData.error = balResult.error || 'No se pudo conectar con ResellMe';
-      }
-    } catch (e) {
-      resellmeData.error = e.message;
+    if (forceResellmeRefresh) {
+      await refreshResellmeCache();
+    } else if (isStale) {
+      refreshResellmeCache().catch(() => {});
     }
+
+    const resellmeData = rmCache.data;
+
+    // BLOQUE B (Ideas 22, 23, 30): Resumen de Turno por Cajero y Comisión por Pedido Despachado
+    const commissionPerOrderBs = Number(
+      (db.settings && db.settings.subadminCommissionPerOrderBs) || 2.0
+    );
+    const shiftAndCommissionSummary = calculateCashierShiftAndCommissionSummary(
+      db.orders || [],
+      commissionPerOrderBs,
+      nowMs
+    );
+
+    // BLOQUE D (Ideas 46, 47): Bóveda de Cuentas Madre Streaming y Perfiles Libres para 1 clic
+    const streamingVault = Array.isArray(db.streamingVault) ? db.streamingVault : [];
+    const availableVaultProfiles = getAvailableVaultProfiles(streamingVault);
+
+    // BLOQUE F: Gestor Manual de Vencimientos (Ventas por WhatsApp / Externas) + Alerta 4 días antes al Webhook
+    const rawManualRenewals = Array.isArray(db.manualRenewals) ? db.manualRenewals : [];
+    const manualRenewals = rawManualRenewals
+      .map((item) => enrichManualRenewalItem(item, nowMs))
+      .sort((a, b) => {
+        if (a.isFreeForOtherUser !== b.isFreeForOtherUser) {
+          return a.isFreeForOtherUser ? 1 : -1;
+        }
+        return a.daysLeft - b.daysLeft;
+      });
+
+    // Disparar en segundo plano el aviso automático al Webhook de Pedidos 4 días antes del vencimiento
+    const dueForAutoAlert = manualRenewals.filter((r) => r.shouldSendAutoDiscordAlert);
+    if (dueForAutoAlert.length > 0) {
+      Promise.resolve().then(async () => {
+        for (const item of dueForAutoAlert) {
+          const sent = await sendDiscordExpirationAlertEmbed(item, db.settings);
+          if (sent) {
+            await updateDB((data) => {
+              const target = (data.manualRenewals || []).find((m) => m.id === item.id);
+              if (target) {
+                target.lastDiscordAlertExpiry = target.expiresAt;
+                target.lastDiscordAlertSentAt = new Date().toISOString();
+              }
+              return data;
+            });
+          }
+        }
+      }).catch((err) => console.error('[AUTO DISCORD EXPIRATION ALERT ERROR]:', err));
+    }
+
+    // Comisiones manuales adeudadas a Cajeros o Revendedores (de WhatsApp no registrados o de la web)
+    const rawManualCommissions = Array.isArray(db.manualCommissions) ? db.manualCommissions : [];
+    const manualCommissions = rawManualCommissions
+      .map((item) => enrichManualCommissionItem(item))
+      .sort((a, b) => {
+        if (a.isPaid !== b.isPaid) return a.isPaid ? 1 : -1;
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      });
 
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
       user: req.session.user,
+      adminAccess: req.adminAccess || {
+        isSuperAdmin: true,
+        canApproveOrders: true,
+        canEditStock: true,
+        canViewFinancials: true,
+        canEditPrices: true,
+        canManageWallets: true,
+      },
       settings: db.settings,
       financialPeriods,
       dailyCashierClose,
       duplicateAlertsByCode,
       duplicateCount,
       expiringRenewalReminders,
+      manualRenewals,
+      manualCommissions,
+      shiftAndCommissionSummary,
+      streamingVault,
+      availableVaultProfiles,
+      adminAuditLogs: (db.adminAuditLogs || []).slice(0, 40),
+      customerQuestions: db.customerQuestions || [],
       topWeeklySellers,
       expiringSubscriptions,
       resellmeData,
@@ -462,11 +614,21 @@ async function exportFinancialCsv(req, res) {
  */
 async function toggleAdminStatus(req, res) {
   try {
+    let nextState = false;
     await updateDB((data) => {
+      if (!data.settings) data.settings = {};
       data.settings.adminOnline = !data.settings.adminOnline;
+      nextState = Boolean(data.settings.adminOnline);
+      data.settings.storeShiftStatus = nextState ? 'open' : 'closed';
       return data;
     });
-    return res.redirect('/admin?notice=Estado+del+Administrador+actualizado');
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        nextState
+          ? '🟢 Caja activada En Línea'
+          : '🌙 Caja puesta en Modo Descanso / Fuera de Servicio'
+      )}`
+    );
   } catch (error) {
     console.error('[ADMIN toggleAdminStatus ERROR]:', error);
     return res.redirect('/admin');
@@ -593,13 +755,50 @@ async function approveOrder(req, res) {
       if (rawDeliveredCredentials && !isGameRecharge) {
         order.deliveredCredentials = rawDeliveredCredentials;
       }
+
+      // Idea 47: Si el admin seleccionó un perfil libre de la Bóveda en 1 clic (`vaultSlotKey`), asignarlo automáticamente
+      const vaultSlotKey = req.body && req.body.vaultSlotKey ? String(req.body.vaultSlotKey).trim() : '';
+      if (vaultSlotKey && Array.isArray(data.streamingVault)) {
+        const [vId, slotStr] = vaultSlotKey.split(':');
+        const slotNum = parseInt(slotStr, 10);
+        const vaultAcc = data.streamingVault.find((v) => v.id === vId);
+        if (vaultAcc && Array.isArray(vaultAcc.profiles)) {
+          const prof = vaultAcc.profiles.find((p) => p.slotNumber === slotNum);
+          if (prof) {
+            prof.status = 'ocupado';
+            prof.assignedOrderCode = order.code;
+            prof.assignedUserNick = order.userNick || 'Cliente';
+            prof.assignedWhatsapp = order.whatsapp || '';
+            prof.assignedAt = new Date().toISOString();
+            if (!order.deliveredCredentials) {
+              order.deliveredCredentials = `Correo: ${vaultAcc.email} | Clave: ${vaultAcc.password} | ${prof.profileName} | PIN: ${prof.pin || 'Sin PIN'}`;
+            }
+          }
+        }
+      }
+
       if (rawDeliveryProofImage) {
         order.deliveryProofImage = rawDeliveryProofImage;
       }
+      const approverName =
+        (req.session && req.session.user && req.session.user.nick) ||
+        (data.settings && data.settings.cashierName) ||
+        'Jhoel';
       order.adminDispatchNote =
         rawAdminDispatchNote ||
-        `Despachado y verificado personalmente en Caja por ${(data.settings && data.settings.cashierName) || 'Jhoel'}. ¡Gracias por tu compra bro!`;
-      order.dispatchedByCashier = (data.settings && data.settings.cashierName) || 'Jhoel';
+        `Despachado y verificado personalmente en Caja por ${approverName}. ¡Gracias por tu compra bro!`;
+      order.dispatchedByCashier = approverName;
+      order.approvedBy = approverName;
+      order.approvedByEmail = (req.session && req.session.user && req.session.user.email) || '';
+
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'APROBAR_PEDIDO',
+          `Aprobó y entregó pedido ${order.code} (${order.gameName} - ${order.packageName}) por ${formatBs(order.amountBs)} Bs`
+        )
+      );
 
       const buyer = data.users.find(
         (u) => u.id === order.userId || u.email === order.userEmail
@@ -1143,11 +1342,22 @@ async function updatePackage(req, res) {
       if (product && Array.isArray(product.packages)) {
         const pkg = product.packages.find((item) => item.id === packageId);
         if (pkg) {
+          const oldPriceBs = Number(pkg.priceBs || 0);
+          // Idea 40: Historial Público de Cambios de Precio ("Bajó de X Bs a Y Bs esta semana")
+          if (oldPriceBs > 0 && cleanPriceBs < oldPriceBs) {
+            pkg.previousPriceBs = oldPriceBs;
+            pkg.priceDropDate = new Date().toISOString();
+          } else if (cleanPriceBs > oldPriceBs) {
+            pkg.previousPriceBs = null;
+          }
           pkg.name = name;
           pkg.bonus = bonusRaw ? bonusRaw : null;
           pkg.type = type;
           pkg.priceBs = cleanPriceBs;
           pkg.usdPrice = Number((cleanPriceBs / rate).toFixed(2));
+          if (req.body && req.body.resellerPriceBs !== undefined && req.body.resellerPriceBs !== '') {
+            pkg.resellerPriceBs = Math.max(0, Number(Number(req.body.resellerPriceBs).toFixed(2)));
+          }
           if (req.body && req.body.stockCount !== undefined && req.body.stockCount !== '') {
             pkg.stockCount = Math.max(0, parseInt(req.body.stockCount, 10) || 0);
           }
@@ -1162,8 +1372,17 @@ async function updatePackage(req, res) {
           pkg.flashDiscountPct = flashDiscountPct;
           pkg.creditsCost = cleanPriceBs;
           pkg.gamerPointsEarned = gamerPointsEarned;
+          product.stockUpdatedAt = new Date().toISOString();
           updated = true;
           gameName = product.name;
+          if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+          data.adminAuditLogs.unshift(
+            createAuditLogEntry(
+              req.session ? req.session.user : null,
+              'EDITAR_PAQUETE',
+              `Actualizó paquete "${name}" de ${product.name} (${oldPriceBs} Bs → ${cleanPriceBs} Bs)`
+            )
+          );
         }
       }
       return data;
@@ -1557,10 +1776,16 @@ async function createCoupon(req, res) {
  */
 async function toggleCoupon(req, res) {
   try {
-    const couponId = req.body && req.body.id ? String(req.body.id) : '';
+    const couponId = req.body && req.body.id ? String(req.body.id).trim() : '';
+    const couponCode =
+      req.body && req.body.code ? String(req.body.code).trim().toUpperCase() : '';
     await updateDB((data) => {
       if (!Array.isArray(data.coupons)) data.coupons = [];
-      const c = data.coupons.find((cp) => cp.id === couponId);
+      const c = data.coupons.find(
+        (cp) =>
+          (couponId && String(cp.id || '') === couponId) ||
+          (couponCode && String(cp.code || '').trim().toUpperCase() === couponCode)
+      );
       if (c) {
         c.active = !c.active;
       }
@@ -1578,10 +1803,16 @@ async function toggleCoupon(req, res) {
  */
 async function deleteCoupon(req, res) {
   try {
-    const couponId = req.body && req.body.id ? String(req.body.id) : '';
+    const couponId = req.body && req.body.id ? String(req.body.id).trim() : '';
+    const couponCode =
+      req.body && req.body.code ? String(req.body.code).trim().toUpperCase() : '';
     await updateDB((data) => {
       if (!Array.isArray(data.coupons)) data.coupons = [];
-      data.coupons = data.coupons.filter((c) => c.id !== couponId);
+      data.coupons = data.coupons.filter((c) => {
+        if (couponId && String(c.id || '') === couponId) return false;
+        if (couponCode && String(c.code || '').trim().toUpperCase() === couponCode) return false;
+        return true;
+      });
       return data;
     });
     return res.redirect('/admin?notice=Cup%C3%B3n+eliminado+correctamente#cupones');
@@ -2056,15 +2287,1058 @@ async function updateBankAndRestockLog(req, res) {
         data.settings.dailyRestockLog = dailyRestockLog;
         data.settings.dailyRestockUpdatedAt = new Date().toISOString();
       }
+      if (req.body && req.body.resellerStockNotice !== undefined) {
+        data.settings.resellerStockNotice = String(req.body.resellerStockNotice).trim();
+      }
+      if (req.body && req.body.specialEventNotice !== undefined) {
+        data.settings.specialEventNotice = String(req.body.specialEventNotice).trim();
+      }
       return data;
     });
 
     return res.redirect(
-      '/admin?notice=Aviso+de+Bancos+y+Bit%C3%A1cora+de+Reposiciones+actualizados+correctamente#bitacora-bancos'
+      '/admin?notice=Aviso+de+Bancos%2C+Lote+Mayorista+y+Bit%C3%A1cora+de+Reposiciones+actualizados+correctamente#bitacora-bancos'
     );
   } catch (error) {
     console.error('[ADMIN updateBankAndRestockLog ERROR]:', error);
     return res.redirect('/admin#bitacora-bancos');
+  }
+}
+
+/**
+ * BLOQUE A (#1) & BLOQUE B (#16, #17): Convierte a un usuario en Revendedor Oficial (`reseller`),
+ * Admin Secundario (`subadmin`) con permisos por checkboxes, o Usuario normal (`POST /admin/cambiar-rol-usuario`).
+ */
+async function updateUserRoleAndPermissions(req, res) {
+  try {
+    if (!req.adminAccess || !req.adminAccess.isSuperAdmin) {
+      return res.redirect('/admin?error=Solo+el+SuperAdmin+Jhoel+puede+modificar+roles+y+permisos#gestor-roles');
+    }
+
+    const targetEmail = req.body && req.body.email ? String(req.body.email).trim().toLowerCase() : '';
+    const newRole = req.body && req.body.role ? String(req.body.role).trim() : 'user';
+    if (!targetEmail) {
+      return res.redirect('/admin?error=Selecciona+un+usuario#gestor-roles');
+    }
+
+    // Idea 96: Respaldo automático local antes de cambio crítico de roles
+    await createBackup().catch(() => {});
+
+    let updatedNick = '';
+    await updateDB((data) => {
+      const u = (data.users || []).find(
+        (usr) => usr.email && usr.email.toLowerCase() === targetEmail
+      );
+      if (!u) return data;
+
+      updatedNick = u.nick || u.email;
+      if (newRole === 'reseller') {
+        u.role = 'reseller';
+        u.isReseller = true;
+        u.isSubadmin = false;
+      } else if (newRole === 'subadmin') {
+        u.role = 'subadmin';
+        u.isSubadmin = true;
+        u.isReseller = false;
+        u.adminPermissions = {
+          canApproveOrders: req.body.canApproveOrders === 'on' || req.body.canApproveOrders === 'true',
+          canEditStock: req.body.canEditStock === 'on' || req.body.canEditStock === 'true',
+          canViewFinancials: req.body.canViewFinancials === 'on' || req.body.canViewFinancials === 'true',
+          canEditPrices: req.body.canEditPrices === 'on' || req.body.canEditPrices === 'true',
+          canManageWallets: req.body.canManageWallets === 'on' || req.body.canManageWallets === 'true',
+        };
+      } else if (newRole === 'admin') {
+        u.role = 'admin';
+        u.isSubadmin = false;
+      } else {
+        u.role = 'user';
+        u.isReseller = false;
+        u.isSubadmin = false;
+      }
+
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'CAMBIO_ROL_PERMISOS',
+          `Asignó rol "${newRole.toUpperCase()}" al usuario ${updatedNick} (${targetEmail})`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `Rol y permisos de ${updatedNick || targetEmail} actualizados a "${newRole.toUpperCase()}".`
+      )}#gestor-roles`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateUserRoleAndPermissions ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
+  }
+}
+
+/**
+ * BLOQUE B (#24): Botón de Pánico "Bloquear Admins Secundarios" (`POST /admin/toggle-bloqueo-subadmins`)
+ */
+async function toggleLockSubadmins(req, res) {
+  try {
+    if (!req.adminAccess || !req.adminAccess.isSuperAdmin) {
+      return res.redirect('/admin?error=Acci%C3%B3n+exclusiva+de+SuperAdmin#gestor-roles');
+    }
+
+    let lockedState = false;
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.subadminsLocked = !data.settings.subadminsLocked;
+      lockedState = data.settings.subadminsLocked;
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'BOTON_PANICO_SUBADMINS',
+          lockedState
+            ? 'Activó bloqueo inmediato de todos los Admins Secundarios'
+            : 'Desbloqueó el acceso de Admins Secundarios'
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        lockedState
+          ? '🚨 BOTÓN DE PÁNICO ACTIVADO: Todos los Admins Secundarios han sido pausados al instante.'
+          : '🟢 Acceso de Admins Secundarios reactivado.'
+      )}#gestor-roles`
+    );
+  } catch (error) {
+    console.error('[ADMIN toggleLockSubadmins ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
+  }
+}
+
+/**
+ * BLOQUE B (#20): Selector en 1 clic de "Quién está en Caja ahora mismo" (`POST /admin/cambiar-turno-rapido`)
+ */
+async function quickSwitchCashierShift(req, res) {
+  try {
+    const rawInput =
+      req.body && (req.body.shiftPreset || req.body.shiftOption)
+        ? String(req.body.shiftPreset || req.body.shiftOption).trim()
+        : 'jhoel';
+    const normalized = rawInput.toLowerCase();
+    const isClosed =
+      normalized === 'cerrado' ||
+      normalized === 'closed' ||
+      normalized === 'descanso' ||
+      normalized === 'off';
+
+    let targetCashier = 'Jhoel';
+    let targetAvgTime = '4 min';
+    if (!isClosed) {
+      if (normalized.includes('shirley')) {
+        targetCashier = 'Shirley';
+        targetAvgTime = '5 min';
+      } else if (normalized === 'jhoel') {
+        targetCashier = 'Jhoel';
+        targetAvgTime = '4 min';
+      } else {
+        targetCashier = rawInput;
+      }
+    }
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.lastAdminSeenAt = new Date().toISOString();
+      if (isClosed) {
+        data.settings.adminOnline = false;
+        data.settings.storeShiftStatus = 'closed';
+      } else {
+        data.settings.adminOnline = true;
+        data.settings.storeShiftStatus = 'open';
+        data.settings.cashierName = targetCashier;
+        data.settings.cashierAvgTime = targetAvgTime;
+      }
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'CAMBIO_TURNO_CAJA',
+          isClosed
+            ? 'Marcó Caja Cerrada / En Descanso'
+            : `Activó Turno en Caja: ${targetCashier} (${targetAvgTime})`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        isClosed
+          ? '🌙 Caja marcada en Descanso / Cerrada temporalmente.'
+          : `🟢 Turno en Caja cambiado a: ${targetCashier} (${targetAvgTime})`
+      )}`
+    );
+  } catch (error) {
+    console.error('[ADMIN quickSwitchCashierShift ERROR]:', error);
+    return res.redirect('/admin');
+  }
+}
+
+/**
+ * BLOQUE B (#25) + BLOQUE F (#83): Asignación de Pedido ("🙋‍♂️ Yo lo atiendo")
+ * y cambio a estado intermedio `verificando` (`🔵 Verificando tu QR en Caja`) (`POST /admin/tomar-pedido`)
+ */
+async function takeOrderInQueue(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    if (!orderId) return res.redirect('/admin#gestor-pedidos');
+
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+    let orderCode = '';
+
+    await updateDB((data) => {
+      const order = (data.orders || []).find((o) => o.id === orderId || o.code === orderId);
+      if (order && order.status !== 'entregado') {
+        order.takenBy = adminNick;
+        order.takenAt = new Date().toISOString();
+        order.status = 'verificando'; // Idea 83: Estado en tiempo real "Verificando QR en Caja"
+        orderCode = order.code;
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'TOMAR_PEDIDO',
+            `Tomó el pedido ${order.code} (Estado: 🔵 Verificando QR en Caja)`
+          )
+        );
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🙋‍♂️ Pedido ${orderCode} asignado a ${adminNick} y marcado como "🔵 Verificando tu QR en Caja".`
+      )}#gestor-pedidos`
+    );
+  } catch (error) {
+    console.error('[ADMIN takeOrderInQueue ERROR]:', error);
+    return res.redirect('/admin#gestor-pedidos');
+  }
+}
+
+/**
+ * BLOQUE B (#26): Notas Internas entre Admins en cada Pedido (`POST /admin/nota-interna-pedido`)
+ */
+async function saveInternalOrderNote(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const internalAdminNote =
+      req.body && req.body.internalAdminNote !== undefined
+        ? String(req.body.internalAdminNote).trim()
+        : '';
+    if (!orderId) return res.redirect('/admin#gestor-pedidos');
+
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+    await updateDB((data) => {
+      const order = (data.orders || []).find((o) => o.id === orderId || o.code === orderId);
+      if (order) {
+        order.internalAdminNote = internalAdminNote;
+        order.internalAdminNoteBy = adminNick;
+        order.internalAdminNoteAt = new Date().toISOString();
+      }
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Nota+interna+de+Caja+guardada+en+el+pedido#gestor-pedidos');
+  } catch (error) {
+    console.error('[ADMIN saveInternalOrderNote ERROR]:', error);
+    return res.redirect('/admin#gestor-pedidos');
+  }
+}
+
+/**
+ * BLOQUE D (#51): Historial de Reemplazos por Garantía en el pedido (`POST /admin/registrar-reemplazo-garantia`)
+ */
+async function registerWarrantyReplacement(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const newCredentials =
+      req.body && req.body.newCredentials ? String(req.body.newCredentials).trim() : '';
+    const replacementReason =
+      req.body && req.body.replacementReason ? String(req.body.replacementReason).trim() : 'Reemplazo por garantía';
+    if (!orderId || !newCredentials) {
+      return res.redirect('/admin?error=Ingresa+las+nuevas+credenciales+de+reemplazo#gestor-pedidos');
+    }
+
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+    let targetCode = '';
+
+    await updateDB((data) => {
+      const order = (data.orders || []).find((o) => o.id === orderId || o.code === orderId);
+      if (order) {
+        if (!Array.isArray(order.warrantyReplacements)) {
+          order.warrantyReplacements = [];
+        }
+        order.warrantyReplacements.unshift({
+          id: `rep-${Date.now()}`,
+          replacedAt: new Date().toISOString(),
+          replacedBy: adminNick,
+          previousCredentials: order.deliveredCredentials || '',
+          newCredentials,
+          reason: replacementReason,
+        });
+        order.deliveredCredentials = newCredentials;
+        targetCode = order.code;
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'REEMPLAZO_GARANTIA',
+            `Registró reemplazo de garantía en orden ${order.code}: ${replacementReason}`
+          )
+        );
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🛡️ Reemplazo por garantía registrado en ${targetCode} y credenciales actualizadas para el cliente.`
+      )}#gestor-pedidos`
+    );
+  } catch (error) {
+    console.error('[ADMIN registerWarrantyReplacement ERROR]:', error);
+    return res.redirect('/admin#gestor-pedidos');
+  }
+}
+
+/**
+ * BLOQUE D (#46): Agrega una Cuenta Madre o Cuenta Completa / Perfil a la Bóveda de Streaming (`POST /admin/boveda/agregar-cuenta`)
+ */
+async function addStreamingVaultAccount(req, res) {
+  try {
+    const {
+      platform,
+      serviceName,
+      customPlatform,
+      email,
+      password,
+      providerName,
+      totalProfiles,
+      accountMode,
+      durationDays,
+      expiresAt,
+      assignedUserNick,
+      pin,
+    } = req.body || {};
+
+    if (!email || !password) {
+      return res.redirect('/admin?error=Ingresa+el+correo+y+la+clave+de+la+cuenta#boveda-streaming');
+    }
+
+    const newVaultAcc = createStreamingVaultAccount({
+      platform: platform || serviceName,
+      serviceName: serviceName || platform,
+      customPlatform,
+      email,
+      password,
+      providerName,
+      totalProfiles: totalProfiles || accountMode,
+      accountMode,
+      durationDays,
+      expiresAt,
+      assignedUserNick,
+      pin,
+    });
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      data.streamingVault.unshift(newVaultAcc);
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'BOVEDA_AGREGAR_CUENTA',
+          `Agregó en Bóveda: ${newVaultAcc.platform} (${newVaultAcc.email}) · ${newVaultAcc.accountModeLabel}`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🔐 Cuenta ${newVaultAcc.platform} (${newVaultAcc.email}) guardada en Bóveda como ${newVaultAcc.accountModeLabel}.`
+      )}#boveda-streaming`
+    );
+  } catch (error) {
+    console.error('[ADMIN addStreamingVaultAccount ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * Actualiza los datos o modalidad (Cuenta Completa / 1 Perfil / 2-6 Perfiles) de una cuenta en la Bóveda (`POST /admin/boveda/actualizar-cuenta`)
+ */
+async function updateStreamingVaultAccount(req, res) {
+  try {
+    const { vaultId, platform, customPlatform, email, password, expiresAt, totalProfiles } = req.body || {};
+    if (!vaultId) {
+      return res.redirect('/admin#boveda-streaming');
+    }
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      const idx = data.streamingVault.findIndex((v) => v.id === vaultId);
+      if (idx === -1) return data;
+
+      const current = data.streamingVault[idx];
+      const nextPlatformRaw =
+        platform === 'otra' && customPlatform
+          ? customPlatform
+          : platform || current.platform || current.serviceName || 'Spotify Premium';
+      const nextPlatform = String(nextPlatformRaw).trim() || 'Spotify Premium';
+
+      current.platform = nextPlatform;
+      current.serviceName = nextPlatform;
+      if (email && String(email).trim()) current.email = String(email).trim();
+      if (password && String(password).trim()) current.password = String(password).trim();
+      if (expiresAt && String(expiresAt).trim()) {
+        const parsedExp = new Date(String(expiresAt).trim());
+        if (!Number.isNaN(parsedExp.getTime())) {
+          current.expiresAt = parsedExp.toISOString();
+        }
+      }
+
+      if (totalProfiles) {
+        const rebuilt = createStreamingVaultAccount({
+          platform: current.platform,
+          email: current.email,
+          password: current.password,
+          providerName: current.providerName,
+          totalProfiles,
+          expiresAt: current.expiresAt,
+        });
+        current.accountMode = rebuilt.accountMode;
+        current.accountModeLabel = rebuilt.accountModeLabel;
+        current.totalProfiles = rebuilt.totalProfiles;
+
+        const oldProfiles = Array.isArray(current.profiles) ? current.profiles : [];
+        current.profiles = rebuilt.profiles.map((newSlot, i) => {
+          const prev = oldProfiles[i];
+          if (prev && prev.status === 'ocupado') {
+            return {
+              ...newSlot,
+              status: 'ocupado',
+              assignedOrderCode: prev.assignedOrderCode || null,
+              assignedUserNick: prev.assignedUserNick || prev.clientNick || 'Ocupado',
+              assignedWhatsapp: prev.assignedWhatsapp || null,
+              assignedAt: prev.assignedAt || new Date().toISOString(),
+            };
+          }
+          return newSlot;
+        });
+      }
+
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Cuenta+de+B%C3%B3veda+actualizada+y+guardada#boveda-streaming');
+  } catch (error) {
+    console.error('[ADMIN updateStreamingVaultAccount ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * BLOQUE D (#46): Libera o asigna un perfil / cuenta completa en la Bóveda (`POST /admin/boveda/liberar-perfil`)
+ */
+async function toggleVaultProfileStatus(req, res) {
+  try {
+    const { vaultId, slotNumber, assignedUserNick, pin } = req.body || {};
+    const slotNum = parseInt(slotNumber, 10) || 1;
+    await updateDB((data) => {
+      const acc = (data.streamingVault || []).find((v) => v.id === vaultId);
+      if (acc && Array.isArray(acc.profiles)) {
+        const prof = acc.profiles.find((p) => p.slotNumber === slotNum);
+        if (prof) {
+          if (pin !== undefined && String(pin).trim()) {
+            prof.pin = String(pin).trim();
+          }
+          if (prof.status === 'ocupado') {
+            prof.status = 'libre';
+            prof.assignedOrderCode = null;
+            prof.assignedUserNick = null;
+            prof.clientNick = null;
+            prof.assignedWhatsapp = null;
+          } else {
+            prof.status = 'ocupado';
+            const nick = String(assignedUserNick || '').trim() || 'Asignado en Caja';
+            prof.assignedUserNick = nick;
+            prof.clientNick = nick;
+            prof.assignedAt = new Date().toISOString();
+          }
+        }
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Estado+de+la+cuenta/perfil+en+B%C3%B3veda+actualizado#boveda-streaming');
+  } catch (error) {
+    console.error('[ADMIN toggleVaultProfileStatus ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * BLOQUE D (#46): Elimina una Cuenta Madre de la Bóveda (`POST /admin/boveda/eliminar-cuenta`)
+ */
+async function deleteStreamingVaultAccount(req, res) {
+  try {
+    const vaultId = req.body && req.body.vaultId ? String(req.body.vaultId).trim() : '';
+    await updateDB((data) => {
+      if (Array.isArray(data.streamingVault)) {
+        data.streamingVault = data.streamingVault.filter((v) => v.id !== vaultId);
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Cuenta+madre+eliminada+de+la+B%C3%B3veda#boveda-streaming');
+  } catch (error) {
+    console.error('[ADMIN deleteStreamingVaultAccount ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * BLOQUE C (#32): Responde a una pregunta real de cliente desde `/admin` con la firma de Jhoel (`POST /admin/responder-pregunta`)
+ */
+async function answerCustomerQuestion(req, res) {
+  try {
+    const questionId = req.body && req.body.questionId ? String(req.body.questionId).trim() : '';
+    const answerText = req.body && req.body.answerText ? String(req.body.answerText).trim() : '';
+    if (!questionId || !answerText) {
+      return res.redirect('/admin?error=Escribe+la+respuesta+para+el+cliente#preguntas-clientes');
+    }
+
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+    await updateDB((data) => {
+      if (!Array.isArray(data.customerQuestions)) data.customerQuestions = [];
+      const q = data.customerQuestions.find((item) => item.id === questionId);
+      if (q) {
+        q.answerText = answerText;
+        q.answeredBy = adminNick;
+        q.answeredAt = new Date().toISOString();
+        q.status = 'respondida';
+      }
+      return data;
+    });
+
+    return res.redirect('/admin?notice=Respuesta+publicada+con+tu+firma+de+Caja#preguntas-clientes');
+  } catch (error) {
+    console.error('[ADMIN answerCustomerQuestion ERROR]:', error);
+    return res.redirect('/admin#preguntas-clientes');
+  }
+}
+
+/**
+ * BLOQUE F: Agrega manualmente un producto vendido por WhatsApp / Externo al Gestor de Vencimientos (`POST /admin/vencimientos/agregar`)
+ * - Permite elegir si el producto se da Mensual (30d), Anual (365d) o Por 2 Años (730d).
+ * - Permite elegir si "Ya se hizo el pago" (`pagado`) o "Aún falta pagar" (`pendiente`).
+ * - Si faltan <= 4 días para vencer (o si se marca enviar aviso ahora), manda alerta automática al Webhook de Pedidos de Discord.
+ */
+async function addManualRenewal(req, res) {
+  try {
+    const {
+      customerName,
+      whatsapp,
+      productName,
+      accountDetails,
+      vaultSelection,
+      billingCycle,
+      paymentStatus,
+      expiresAtDate,
+      sendWebhookNow,
+    } = req.body || {};
+
+    if (!customerName || !productName) {
+      return res.redirect(
+        '/admin?error=Ingresa+el+nombre+de+la+persona+y+el+producto+para+agregar+a+vencimientos#control-renovaciones'
+      );
+    }
+
+    let finalAccountDetails = String(accountDetails || '').trim();
+    let parsedVaultId = null;
+    let parsedSlotNumber = null;
+
+    if (vaultSelection && String(vaultSelection).includes('::')) {
+      const [vId, sNum] = String(vaultSelection).split('::');
+      parsedVaultId = vId;
+      parsedSlotNumber = parseInt(sNum, 10);
+    }
+
+    let createdEntry = null;
+    let currentSettings = {};
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      currentSettings = data.settings || {};
+
+      if (parsedVaultId && parsedSlotNumber && Array.isArray(data.streamingVault)) {
+        const vaultAcc = data.streamingVault.find((v) => v.id === parsedVaultId);
+        if (vaultAcc && Array.isArray(vaultAcc.profiles)) {
+          const prof = vaultAcc.profiles.find((p) => p.slotNumber === parsedSlotNumber);
+          if (prof) {
+            prof.status = 'ocupado';
+            prof.assignedOrderCode = 'WHATSAPP';
+            prof.assignedUserNick = String(customerName).trim();
+            prof.assignedWhatsapp = String(whatsapp || '').trim();
+            prof.assignedAt = new Date().toISOString();
+            if (!finalAccountDetails) {
+              finalAccountDetails = `Correo: ${vaultAcc.email} | Clave: ${vaultAcc.password} | ${prof.profileName} | PIN: ${prof.pin || 'Sin PIN'}`;
+            }
+          }
+        }
+      }
+
+      createdEntry = createManualRenewalEntry(
+        {
+          customerName,
+          whatsapp,
+          productName,
+          accountDetails: finalAccountDetails,
+          vaultId: parsedVaultId,
+          slotNumber: parsedSlotNumber,
+          billingCycle,
+          paymentStatus,
+          expiresAtDate,
+        },
+        Date.now()
+      );
+
+      data.manualRenewals.unshift(createdEntry);
+
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'VENCIMIENTO_AGREGAR',
+          `Agregó a vencimientos: ${createdEntry.customerName} -> ${createdEntry.productName} (${createdEntry.billingCycleLabel}, ${createdEntry.paymentStatus === 'pagado' ? 'Ya pagó' : 'Aún falta pagar'})`
+        )
+      );
+
+      return data;
+    });
+
+    if (createdEntry) {
+      const enriched = enrichManualRenewalItem(createdEntry, Date.now());
+      if (enriched.shouldSendAutoDiscordAlert || String(sendWebhookNow) === '1') {
+        const sent = await sendDiscordExpirationAlertEmbed(enriched, currentSettings);
+        if (sent) {
+          await updateDB((data) => {
+            const target = (data.manualRenewals || []).find((m) => m.id === createdEntry.id);
+            if (target) {
+              target.lastDiscordAlertExpiry = target.expiresAt;
+              target.lastDiscordAlertSentAt = new Date().toISOString();
+            }
+            return data;
+          });
+        }
+      }
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `⏰ Producto "${productName}" de ${customerName} registrado en Control de Vencimientos.`
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN addManualRenewal ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+agregar+vencimiento#control-renovaciones');
+  }
+}
+
+/**
+ * BLOQUE F: Actualiza el estado de pago (Ya se hizo el pago / Aún falta pagar), el ciclo (Mensual / Anual / 2 Años)
+ * o la fecha de vencimiento de un producto (`POST /admin/vencimientos/actualizar`)
+ */
+async function updateManualRenewal(req, res) {
+  try {
+    const { renewalId, paymentStatus, billingCycle, expiresAtDate, extendFromToday } = req.body || {};
+    if (!renewalId) {
+      return res.redirect('/admin#control-renovaciones');
+    }
+
+    let updatedItem = null;
+    let currentSettings = {};
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      currentSettings = data.settings || {};
+      const item = data.manualRenewals.find((m) => m.id === renewalId);
+      if (item) {
+        if (paymentStatus) {
+          item.paymentStatus = paymentStatus === 'pendiente' ? 'pendiente' : 'pagado';
+        }
+        if (billingCycle) {
+          const cycle = resolveRenewalCycle(billingCycle);
+          item.billingCycle = cycle.key;
+          item.billingCycleLabel = cycle.label;
+          item.durationDays = cycle.days;
+          if (String(extendFromToday) === '1') {
+            item.expiresAt = new Date(Date.now() + cycle.days * 24 * 60 * 60 * 1000).toISOString();
+            item.lastDiscordAlertExpiry = null;
+          }
+        }
+        if (expiresAtDate && String(expiresAtDate).trim()) {
+          const cycle = resolveRenewalCycle(item.billingCycle);
+          item.expiresAt = parseExpirationDateInput(expiresAtDate, Date.now(), cycle.days);
+          item.lastDiscordAlertExpiry = null;
+        }
+        item.status = 'activo';
+        updatedItem = { ...item };
+      }
+      return data;
+    });
+
+    if (updatedItem) {
+      const enriched = enrichManualRenewalItem(updatedItem, Date.now());
+      if (enriched.shouldSendAutoDiscordAlert) {
+        const sent = await sendDiscordExpirationAlertEmbed(enriched, currentSettings);
+        if (sent) {
+          await updateDB((data) => {
+            const target = (data.manualRenewals || []).find((m) => m.id === updatedItem.id);
+            if (target) {
+              target.lastDiscordAlertExpiry = target.expiresAt;
+              target.lastDiscordAlertSentAt = new Date().toISOString();
+            }
+            return data;
+          });
+        }
+      }
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        '✅ Estado de pago / ciclo del vencimiento actualizado correctamente.'
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateManualRenewal ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * BLOQUE F: Si el cliente NO va a renovar, cancela su suscripción y pasa el producto a LIBRE para otro usuario (`POST /admin/vencimientos/cancelar-liberar`)
+ */
+async function cancelAndFreeManualRenewal(req, res) {
+  try {
+    const renewalId = req.body && req.body.renewalId ? String(req.body.renewalId).trim() : '';
+    if (!renewalId) {
+      return res.redirect('/admin#control-renovaciones');
+    }
+
+    let freedProductName = 'Producto';
+    let prevCustomer = '';
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      const idx = data.manualRenewals.findIndex((m) => m.id === renewalId);
+      if (idx !== -1) {
+        const current = data.manualRenewals[idx];
+        freedProductName = current.productName || 'Producto';
+        prevCustomer = current.customerName || 'Cliente';
+
+        // Si estaba vinculado a un perfil de la Bóveda de Streaming, liberarlo automáticamente
+        if (current.vaultId && current.slotNumber && Array.isArray(data.streamingVault)) {
+          const vaultAcc = data.streamingVault.find((v) => v.id === current.vaultId);
+          if (vaultAcc && Array.isArray(vaultAcc.profiles)) {
+            const prof = vaultAcc.profiles.find((p) => p.slotNumber === Number(current.slotNumber));
+            if (prof) {
+              prof.status = 'libre';
+              prof.assignedOrderCode = null;
+              prof.assignedUserNick = null;
+              prof.assignedWhatsapp = null;
+            }
+          }
+        }
+
+        data.manualRenewals[idx] = cancelAndFreeManualRenewalItem(current, Date.now());
+
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'VENCIMIENTO_CANCELAR_LIBERAR',
+            `Canceló renovación de ${prevCustomer} en ${freedProductName} y pasó el producto a LIBRE para otro usuario`
+          )
+        );
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🟢 "${freedProductName}" (antes de ${prevCustomer}) fue cancelado y ahora está LIBRE PARA OTRO USUARIO.`
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN cancelAndFreeManualRenewal ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * BLOQUE F: Reasigna un producto que estaba en estado LIBRE a un nuevo usuario (`POST /admin/vencimientos/reasignar`)
+ */
+async function reassignFreeManualRenewal(req, res) {
+  try {
+    const { renewalId, customerName, whatsapp, billingCycle, paymentStatus, expiresAtDate, accountDetails } =
+      req.body || {};
+    if (!renewalId || !customerName) {
+      return res.redirect(
+        '/admin?error=Ingresa+el+nombre+del+nuevo+cliente+para+asignar+el+producto+libre#control-renovaciones'
+      );
+    }
+
+    let reassignedProduct = '';
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      const idx = data.manualRenewals.findIndex((m) => m.id === renewalId);
+      if (idx !== -1) {
+        const current = data.manualRenewals[idx];
+        reassignedProduct = current.productName || 'Producto';
+
+        if (current.vaultId && current.slotNumber && Array.isArray(data.streamingVault)) {
+          const vaultAcc = data.streamingVault.find((v) => v.id === current.vaultId);
+          if (vaultAcc && Array.isArray(vaultAcc.profiles)) {
+            const prof = vaultAcc.profiles.find((p) => p.slotNumber === Number(current.slotNumber));
+            if (prof) {
+              prof.status = 'ocupado';
+              prof.assignedOrderCode = 'WHATSAPP';
+              prof.assignedUserNick = String(customerName).trim();
+              prof.assignedWhatsapp = String(whatsapp || '').trim();
+              prof.assignedAt = new Date().toISOString();
+            }
+          }
+        }
+
+        data.manualRenewals[idx] = reassignManualRenewalItem(
+          current,
+          { customerName, whatsapp, billingCycle, paymentStatus, expiresAtDate, accountDetails },
+          Date.now()
+        );
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🔄 Producto "${reassignedProduct}" asignado exitosamente a ${customerName}.`
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN reassignFreeManualRenewal ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * BLOQUE F: Envía inmediatamente al Webhook de Pedidos de Discord el aviso de vencimiento (`POST /admin/vencimientos/notificar-discord`)
+ */
+async function sendManualRenewalDiscordAlert(req, res) {
+  try {
+    const renewalId = req.body && req.body.renewalId ? String(req.body.renewalId).trim() : '';
+    const db = await readDB();
+    const rawItem = (db.manualRenewals || []).find((m) => m.id === renewalId);
+    if (!rawItem) {
+      return res.redirect('/admin?error=No+se+encontr%C3%B3+el+registro+de+vencimiento#control-renovaciones');
+    }
+
+    const enriched = enrichManualRenewalItem(rawItem, Date.now());
+    const sent = await sendDiscordExpirationAlertEmbed(enriched, db.settings || {});
+
+    if (sent) {
+      await updateDB((data) => {
+        const target = (data.manualRenewals || []).find((m) => m.id === renewalId);
+        if (target) {
+          target.lastDiscordAlertExpiry = target.expiresAt;
+          target.lastDiscordAlertSentAt = new Date().toISOString();
+        }
+        return data;
+      });
+      return res.redirect(
+        `/admin?notice=${encodeURIComponent(
+          `🔔 Aviso enviado al Webhook de Pedidos en Discord: A ${enriched.customerName} se le vence ${enriched.productName} el ${enriched.expiresAtDisplay}.`
+        )}#control-renovaciones`
+      );
+    }
+
+    return res.redirect(
+      '/admin?error=No+se+pudo+enviar+el+aviso+al+Webhook+de+Discord.+Verifica+la+URL+del+webhook#control-renovaciones'
+    );
+  } catch (error) {
+    console.error('[ADMIN sendManualRenewalDiscordAlert ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * BLOQUE F: Elimina definitivamente un registro manual de vencimiento (`POST /admin/vencimientos/eliminar`)
+ */
+async function deleteManualRenewal(req, res) {
+  try {
+    const renewalId = req.body && req.body.renewalId ? String(req.body.renewalId).trim() : '';
+    await updateDB((data) => {
+      if (Array.isArray(data.manualRenewals)) {
+        data.manualRenewals = data.manualRenewals.filter((m) => m.id !== renewalId);
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Registro+de+vencimiento+eliminado#control-renovaciones');
+  } catch (error) {
+    console.error('[ADMIN deleteManualRenewal ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * Agrega manualmente una deuda de comisión en Bs para un Cajero o Revendedor (de WhatsApp no registrado o web)
+ * (`POST /admin/comisiones-manuales/agregar`)
+ */
+async function addManualCommission(req, res) {
+  try {
+    const { recipientName, recipientType, whatsapp, amountBs, concept } = req.body || {};
+    if (!recipientName || !amountBs) {
+      return res.redirect(
+        '/admin?error=Ingresa+el+nombre+del+Cajero+o+Revendedor+y+el+monto+en+Bs#gestor-roles'
+      );
+    }
+
+    const entry = createManualCommissionEntry(
+      { recipientName, recipientType, whatsapp, amountBs, concept },
+      Date.now()
+    );
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualCommissions)) data.manualCommissions = [];
+      data.manualCommissions.unshift(entry);
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'COMISION_MANUAL_AGREGADA',
+          `Registró comisión por pagar de ${entry.amountBs.toFixed(2)} Bs a ${entry.recipientName}`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `💸 Comisión registrada: Se le debe ${entry.amountBs.toFixed(2)} Bs a ${entry.recipientName}. Puedes pedirle su QR por WhatsApp en 1 clic.`
+      )}#gestor-roles`
+    );
+  } catch (error) {
+    console.error('[ADMIN addManualCommission ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
+  }
+}
+
+/**
+ * Actualiza el monto en Bs, WhatsApp o concepto de una comisión manual (`POST /admin/comisiones-manuales/actualizar`)
+ */
+async function updateManualCommission(req, res) {
+  try {
+    const { commissionId, amountBs, whatsapp, concept } = req.body || {};
+    if (!commissionId) return res.redirect('/admin#gestor-roles');
+
+    let targetName = '';
+    let newAmount = 0;
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualCommissions)) data.manualCommissions = [];
+      const item = data.manualCommissions.find((c) => c.id === commissionId);
+      if (item) {
+        if (amountBs !== undefined && String(amountBs).trim() !== '') {
+          const parsed = Number(String(amountBs).replace(',', '.'));
+          if (Number.isFinite(parsed) && parsed > 0) {
+            item.amountBs = Number(parsed.toFixed(2));
+          }
+        }
+        if (whatsapp !== undefined) {
+          item.whatsapp = String(whatsapp || '').replace(/[^\d+]/g, '').trim();
+        }
+        if (concept !== undefined && String(concept).trim() !== '') {
+          item.concept = String(concept).trim();
+        }
+        targetName = item.recipientName;
+        newAmount = item.amountBs;
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `✅ Comisión de ${targetName || 'Cajero/Revendedor'} actualizada a ${Number(newAmount || 0).toFixed(2)} Bs.`
+      )}#gestor-roles`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateManualCommission ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
+  }
+}
+
+/**
+ * Marca una comisión manual como Pagada o Pendiente (`POST /admin/comisiones-manuales/toggle-pago`)
+ */
+async function toggleManualCommissionPaid(req, res) {
+  try {
+    const commissionId = req.body && req.body.commissionId ? String(req.body.commissionId).trim() : '';
+    if (!commissionId) return res.redirect('/admin#gestor-roles');
+
+    let recipient = '';
+    let nowPaid = false;
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualCommissions)) data.manualCommissions = [];
+      const item = data.manualCommissions.find((c) => c.id === commissionId);
+      if (item) {
+        item.status = item.status === 'pagado' ? 'pendiente' : 'pagado';
+        item.paidAt = item.status === 'pagado' ? new Date().toISOString() : null;
+        recipient = item.recipientName;
+        nowPaid = item.status === 'pagado';
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        nowPaid
+          ? `✅ Comisión de ${recipient} marcada como PAGADA.`
+          : `⏳ Comisión de ${recipient} marcada como PENDIENTE DE PAGO.`
+      )}#gestor-roles`
+    );
+  } catch (error) {
+    console.error('[ADMIN toggleManualCommissionPaid ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
+  }
+}
+
+/**
+ * Elimina un registro de comisión manual (`POST /admin/comisiones-manuales/eliminar`)
+ */
+async function deleteManualCommission(req, res) {
+  try {
+    const commissionId = req.body && req.body.commissionId ? String(req.body.commissionId).trim() : '';
+    await updateDB((data) => {
+      if (Array.isArray(data.manualCommissions)) {
+        data.manualCommissions = data.manualCommissions.filter((c) => c.id !== commissionId);
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Registro+de+comisi%C3%B3n+eliminado#gestor-roles');
+  } catch (error) {
+    console.error('[ADMIN deleteManualCommission ERROR]:', error);
+    return res.redirect('/admin#gestor-roles');
   }
 }
 
@@ -2110,6 +3384,28 @@ module.exports = {
   completeQuoteAppointment,
   deleteQuoteAppointment,
   updateBankAndRestockLog,
+  updateUserRoleAndPermissions,
+  toggleLockSubadmins,
+  quickSwitchCashierShift,
+  takeOrderInQueue,
+  saveInternalOrderNote,
+  registerWarrantyReplacement,
+  addStreamingVaultAccount,
+  updateStreamingVaultAccount,
+  toggleVaultProfileStatus,
+  deleteStreamingVaultAccount,
+  answerCustomerQuestion,
+  addManualRenewal,
+  updateManualRenewal,
+  cancelAndFreeManualRenewal,
+  reassignFreeManualRenewal,
+  sendManualRenewalDiscordAlert,
+  deleteManualRenewal,
+  addManualCommission,
+  updateManualCommission,
+  toggleManualCommissionPaid,
+  deleteManualCommission,
 };
+
 
 

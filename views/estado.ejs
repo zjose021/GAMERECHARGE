@@ -122,6 +122,132 @@
       <% }); %>
     </div>
 
+    <!-- IDEA 31: VERIFICADOR PÚBLICO ANTI-ESTAFAS "¿ES CUENTA OFICIAL DE JHOEL?" -->
+    <div id="verificador-oficial" class="rounded-3xl bg-gradient-to-r from-[#0e1522] via-[#131c2e] to-[#0e1522] border border-emerald-400/45 p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-display font-black uppercase tracking-wider inline-block mb-2">
+            🛡️ Verificador Anti-Estafas Bolivia
+          </span>
+          <h2 class="font-display font-black text-xl sm:text-2xl text-white">
+            ¿Es cuenta oficial de Jhoel / GAMERECHARGES?
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-300 mt-1">
+            Antes de transferir en grupos de Facebook, Discord o WhatsApp, escribe aquí el número, alias de Binance, ID o correo para comprobar al instante si pertenece oficialmente a Caja.
+          </p>
+        </div>
+        <div class="text-xs font-mono text-amber-300 bg-black/40 border border-amber-400/30 rounded-xl p-3 shrink-0">
+          <div>📲 WhatsApp Oficial: <strong>+591 74652185</strong></div>
+          <div>🪙 Binance Oficial: <strong>xzjhoel (ID: 1054706158)</strong></div>
+          <div>🏦 Titular QR: <strong>Hector Zelada Vera</strong></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          type="text"
+          id="official-verify-input"
+          placeholder="Escribe un número de WhatsApp, ID de Binance (ej: 1054706158), alias (xzjhoel) o correo..."
+          class="flex-1 px-4 py-3 rounded-xl bg-[#090d14] border border-white/15 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400"
+        />
+        <button
+          type="button"
+          onclick="window.checkOfficialAccountNow()"
+          class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider cursor-pointer shrink-0"
+        >
+          🔍 Verificar Ahora
+        </button>
+      </div>
+
+      <div id="official-verify-result" class="hidden rounded-2xl p-4 text-xs sm:text-sm font-semibold border"></div>
+    </div>
+
+    <!-- IDEA 32: MURO DE PREGUNTAS REALES RECIENTES DE CLIENTES RESPONDIDAS POR CAJA -->
+    <div id="muro-preguntas" class="rounded-3xl bg-[#11151e] border border-cyan-400/35 p-6 sm:p-8 space-y-5 shadow-2xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-neon text-xs font-display font-black uppercase tracking-wider inline-block mb-2">
+            💬 Atención Humana sin Bots
+          </span>
+          <h2 class="font-display font-black text-xl sm:text-2xl text-white">
+            Preguntas Reales Recientes de Clientes a Caja
+          </h2>
+          <p class="text-xs text-gray-300 mt-1">
+            Deja tu duda rápida sobre stock, pagos o garantías; Jhoel o Shirley la responden desde el Panel Admin.
+          </p>
+        </div>
+      </div>
+
+      <form action="/preguntas-caja" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#0b0e14] border border-white/10 rounded-2xl p-4">
+        <input type="hidden" name="redirectTo" value="/estado#muro-preguntas" />
+        <div class="sm:col-span-3">
+          <input
+            type="text"
+            name="authorNick"
+            required
+            maxlength="32"
+            value="<%= user ? user.nick : '' %>"
+            placeholder="Tu nombre o nick..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#131823] border border-white/15 text-xs text-white"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <input
+            type="text"
+            name="productName"
+            maxlength="48"
+            placeholder="Producto (Ej: Netflix, Free Fire)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#131823] border border-white/15 text-xs text-white"
+          />
+        </div>
+        <div class="sm:col-span-4">
+          <input
+            type="text"
+            name="questionText"
+            required
+            maxlength="240"
+            placeholder="Escribe tu pregunta para Jhoel en Caja..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#131823] border border-white/15 text-xs text-white"
+          />
+        </div>
+        <div class="sm:col-span-2">
+          <button
+            type="submit"
+            class="w-full h-full py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-display font-black text-xs uppercase tracking-wider cursor-pointer"
+          >
+            Preguntar
+          </button>
+        </div>
+      </form>
+
+      <% const questionsList = (typeof customerQuestions !== 'undefined' && Array.isArray(customerQuestions)) ? customerQuestions : []; %>
+      <% if (questionsList.length === 0) { %>
+        <p class="text-xs text-gray-400 text-center py-3">Sé el primero en dejar una consulta pública para Caja arriba.</p>
+      <% } else { %>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <% questionsList.slice(0, 8).forEach(function(q) { %>
+            <div class="rounded-2xl bg-[#0b0e14] border border-white/10 p-4 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-white">👤 <%= q.authorNick %> · <span class="text-amber-300"><%= q.productName %></span></span>
+                <span class="text-[10px] font-mono text-gray-500"><%= new Date(q.createdAt).toLocaleDateString('es-BO') %></span>
+              </div>
+              <p class="text-gray-200 font-medium">"<%= q.questionText %>"</p>
+              <% if (q.answerText) { %>
+                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-emerald-200">
+                  <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-emerald-300 block mb-0.5">
+                    ✅ Respuesta de Caja (<%= q.answeredBy || 'Jhoel' %>):
+                  </span>
+                  <p><%= q.answerText %></p>
+                </div>
+              <% } else { %>
+                <p class="text-[11px] text-amber-300/80 italic">⏳ Pendiente de respuesta por Caja...</p>
+              <% } %>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+
     <!-- Canal de Soporte para Consultas sobre Incidencias -->
     <div class="rounded-3xl bg-[#141924] border border-cyan-400/30 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
       <div class="space-y-1 text-center sm:text-left">
@@ -150,6 +276,26 @@
     const el = document.getElementById('status-live-time');
     if (el) el.textContent = new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
   }, 10000);
+
+  window.checkOfficialAccountNow = function () {
+    var inp = document.getElementById('official-verify-input');
+    var box = document.getElementById('official-verify-result');
+    if (!inp || !box) return;
+    var q = String(inp.value || '').trim();
+    fetch('/api/verificar-oficial?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        box.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-400', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-400', 'text-rose-200');
+        if (data && data.isOfficial) {
+          box.classList.add('bg-emerald-500/15', 'border-emerald-400', 'text-emerald-200');
+          box.textContent = data.message + ' (' + (data.label || 'Verificado') + ')';
+        } else {
+          box.classList.add('bg-rose-500/15', 'border-rose-400', 'text-rose-200');
+          box.textContent = (data && data.message) ? data.message : '🚨 No pertenece a GAMERECHARGES.';
+        }
+      })
+      .catch(function () {});
+  };
 </script>
 
 <%- include('partials/footer') %>

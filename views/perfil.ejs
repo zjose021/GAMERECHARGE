@@ -75,7 +75,7 @@
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-display font-extrabold uppercase tracking-wider text-neon">
-            🔐 IDEA 10 · PIN DE SEGURIDAD DE CAJA (ANTI-SUPLANTACIÓN)
+            🔐 PIN DE SEGURIDAD DE CAJA (ANTI-SUPLANTACIÓN)
           </span>
           <span class="font-mono font-black text-base text-amber-300 bg-black/50 px-3 py-0.5 rounded-lg border border-amber-400/40">
             PIN ACTUAL: <%= activeCustomerPin %>
@@ -461,7 +461,7 @@
               const achievements = [
                 { id: 'ach_uid', icon: '🎯', name: 'Primer Disparo', desc: 'Guardó su primer ID en la agenda', unlocked: totalSavedCount >= 1 },
                 { id: 'ach_wheel', icon: '🎡', name: 'Suerte de la Casa', desc: 'Giró la ruleta GamerWheel', unlocked: Boolean(user.lastWheelSpin) },
-                { id: 'ach_order', icon: '⚡', name: 'Paso Firme', desc: 'Completó al menos 1 pedido real', unlocked: (userOrders && userOrders.length > 0) },
+                { id: 'ach_order', icon: '⚡', name: 'Paso Firme', desc: 'Completó al menos 1 pedido real', unlocked: Boolean(typeof myOrders !== 'undefined' && myOrders && myOrders.length > 0) },
                 { id: 'ach_squad', icon: '🤝', name: 'Líder Squad', desc: 'Invitó a 1 o más amigos', unlocked: Number(user.referralsCount || 0) >= 1 },
                 { id: 'ach_gp', icon: '💎', name: 'Ahorrador Pro', desc: 'Alcanzó más de 1,000 GamerPoints', unlocked: Number(user.gamerPoints || 0) >= 1000 },
                 { id: 'ach_vip', icon: '👑', name: 'Gamer VIP', desc: 'Posee rango VIP o membresía mensual', unlocked: Boolean(user.isVip || (typeof userSubscription !== 'undefined' && userSubscription && userSubscription.active)) },
@@ -542,6 +542,45 @@
 
     </div>
 
+    <!-- IDEA 70: BOTÓN "REPETIR MI ÚLTIMA RECARGA EN 1 CLIC" + BANNER REVENDEDOR MAYORISTA -->
+    <% if (typeof resellerStatus !== 'undefined' && resellerStatus && resellerStatus.isReseller) { %>
+      <div class="rounded-2xl bg-gradient-to-r from-amber-500/20 via-[#141926] to-emerald-500/15 border border-amber-400/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded bg-amber-400 text-black font-display font-black text-[10px] uppercase tracking-wider">
+            🤝 CUENTA MAYORISTA ACTIVA · <%= resellerStatus.badge %> (-<%= resellerStatus.discountPct %>%)
+          </span>
+          <h3 class="font-display font-black text-base sm:text-lg text-white mt-1">
+            Tienes acceso a Precios Mayoristas Ocultos, Recibos Marca Blanca y Excel de Ventas
+          </h3>
+        </div>
+        <a
+          href="/revendedores"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0"
+        >
+          🤝 Ir a mi Panel Revendedor →
+        </a>
+      </div>
+    <% } %>
+
+    <% if (typeof lastCompletedGameOrder !== 'undefined' && lastCompletedGameOrder) { %>
+      <div class="rounded-2xl bg-[#111723] border border-cyan-400/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-neon block">
+            🔁 Recarga Rápida en 1 Clic
+          </span>
+          <h3 class="font-display font-bold text-sm sm:text-base text-white mt-0.5">
+            Última recarga: <span class="text-neon"><%= lastCompletedGameOrder.gameName %></span> (<%= lastCompletedGameOrder.packageName %>) al ID <span class="font-mono text-amber-300"><%= lastCompletedGameOrder.playerId %></span>
+          </h3>
+        </div>
+        <a
+          href="/juego/<%= lastCompletedGameOrder.gameSlug %>#selected-package-summary"
+          class="btn-neon px-5 py-2.5 rounded-xl font-display font-black text-xs uppercase tracking-wider shrink-0"
+        >
+          ⚡ Repetir esta Recarga en 1 Clic →
+        </a>
+      </div>
+    <% } %>
+
     <!-- HISTORIAL DE MIS COMPRAS REALES Y RECIBOS DIGITALES (#10) -->
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6 space-y-4">
       <div class="flex items-center justify-between">
@@ -591,10 +630,15 @@
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="font-display font-black text-sm text-neon"><%= o.code %></span>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= o.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' %>">
-                      <%= o.status === 'entregado' ? 'Entregado 🟢' : 'En Proceso 🟡' %>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border <%= o.status === 'entregado' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : (o.status === 'verificando' ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/30') %>">
+                      <%= o.status === 'entregado' ? 'Entregado 🟢' : (o.status === 'verificando' ? '🔵 Verificando tu QR en Caja (' + (o.takenBy || 'Jhoel') + ')' : 'En Proceso 🟡') %>
                     </span>
                     <span class="text-xs text-white font-semibold"><%= o.gameName %> · <%= o.packageName %></span>
+                    <% if (o.approvedBy || o.dispatchedByCashier) { %>
+                      <span class="px-2 py-0.5 rounded bg-white/5 text-[10px] text-gray-300 font-mono">
+                        👨‍💻 Despachó: <%= o.approvedBy || o.dispatchedByCashier %>
+                      </span>
+                    <% } %>
                   </div>
                   <p class="text-xs text-gray-400">
                     Destino: <strong class="text-gray-200"><%= o.playerId %></strong>
@@ -612,22 +656,42 @@
                       o.modality === 'wallet_topup';
                   %>
                   <% if (!isGameRechargeOrder && o.deliveredCredentials) { %>
-                    <div class="mt-2 rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 space-y-1.5">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-amber-300">
-                          🔐 Datos de la Cuenta / Licencia Entregada
-                        </span>
-                        <button
-                          type="button"
-                          data-copy-text="<%= o.deliveredCredentials %>"
-                          class="px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[10px] cursor-pointer"
-                        >
-                          📋 Copiar Datos
-                        </button>
+                    <!-- IDEA 54: BLOQUEO DE VISIBILIDAD DE CLAVE TRAS VENCIMIENTO -->
+                    <% if (o.credentialDisplay && o.credentialDisplay.isLocked) { %>
+                      <div class="mt-2 rounded-xl bg-rose-500/10 border border-rose-500/40 p-3 text-xs text-rose-200">
+                        <%= o.credentialDisplay.displayText %>
                       </div>
-                      <pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] border border-white/10 rounded-lg p-2.5"><%= o.deliveredCredentials %></pre>
+                    <% } else { %>
+                      <div class="mt-2 rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-amber-300">
+                            🔐 Datos de la Cuenta / Licencia Entregada
+                          </span>
+                          <button
+                            type="button"
+                            data-copy-text="<%= o.deliveredCredentials %>"
+                            class="px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[10px] cursor-pointer"
+                          >
+                            📋 Copiar Datos
+                          </button>
+                        </div>
+                        <pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] border border-white/10 rounded-lg p-2.5"><%= o.deliveredCredentials %></pre>
+                      </div>
+                    <% } %>
+                  <% } %>
+
+                  <!-- IDEA 51: HISTORIAL DE REEMPLAZOS POR GARANTÍA SI EXISTEN -->
+                  <% if (Array.isArray(o.warrantyReplacements) && o.warrantyReplacements.length > 0) { %>
+                    <div class="mt-2 rounded-xl bg-cyan-500/10 border border-cyan-400/35 p-2.5 text-[11px] text-cyan-200 space-y-1">
+                      <span class="font-display font-bold uppercase tracking-wider block">🔄 Historial de Reemplazos por Garantía (<%= o.warrantyReplacements.length %>):</span>
+                      <% o.warrantyReplacements.slice(0, 2).forEach(function(rep) { %>
+                        <p class="font-mono text-[10px] text-gray-300">
+                          • <%= new Date(rep.replacedAt).toLocaleDateString('es-BO') %> (<%= rep.replacedBy %>): <%= rep.reason %> &rarr; <strong class="text-white"><%= rep.newCredentials %></strong>
+                        </p>
+                      <% }); %>
                     </div>
                   <% } %>
+
                   <% if (o.receiptImage) { %>
                     <p class="text-[11px] text-emerald-400/90 flex items-center gap-1">
                       <span>📸 Comprobante adjunto verificado por Caja</span>
@@ -638,25 +702,45 @@
                   <% } %>
 
                   <%
-                    // IDEA 6: GARANTÍA CON CONTADOR DE DÍAS RESTANTES EN "MIS PEDIDOS"
-                    const warrantyInfo = (typeof calculateOrderWarrantyStatus === 'function')
+                    // IDEA 48: SEMÁFORO DE VIGENCIA CON BARRA DE PROGRESO ("DÍA X DE Y")
+                    const warrantyInfo = o.warrantyInfo || ((typeof calculateOrderWarrantyStatus === 'function')
                       ? calculateOrderWarrantyStatus(o)
-                      : null;
+                      : null);
                   %>
                   <% if (warrantyInfo && o.status === 'entregado') { %>
+                    <% const elapsedDays = Math.max(1, (warrantyInfo.totalDays || 30) - (warrantyInfo.daysLeft || 0)); %>
                     <div class="mt-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1.5">
                       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span class="font-display font-bold text-emerald-300">
                           <%= warrantyInfo.label %>
                         </span>
-                        <span class="text-[11px] font-mono text-gray-300">
-                          Cobertura total: <%= warrantyInfo.totalDays %> días
+                        <span class="text-[11px] font-mono text-amber-200">
+                          📅 Día <%= Math.min(warrantyInfo.totalDays, elapsedDays) %> de <%= warrantyInfo.totalDays %> · Te quedan <%= Math.max(0, warrantyInfo.daysLeft) %> días
                         </span>
                       </div>
                       <% const warrantyPct = Math.min(100, Math.max(5, Math.round((warrantyInfo.daysLeft / Math.max(1, warrantyInfo.totalDays)) * 100))); %>
                       <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
                         <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full" style="width: <%= warrantyPct %>%"></div>
                       </div>
+                    </div>
+                  <% } %>
+
+                  <!-- IDEA 44: ENCUESTA RÁPIDA DE 1 CLIC POST-COMPRA ("⚡ AL TOQUE / 👍 TODO BIEN / 🐢 TARDÓ UN POCO") -->
+                  <% if (o.status === 'entregado') { %>
+                    <div class="pt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span class="text-gray-400 font-semibold">¿Qué tal la rapidez de Caja?</span>
+                      <% if (o.postPurchaseFeedback) { %>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold">
+                          ✓ Calificaste: <%= o.postPurchaseFeedback === 'fast' ? '⚡ Al toque' : (o.postPurchaseFeedback === 'slow' ? '🐢 Tardó un poco' : '👍 Todo bien') %>
+                        </span>
+                      <% } else { %>
+                        <form action="/perfil/encuesta-pedido" method="POST" class="inline-flex flex-wrap gap-1.5">
+                          <input type="hidden" name="orderId" value="<%= o.id %>" />
+                          <button type="submit" name="vote" value="fast" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold cursor-pointer">⚡ Al toque</button>
+                          <button type="submit" name="vote" value="good" class="px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold cursor-pointer">👍 Todo bien</button>
+                          <button type="submit" name="vote" value="slow" class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-bold cursor-pointer">🐢 Tardó un poco</button>
+                        </form>
+                      <% } %>
                     </div>
                   <% } %>
                 </div>
@@ -671,7 +755,7 @@
                   const renewMsg = `¡Hola Jhoel (GAMERECHARGES)! Quiero RENOVAR MI MISMA CUENTA / MISMO PERFIL del pedido ${o.code} (${o.gameName} - ${o.packageName}) para no perder mi historial ni mis listas. PIN Caja: ${orderPinCode}. Cuenta/ID actual: ${o.playerId || user.email}. ¿Me confirmas el monto actual en Bs o USDT para enviarte el comprobante?`;
                   const renewWaUrl = `https://wa.me/${waAdminNumber}?text=${encodeURIComponent(renewMsg)}`;
                 %>
-                <!-- IDEA 5: BOTÓN RENOVAR MI MISMA CUENTA / MISMO PERFIL EN /PERFIL -->
+                <!-- IDEA 50: BOTÓN RENOVAR MI MISMA CUENTA / MISMO PERFIL EN /PERFIL -->
                 <% if (o.status === 'entregado') { %>
                   <a
                     href="<%= renewWaUrl %>"
@@ -684,7 +768,17 @@
                   </a>
                 <% } %>
 
-                <!-- IDEA 6: BOTÓN REPORTAR CAÍDA O PEDIR CÓDIGO DE HOGAR / SOPORTE EN 1 CLIC -->
+                <!-- IDEA 4: BOTÓN RECIBO MARCA BLANCA (SIN LOGOS NI PRECIO) -->
+                <a
+                  href="/recibo-marca-blanca/<%= encodeURIComponent(o.code.replace(/^#/, '')) %>"
+                  target="_blank"
+                  class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-display font-bold text-white inline-flex items-center gap-1"
+                  title="Comprobante limpio sin logos ni precios para enviar a tu cliente o amigo"
+                >
+                  <span>📄 Marca Blanca</span>
+                </a>
+
+                <!-- IDEA 15: BOTÓN REPORTAR CAÍDA O PEDIR CÓDIGO DE HOGAR / SOPORTE EN 1 CLIC -->
                 <a
                   href="<%= warrantyWaUrl %>"
                   target="_blank"

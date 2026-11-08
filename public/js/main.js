@@ -17,7 +17,8 @@
     try {
       const url = new URL(window.location.href);
       if (url.searchParams.get('__logout') === '1') {
-        sessionStorage.removeItem(SID_STORAGE_KEY);
+        try { sessionStorage.removeItem(SID_STORAGE_KEY); } catch (e) {}
+        try { localStorage.removeItem(SID_STORAGE_KEY); } catch (e) {}
         window.__GR_SID__ = '';
         url.searchParams.delete('__logout');
         url.searchParams.delete('__sid');
@@ -25,25 +26,23 @@
         return '';
       }
 
-      const urlSid = url.searchParams.get('__sid');
+      const urlSid = url.searchParams.get('__sid') || '';
       const serverSid = typeof window.__GR_SID__ === 'string' && window.__GR_SID__ ? window.__GR_SID__ : '';
-
-      // Si venía __sid en la URL pero el servidor no devolvió sesión activa (ej. reinicio del servidor), limpiar token expirado
-      if (urlSid && !serverSid) {
-        sessionStorage.removeItem(SID_STORAGE_KEY);
-        url.searchParams.delete('__sid');
-        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-        return '';
+      let storedSid = '';
+      try { storedSid = sessionStorage.getItem(SID_STORAGE_KEY) || ''; } catch (e) {}
+      if (!storedSid) {
+        try { storedSid = localStorage.getItem(SID_STORAGE_KEY) || ''; } catch (e) {}
       }
 
-      const activeSid = serverSid || sessionStorage.getItem(SID_STORAGE_KEY) || '';
+      const activeSid = serverSid || urlSid || storedSid || '';
 
-      if (serverSid) {
-        sessionStorage.setItem(SID_STORAGE_KEY, serverSid);
-        window.__GR_SID__ = serverSid;
+      if (activeSid) {
+        try { sessionStorage.setItem(SID_STORAGE_KEY, activeSid); } catch (e) {}
+        try { localStorage.setItem(SID_STORAGE_KEY, activeSid); } catch (e) {}
+        window.__GR_SID__ = activeSid;
       }
 
-      // Si tenemos token en sessionStorage pero la página cargó sin sesión ni __sid en URL, recuperar sesión con __sid
+      // Si tenemos token guardado pero la página cargó sin sesión ni __sid en URL, recuperar sesión con __sid
       if (!serverSid && !urlSid && activeSid && window.location.pathname !== '/login') {
         url.searchParams.set('__sid', activeSid);
         window.location.replace(url.pathname + url.search + url.hash);
@@ -63,7 +62,11 @@
     const origFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       try {
-        const sid = window.__GR_SID__ || sessionStorage.getItem(SID_STORAGE_KEY) || '';
+        const sid =
+          window.__GR_SID__ ||
+          sessionStorage.getItem(SID_STORAGE_KEY) ||
+          localStorage.getItem(SID_STORAGE_KEY) ||
+          '';
         if (sid) {
           init = init || {};
           const headers = new Headers(init.headers || {});
@@ -297,9 +300,8 @@
         const rawHref = link.getAttribute('href') || '';
         if (rawHref.startsWith('/logout')) {
           link.addEventListener('click', () => {
-            try {
-              sessionStorage.removeItem(SID_STORAGE_KEY);
-            } catch (e) {}
+            try { sessionStorage.removeItem(SID_STORAGE_KEY); } catch (e) {}
+            try { localStorage.removeItem(SID_STORAGE_KEY); } catch (e) {}
           });
           return;
         }
@@ -323,8 +325,12 @@
         }
         const action = form.getAttribute('action') || '';
         if (action.startsWith('/') && !action.includes('__sid=')) {
-          const sep = action.includes('?') ? '&' : '?';
-          form.setAttribute('action', `${action}${sep}__sid=${encodeURIComponent(sid)}`);
+          const [pathAndQuery, hash] = action.split('#');
+          const sep = pathAndQuery.includes('?') ? '&' : '?';
+          form.setAttribute(
+            'action',
+            `${pathAndQuery}${sep}__sid=${encodeURIComponent(sid)}${hash ? '#' + hash : ''}`
+          );
         }
       });
     }
@@ -1306,6 +1312,21 @@
 
     // 15. Verificador Automático de Nick por ID de Jugador (Feature 1)
     const btnVerifyNick = document.getElementById('btn-verify-nick');
+    function showStoreToast(msg) {
+      let toast = document.getElementById('gr-store-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'gr-store-toast';
+        toast.className = 'fixed bottom-6 right-6 z-50 max-w-sm px-4 py-3 rounded-xl bg-[#11151d] border border-amber-400/50 text-amber-200 text-xs font-semibold shadow-2xl';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = '⚠️ ' + msg;
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
     if (btnVerifyNick) {
       btnVerifyNick.addEventListener('click', async () => {
         const inputId = document.getElementById('input-player-id');
@@ -1316,7 +1337,7 @@
 
         const playerId = inputId ? inputId.value.trim() : '';
         if (!playerId || playerId.length < 4) {
-          alert('Por favor ingresa un ID de jugador válido (al menos 4 caracteres).');
+          showStoreToast('Por favor ingresa un ID de jugador válido (al menos 4 caracteres).');
           if (inputId) inputId.focus();
           return;
         }
@@ -1337,12 +1358,12 @@
               btnVerifyNick.textContent = '🔍 Verificar Nick';
             }, 3000);
           } else {
-            alert(data.error || 'No se pudo verificar el ID en este momento.');
+            showStoreToast(data.error || 'No se pudo verificar el ID en este momento.');
             btnVerifyNick.disabled = false;
             btnVerifyNick.textContent = '🔍 Verificar Nick';
           }
         } catch (err) {
-          alert('Error de conexión al verificar ID.');
+          showStoreToast('Error de conexión al verificar ID.');
           btnVerifyNick.disabled = false;
           btnVerifyNick.textContent = '🔍 Verificar Nick';
         }
@@ -1355,7 +1376,7 @@
       btnAddToCartDetail.addEventListener('click', () => {
         const selectedCard = document.querySelector('[data-package-card].selected') || document.querySelector('[data-package-card]');
         if (!selectedCard) {
-          alert('Selecciona un paquete primero.');
+          showStoreToast('Selecciona un paquete primero.');
           return;
         }
 
@@ -1384,7 +1405,7 @@
           gameSlug,
           gameName,
           packageId: pkgId,
-          packageName: pkgName,
+          packageName,
           priceBs: pkgPrice,
           gamerPoints: pkgGp,
           playerId,
@@ -1406,7 +1427,7 @@
             btnAddToCartDetail.classList.remove('bg-emerald-500/30', 'text-emerald-300');
           }, 2000);
         } catch (e) {
-          alert('Error al guardar en el carrito.');
+          showStoreToast('Error al guardar en el carrito.');
         }
       });
     }
