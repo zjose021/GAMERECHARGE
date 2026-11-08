@@ -59,41 +59,71 @@
                ? proof.customerName.substring(0, 3) + '***' 
                : proof.customerName + '***';
              const proofUsd = Number((Number(proof.price || 0) / (exchangeRate || 12.11)).toFixed(2));
+             const isWalletCard = /billetera|cr[eé]ditos\s*\(saldo|saldo\s*bs/i.test(`${proof.productName || ''} ${proof.packageName || ''}`);
         %>
-          <div class="rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950/95 border border-emerald-500/30 p-6 flex flex-col justify-between hover:border-emerald-400/60 transition-all shadow-xl">
+          <div class="rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950/95 border <%= isWalletCard ? 'border-amber-500/40 hover:border-amber-400/70' : 'border-emerald-500/30 hover:border-emerald-400/60' %> p-6 flex flex-col justify-between transition-all shadow-xl">
             <div>
               <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
                 <div class="flex items-center gap-2.5">
-                  <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-sm">
-                    ✓
+                  <div class="w-9 h-9 rounded-xl <%= isWalletCard ? 'bg-amber-500/15 border-amber-500/40 text-amber-400' : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400' %> border flex items-center justify-center font-black text-sm">
+                    <%= isWalletCard ? '💳' : '✓' %>
                   </div>
                   <div>
-                    <span class="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">Entrega Manual Verificada</span>
+                    <span class="text-[10px] font-black uppercase tracking-widest <%= isWalletCard ? 'text-amber-400' : 'text-emerald-400' %> block">
+                      <%= isWalletCard ? 'Recarga de Saldo Web' : 'Entrega Verificada' %>
+                    </span>
                     <span class="font-mono text-sm font-black text-white"><%= proof.orderCode %></span>
                   </div>
                 </div>
                 <span class="text-[11px] text-slate-400 font-mono"><%= dateStr %></span>
               </div>
 
-              <div class="space-y-2.5 text-xs mb-4">
+              <div class="space-y-2 text-xs mb-4 bg-slate-950/70 border border-white/10 rounded-2xl p-3.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-slate-400">Cliente Real:</span>
-                  <span class="font-bold text-white"><%= maskedName %></span>
+                  <span class="text-slate-400">👤 <%= isWalletCard ? 'Usuario Web:' : 'Cliente:' %></span>
+                  <span class="font-mono font-bold text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30"><%= maskedName %></span>
                 </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400">Producto:</span>
-                  <span class="font-extrabold text-cyan-300 text-right"><%= proof.productName %></span>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400">Paquete:</span>
-                  <span class="font-semibold text-slate-200 text-right"><%= proof.packageName %></span>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-400">Monto Pagado:</span>
-                  <span class="font-black text-emerald-400 DualPrice" data-price-bs="<%= proof.price %>" data-price-usd="<%= proofUsd %>">
-                    $<%= proofUsd.toFixed(2) %> USD (<%= Number(proof.price).toFixed(2) %> <%= proof.currency %>)
-                  </span>
-                </div>
+                <% if (isWalletCard) { %>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">💰 Saldo Cargado:</span>
+                    <span class="font-black text-amber-400">+<%= Number(proof.price).toFixed(2) %> Bs</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">🪙 Equivalencia:</span>
+                    <span class="font-semibold text-slate-200"><%= Number(proof.price).toFixed(2) %> Créditos Web</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">🏦 Pagado por:</span>
+                    <span class="font-semibold text-indigo-300 text-right"><%= proof.paymentMethod === 'qr-bolivia' ? 'QR Bolivia / Yape' : (proof.paymentMethod || 'QR Bolivia / Yape') %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">⚡ Estado del Saldo:</span>
+                    <span class="font-bold text-emerald-300 text-right">Disponible en su cuenta ✅</span>
+                  </div>
+                <% } else { %>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">📦 Producto:</span>
+                    <span class="font-extrabold text-cyan-300 text-right"><%= proof.productName %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">🏷️ Paquete / Plan:</span>
+                    <span class="font-semibold text-slate-200 text-right"><%= proof.packageName %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">💰 Precio:</span>
+                    <span class="font-black text-emerald-400 DualPrice" data-price-bs="<%= proof.price %>" data-price-usd="<%= proofUsd %>">
+                      <%= Number(proof.price).toFixed(2) %> <%= proof.currency %>
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">💳 Pago por:</span>
+                    <span class="font-semibold text-indigo-300 text-right"><%= proof.paymentMethod === 'qr-bolivia' ? 'QR Bolivia / Yape' : (proof.paymentMethod || 'QR Bolivia / Yape') %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">🛡️ Estado:</span>
+                    <span class="font-bold text-emerald-300 text-right">Entregado con garantía ✅</span>
+                  </div>
+                <% } %>
               </div>
 
               <% if (proof.deliveryProofImage) { %>
@@ -144,7 +174,7 @@
       </div>
     <% } %>
 
-    <!-- IDEA 3: CAPTURAS REALES DE WHATSAPP / DISCORD EN "REFERENCIAS DE CLIENTES" (100% BASE DE DATOS) -->
+    <!-- CAPTURAS REALES DE WHATSAPP / DISCORD EN "REFERENCIAS DE CLIENTES" (100% BASE DE DATOS) -->
     <div id="referencias-chat" class="mt-14 pt-10 border-t border-white/10 space-y-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -152,10 +182,10 @@
             💬 REFERENCIAS REALES DE WHATSAPP &amp; DISCORD
           </span>
           <h2 class="text-2xl md:text-3xl font-extrabold font-display text-white">
-            Capturas Reales de Chats de Clientes
+            Capturas Reales de Chats de Clientes (Ficha Completa)
           </h2>
           <p class="text-slate-400 text-xs sm:text-sm max-w-2xl mt-1">
-            Capturas reales subidas directamente por Caja (<strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>) cuando el cliente confirma en WhatsApp o Discord: <em>"Ya me llegó bro, gracias"</em>. Cero capturas falsas.
+            Capturas reales subidas directamente por Caja (<strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong>) con ticket de referencia, modalidad entregada, monto y garantía activa.
           </p>
         </div>
         <% if (user && (user.role === 'admin' || user.role === 'subadmin')) { %>
@@ -177,16 +207,28 @@
         </div>
       <% } else { %>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <% chatReferences.forEach((ref) => { %>
+          <% chatReferences.forEach((ref) => {
+               const refTicket = ref.ticketCode || ('#PRF-' + String(ref.id || '0000').replace(/[^0-9]/g, '').slice(-4).padStart(4, '0'));
+               const refPlan = ref.planModalidad || (/spotify|netflix|disney|max|prime|youtube|crunchyroll/i.test(ref.productName || '') ? 'Cuenta Completa / 1 Perfil (30 Días)' : 'Entrega Digital Instantánea');
+               const refAmountBs = Number(ref.amountBs) > 0 ? Number(ref.amountBs) : (/spotify/i.test(ref.productName || '') ? 25 : 35);
+               const refAmountUsd = (refAmountBs / (exchangeRate || 9.65)).toFixed(2);
+               const refPayment = ref.paymentMethodLabel || 'QR Simple Bolivia (BNB / Tigo Money / Yape)';
+               const refWarranty = ref.warrantyLabel || 'Garantía Oficial 30 Días · Soporte 24/7';
+          %>
             <div class="rounded-3xl bg-slate-900/90 border border-cyan-500/30 overflow-hidden flex flex-col justify-between shadow-xl">
               <div>
                 <div class="p-4 border-b border-white/10 flex items-center justify-between gap-2">
                   <div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <%= ref.channel === 'Discord' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' %>">
-                      <%= ref.channel === 'Discord' ? '👾 Discord' : '📲 WhatsApp' %>
-                    </span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <%= ref.channel === 'Discord' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' %>">
+                        <%= ref.channel === 'Discord' ? '👾 Discord' : '📲 WhatsApp' %>
+                      </span>
+                      <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono font-bold text-amber-300">
+                        <%= refTicket %>
+                      </span>
+                    </div>
                     <h3 class="font-display font-bold text-sm text-white mt-1.5"><%= ref.productName %></h3>
-                    <p class="text-[11px] text-slate-400">Cliente: <strong class="text-slate-200"><%= ref.clientNick %></strong></p>
+                    <p class="text-[11px] text-slate-400">Cliente: <code class="text-emerald-300 font-mono font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded"><%= ref.clientNick %> ✅</code></p>
                   </div>
                   <div class="text-right space-y-1">
                     <span class="text-[10px] font-mono text-slate-400 block">
@@ -196,13 +238,34 @@
                       <form action="/admin/resend-discord-proof" method="POST">
                         <input type="hidden" name="refId" value="<%= ref.id %>" />
                         <input type="hidden" name="returnTo" value="/proofs" />
-                        <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-[10px] cursor-pointer">
-                          📢 Enviar a Discord
+                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-[10px] cursor-pointer shadow">
+                          📢 Enviar Proof Rico a Discord
                         </button>
                       </form>
                     <% } %>
                   </div>
                 </div>
+
+                <!-- Ficha Técnica de la Referencia -->
+                <div class="px-4 py-3 bg-slate-950/80 border-b border-white/10 space-y-1.5 text-[11px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-400">🏷️ Plan / Modalidad:</span>
+                    <span class="font-semibold text-cyan-200 text-right"><%= refPlan %></span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-400">💰 Monto Pagado:</span>
+                    <span class="font-extrabold text-emerald-400 text-right"><%= refAmountBs.toFixed(2) %> Bs (~$<%= refAmountUsd %> USD)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-400">🏦 Pago:</span>
+                    <span class="font-semibold text-indigo-300 text-right"><%= refPayment %></span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-400">🛡️ Garantía:</span>
+                    <span class="font-bold text-emerald-300 text-right"><%= refWarranty %></span>
+                  </div>
+                </div>
+
                 <a href="<%= ref.imageUrl %>" target="_blank" rel="noopener noreferrer" class="block bg-black/60 overflow-hidden group">
                   <img
                     src="<%= ref.imageUrl %>"

@@ -900,6 +900,19 @@
                       </button>
                     </form>
 
+                    <!-- Enviar como Proof Completo al Canal de Compras en Discord -->
+                    <form action="/admin/resend-discord-proof" method="POST" class="inline">
+                      <input type="hidden" name="renewalId" value="<%= item.id %>" />
+                      <input type="hidden" name="returnTo" value="/admin#control-renovaciones" />
+                      <button
+                        type="submit"
+                        class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-[11px] font-display font-black cursor-pointer shadow"
+                        title="Publicar esta venta de WhatsApp como Proof Completo en el canal de Compras de Discord"
+                      >
+                        🏆 Enviar Proof (Compras)
+                      </button>
+                    </form>
+
                     <!-- Si NO va a renovar: Cancelar y pasar a LIBRE para otro usuario -->
                     <form action="/admin/vencimientos/cancelar-liberar" method="POST" class="inline">
                       <input type="hidden" name="renewalId" value="<%= item.id %>" />
@@ -2269,40 +2282,78 @@
           </div>
         </form>
 
-        <!-- IDEA 3: SUBIR CAPTURA REAL DE WHATSAPP / DISCORD PARA /proofs -->
+        <!-- IDEA 3: SUBIR CAPTURA REAL DE WHATSAPP / DISCORD PARA /proofs Y DISCORD COMPRAS -->
         <div id="referencias-chat" class="pt-4 border-t border-white/10 space-y-3">
           <div>
-            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">💬 Subir Captura Real de Chat (WhatsApp / Discord)</p>
-            <p class="text-[11px] text-gray-400">Publica capturas reales de clientes confirmando su entrega en la página pública <a href="/proofs#referencias-chat" class="text-cyan-300 underline">/proofs</a>.</p>
+            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">🏆 Subir Proof / Captura Real de Entrega (Se publica en /proofs y en Discord Compras con Ficha Completa)</p>
+            <p class="text-[11px] text-gray-400">Incluye Ticket #PRF, Cliente, Producto, Plan/Modalidad, Monto en Bs y USD, Método de Pago, Garantía Oficial, GamerPoints y link directo de compra en <a href="/proofs#referencias-chat" class="text-cyan-300 underline">/proofs</a> y Discord.</p>
           </div>
-          <form action="/admin/referencias-chat/agregar" method="POST" class="space-y-2.5 bg-[#0d0f12] border border-white/10 rounded-xl p-3.5">
+          <form action="/admin/referencias-chat/agregar" method="POST" class="space-y-2.5 bg-[#0d0f12] border border-emerald-500/25 rounded-xl p-3.5">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
                 name="clientNick"
-                placeholder="Nick del cliente (Ej: Carlos_BO)"
+                placeholder="Nick del cliente (Ej: Ta*ck o Carlos_BO)"
                 class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
               />
               <input
                 type="text"
                 name="productName"
                 required
-                placeholder="Producto entregado (Ej: Netflix 1 Año)"
+                placeholder="Producto entregado (Ej: Spotify Premium)"
                 class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
               />
               <select
                 name="channel"
                 class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
               >
-                <option value="WhatsApp">📲 WhatsApp</option>
-                <option value="Discord">👾 Discord</option>
+                <option value="WhatsApp">📲 WhatsApp Oficial</option>
+                <option value="Discord">👾 Discord Oficial</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <select
+                name="planModalidad"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-amber-400/35 text-xs text-white font-semibold"
+              >
+                <option value="👑 Cuenta Completa Individual · Plan Mensual (30 Días)">👑 Cuenta Completa (1 Mes)</option>
+                <option value="👤 1 Perfil Privado con PIN · Plan Mensual (30 Días)">👤 1 Perfil Privado (1 Mes)</option>
+                <option value="📅 Plan Anual Completo (12 Meses)">📅 Plan Anual (12 Meses)</option>
+                <option value="📅 Plan Extendido (24 Meses)">📅 Plan 2 Años (24 Meses)</option>
+                <option value="💎 Recarga Directa a Cuenta (UID Jugador)">💎 Recarga Directa Juego (UID)</option>
+                <option value="🎁 Código Digital / Gift Card Oficial">🎁 Código Digital / Gift Card</option>
+              </select>
+              <input
+                type="number"
+                step="0.5"
+                min="1"
+                name="amountBs"
+                placeholder="Monto en Bs (Ej: 25.00)"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-emerald-400/35 text-xs text-white font-mono"
+              />
+              <select
+                name="paymentMethodLabel"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              >
+                <option value="📱 Pago por QR Simple Bolivia / Yape">📱 QR Simple Bolivia / Yape</option>
+                <option value="🪙 Binance Pay (USDT Cripto)">🪙 Binance Pay (USDT)</option>
+                <option value="💳 Créditos Billetera GAMERECHARGES">💳 Créditos GAMERECHARGES</option>
+                <option value="🏦 Transferencia Bancaria Bolivia">🏦 Transferencia Bancaria</option>
+              </select>
+              <select
+                name="warrantyLabel"
+                class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
+              >
+                <option value="🛡️ Garantía Total 30 Días · Soporte 24/7">🛡️ Garantía Total 30 Días</option>
+                <option value="🛡️ Garantía Total 12 Meses · Soporte 24/7">🛡️ Garantía Total 1 Año</option>
+                <option value="✅ Entrega Inmediata 100% Verificada">✅ Entrega Definitiva 100%</option>
               </select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="text"
                 name="caption"
-                placeholder="Mensaje corto (Ej: Ya entró el perfil privado bro, gracias)"
+                placeholder="Nota / Confirmación (Ej: Cuenta mensual Spotify entregada al toque)"
                 class="px-3 py-2 rounded-lg bg-[#141923] border border-white/15 text-xs text-white"
               />
               <input
@@ -2323,23 +2374,26 @@
               />
               <button
                 type="submit"
-                class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-bold text-xs cursor-pointer"
+                class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs cursor-pointer shadow"
               >
-                + Publicar Captura Real en Proofs
+                🏆 Publicar Proof Completo en /proofs + Discord Compras
               </button>
             </div>
           </form>
 
           <% if (typeof chatReferences !== 'undefined' && chatReferences && chatReferences.length > 0) { %>
-            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">
               <% chatReferences.forEach(function(cr) { %>
-                <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#0d0f12] border border-white/10 text-xs">
-                  <span class="truncate text-gray-200"><strong><%= cr.productName %></strong> · <%= cr.clientNick %> (<%= cr.channel %>)</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0d0f12] border border-white/10 text-xs">
+                  <div class="truncate text-gray-200">
+                    <span class="font-mono text-emerald-400 font-bold mr-1"><%= cr.ticketCode || '#PRF' %></span>
+                    <strong><%= cr.productName %></strong> · <span class="text-amber-300"><%= cr.planModalidad || 'Entrega Oficial' %></span> · Cliente: <strong><%= cr.clientNick %></strong> (<%= cr.channel %>)
+                  </div>
                   <div class="flex items-center gap-2 shrink-0">
                     <form action="/admin/resend-discord-proof" method="POST" class="inline">
                       <input type="hidden" name="refId" value="<%= cr.id %>" />
-                      <button type="submit" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-300 font-bold text-[11px] cursor-pointer">
-                        📢 Enviar a Discord Compras
+                      <button type="submit" class="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-300 font-bold text-[11px] cursor-pointer">
+                        📢 Reenviar Proof Completo a Discord
                       </button>
                     </form>
                     <form action="/admin/referencias-chat/eliminar" method="POST" class="inline">
@@ -3941,6 +3995,33 @@
       </div>
     </div>
 
+    <!-- HERRAMIENTA EXCLUSIVA SOLO ADMINS: SACAR CÓDIGO DE 6 DÍGITOS DE NETFLIX (taikhoan24h.vn) -->
+    <div class="rounded-xl bg-gradient-to-r from-rose-950/60 via-[#15111e] to-[#0f131d] border border-rose-500/40 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 font-display font-black text-[10px] uppercase tracking-wider">
+            🔒 EXCLUSIVO SOLO ADMINS (OCULTO AL PÚBLICO)
+          </span>
+          <span class="text-xs font-display font-extrabold text-white">
+            🔑 Portal de Código de 6 Dígitos por Correo · Solo para Cuentas Netflix
+          </span>
+        </div>
+        <p class="text-[11px] text-gray-300 leading-relaxed">
+          Cuando inicies sesión o le pases una cuenta de <strong>Netflix</strong> al cliente, luego de poner la contraseña pide un <strong>código de 6 dígitos enviado al correo</strong>. Copia el correo de la cuenta de Netflix abajo y entra a <code class="text-rose-300 font-mono">https://taikhoan24h.vn</code> para obtener el código de 6 dígitos al instante.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a
+          href="https://taikhoan24h.vn"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-black font-display font-black text-xs uppercase tracking-wider shadow-lg shadow-rose-500/20 transition-all"
+        >
+          🔑 Abrir taikhoan24h.vn (Código 6 Dígitos) ↗
+        </a>
+      </div>
+    </div>
+
     <!-- Formulario para añadir nueva Cuenta o Perfil a la Bóveda -->
     <form action="/admin/boveda/agregar-cuenta" method="POST" class="rounded-xl bg-[#0b0e14] border border-purple-500/30 p-4 space-y-3">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -4017,15 +4098,32 @@
         <div class="flex flex-wrap items-center gap-2 flex-1">
           <input
             type="text"
+            name="accountAlias"
+            placeholder="🏷️ Etiqueta (Ej: Spotify 1, Netflix 2)"
+            class="w-full sm:w-48 px-3 py-1.5 rounded-lg bg-[#121722] border border-purple-400/35 text-xs text-white"
+          />
+          <select
+            name="specificProfileNumber"
+            class="w-full sm:w-48 px-3 py-1.5 rounded-lg bg-[#121722] border border-cyan-400/35 text-xs text-cyan-200 font-bold"
+          >
+            <option value="">🎯 N° de Perfil específico (Opcional)</option>
+            <option value="1">🎯 Perfil: 1</option>
+            <option value="2">🎯 Perfil: 2</option>
+            <option value="3">🎯 Perfil: 3</option>
+            <option value="4">🎯 Perfil: 4</option>
+            <option value="5">🎯 Perfil: 5</option>
+          </select>
+          <input
+            type="text"
             name="assignedUserNick"
-            placeholder="👤 Cliente asignado (Opcional - déjalo vacío si está Libre)"
-            class="w-full sm:w-72 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
+            placeholder="👤 Cliente asignado (Opcional - vacío si está Libre)"
+            class="w-full sm:w-56 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
           />
           <input
             type="text"
             name="pin"
-            placeholder="🔢 PIN (Opcional, ej: 2111)"
-            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white font-mono"
+            placeholder="🔢 PIN (Opcional)"
+            class="w-full sm:w-32 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white font-mono"
           />
         </div>
         <button
@@ -4047,18 +4145,31 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <% vaultAccounts.forEach(function(acc) { 
           const displayPlatform = acc.platform || acc.serviceName || 'Streaming';
+          const isNetflixAcc = /netflix/i.test(displayPlatform) || Boolean(acc.adminOtpPortalUrl);
+          const otpPortal = acc.adminOtpPortalUrl || 'https://taikhoan24h.vn';
           const isFullAcc = acc.accountMode === 'cuenta_completa' || (acc.profiles && acc.profiles.length === 1 && (acc.profiles[0].isFullAccount || acc.profiles[0].profileName === 'Cuenta Completa'));
           const isSingleProf = !isFullAcc && (acc.accountMode === '1_perfil' || (acc.profiles && acc.profiles.length === 1));
           const modeBadgeText = acc.accountModeLabel || (isFullAcc ? '👑 Cuenta Completa' : isSingleProf ? '👤 1 Perfil (Aparte)' : `👥 ${(acc.profiles || []).length} Perfiles`);
           const expDateVal = acc.expiresAt ? new Date(acc.expiresAt).toISOString().slice(0, 10) : '';
+          const targetProfLabel = acc.specificProfileNumber ? `Perfil #${acc.specificProfileNumber}` : (isFullAcc ? 'Cuenta Completa' : 'Perfil asignado');
         %>
-          <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-4 space-y-3">
+          <div class="rounded-xl bg-[#0b0e14] border <%= isNetflixAcc ? 'border-rose-500/35' : 'border-white/10' %> p-4 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-2.5">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-2.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/30 text-purple-200 font-display font-bold text-xs">
                     🎬 <%= displayPlatform %>
                   </span>
+                  <% if (acc.accountAlias) { %>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-extrabold text-[11px]">
+                      🏷️ <%= acc.accountAlias %>
+                    </span>
+                  <% } %>
+                  <% if (acc.specificProfileNumber) { %>
+                    <span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-400/40 text-rose-200 font-mono font-extrabold text-[11px]">
+                      🎯 Perfil: <%= acc.specificProfileNumber %>
+                    </span>
+                  <% } %>
                   <span class="px-2 py-0.5 rounded text-[11px] font-bold <%= isFullAcc ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/35' %>">
                     <%= modeBadgeText %>
                   </span>
@@ -4066,30 +4177,75 @@
                     <span class="text-[10px] font-mono text-gray-400">📅 Vence: <%= expDateVal %></span>
                   <% } %>
                 </div>
-                <div class="text-xs">
-                  <strong class="text-white font-mono"><%= acc.email %></strong>
-                  <span class="text-gray-400 font-mono text-[11px] ml-1.5">(Clave: <code class="text-amber-300"><%= acc.password %></code>)</span>
+                <div class="text-xs flex flex-wrap items-center gap-2 pt-0.5">
+                  <span>📧 <strong class="text-white font-mono select-all"><%= acc.email %></strong></span>
+                  <span class="text-gray-400 font-mono text-[11px]">🔑 Contra: <code class="text-amber-300 font-bold select-all"><%= acc.password %></code></span>
                 </div>
               </div>
 
-              <form action="/admin/boveda/eliminar-cuenta" method="POST" class="inline">
-                <input type="hidden" name="vaultId" value="<%= acc.id %>" />
-                <button type="submit" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[11px] text-rose-300 font-bold cursor-pointer">
-                  🗑️ Eliminar
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="var txt = '🎬 *' + <%= JSON.stringify(displayPlatform) %> + '*\n📧 *Correo:* ' + <%= JSON.stringify(acc.email) %> + '\n🔑 *Contraseña:* ' + <%= JSON.stringify(acc.password) %> + (<%= JSON.stringify(acc.specificProfileNumber || '') %> ? ('\n👤 *Perfil asignado:* Perfil ' + <%= JSON.stringify(acc.specificProfileNumber || '') %>) : (<%= isFullAcc ? 'true' : 'false' %> ? '\n👑 *Modalidad:* Cuenta Completa' : '')); navigator.clipboard.writeText(txt); this.textContent = '✅ Copiado para Cliente'; var self = this; setTimeout(function(){ self.textContent = '📋 Copiar Entrega'; }, 2000);"
+                  class="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-[11px] text-emerald-300 font-bold cursor-pointer"
+                  title="Copia el Correo, Contraseña y Perfil listos para enviar al cliente por WhatsApp (sin mostrar links de admin)"
+                >
+                  📋 Copiar Entrega
                 </button>
-              </form>
+                <form action="/admin/boveda/eliminar-cuenta" method="POST" class="inline">
+                  <input type="hidden" name="vaultId" value="<%= acc.id %>" />
+                  <button type="submit" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[11px] text-rose-300 font-bold cursor-pointer">
+                    🗑️
+                  </button>
+                </form>
+              </div>
             </div>
 
-            <!-- Casillas de Cuenta Completa o Perfiles (1 a 6) -->
-            <div class="grid grid-cols-1 <%= (acc.profiles || []).length === 1 ? 'sm:grid-cols-1' : (acc.profiles || []).length === 2 ? 'sm:grid-cols-2' : (acc.profiles || []).length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-5' %> gap-2">
+            <!-- BARRA EXCLUSIVA SOLO ADMIN PARA CUENTAS NETFLIX: SACAR CÓDIGO DE 6 DÍGITOS EN TAIKHOAN24H.VN -->
+            <% if (isNetflixAcc) { %>
+              <div class="rounded-lg bg-rose-950/40 border border-rose-500/35 p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-[11px] text-rose-200 font-semibold flex items-center gap-1.5">
+                    <span>🔒 <strong>SOLO ADMIN:</strong> Código de 6 dígitos por correo luego de poner la contraseña</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="navigator.clipboard.writeText(<%= JSON.stringify(acc.email) %>); window.open(<%= JSON.stringify(otpPortal) %>, '_blank', 'noopener');"
+                    class="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-black font-display font-black text-[11px] cursor-pointer shadow"
+                  >
+                    🔑 Copiar Correo + Abrir taikhoan24h.vn ↗
+                  </button>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+                  <input
+                    type="text"
+                    maxlength="8"
+                    id="otp-code-<%= acc.id %>"
+                    placeholder="Pega aquí el código de 6 dígitos sacado de taikhoan24h.vn..."
+                    class="flex-1 px-2.5 py-1 rounded bg-[#090d14] border border-rose-400/30 text-xs text-white font-mono"
+                  />
+                  <button
+                    type="button"
+                    onclick="var cInput = document.getElementById('otp-code-<%= acc.id %>'); var codeVal = (cInput && cInput.value ? cInput.value.trim() : 'XXXXXX'); var msg = '🔑 *Código de 6 dígitos para iniciar sesión en tu Netflix (' + <%= JSON.stringify(targetProfLabel) %> + '):*\n👉 *' + codeVal + '*\n\n_(Ingrésalo ahora en tu pantalla de Netflix después de poner la contraseña)_'; navigator.clipboard.writeText(msg); this.textContent = '✅ Código Copiado'; var btnSelf = this; setTimeout(function(){ btnSelf.textContent = '📲 Copiar Código 6 Dígitos para Cliente'; }, 2200);"
+                    class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[11px] cursor-pointer shrink-0"
+                  >
+                    📲 Copiar Código 6 Dígitos para Cliente
+                  </button>
+                </div>
+              </div>
+            <% } %>
+
+            <!-- Casillas de Cuenta Completa o Perfiles (1 a 5) -->
+            <div class="grid grid-cols-1 <%= (acc.profiles || []).length === 1 ? 'sm:grid-cols-1' : (acc.profiles || []).length === 2 ? 'sm:grid-cols-2' : (acc.profiles || []).length === 3 ? 'sm:grid-cols-3' : (acc.profiles || []).length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5' %> gap-2">
               <% (acc.profiles || []).forEach(function(slot) { 
                 const slotIsFull = isFullAcc || slot.isFullAccount || slot.profileName === 'Cuenta Completa';
                 const assignedName = slot.assignedUserNick || slot.clientNick || 'Ocupado';
+                const isTargetSlot = acc.specificProfileNumber && Number(acc.specificProfileNumber) === Number(slot.slotNumber);
               %>
-                <div class="p-2.5 rounded-lg border text-[11px] flex flex-col justify-between gap-2 <%= slot.status === 'ocupado' ? 'bg-rose-500/10 border-rose-500/35 text-rose-200' : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200' %>">
+                <div class="p-2.5 rounded-lg border text-[11px] flex flex-col justify-between gap-2 <%= slot.status === 'ocupado' ? 'bg-rose-500/10 border-rose-500/35 text-rose-200' : isTargetSlot ? 'bg-amber-500/15 border-amber-400/60 text-amber-200 ring-1 ring-amber-400/50' : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200' %>">
                   <div>
                     <div class="font-display font-bold flex items-center justify-between gap-1">
-                      <span><%= slotIsFull ? '👑 Cuenta Completa' : `👤 Perfil #${slot.slotNumber}` %></span>
+                      <span><%= slotIsFull ? '👑 Cuenta Completa' : `👤 Perfil #${slot.slotNumber}` %><%= isTargetSlot ? ' 🎯' : '' %></span>
                       <% if (!slotIsFull && slot.pin && slot.pin !== 'Sin PIN') { %>
                         <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/30">PIN <%= slot.pin %></span>
                       <% } %>
@@ -4129,11 +4285,11 @@
             <!-- Editor rápido de la cuenta en Bóveda -->
             <details class="pt-1 border-t border-white/5 text-xs">
               <summary class="text-[11px] text-purple-300 hover:text-purple-200 cursor-pointer font-semibold select-none">
-                ✏️ Editar Cuenta / Cambiar entre Cuenta Completa o 1, 2, 3, 4, 5 Perfiles (Máx. 5)
+                ✏️ Editar Cuenta / Etiqueta / Perfil Específico o Modalidad (Máx. 5 Perfiles)
               </summary>
               <form action="/admin/boveda/actualizar-cuenta" method="POST" class="mt-2 p-2.5 rounded-lg bg-[#121722] border border-white/10 space-y-2">
                 <input type="hidden" name="vaultId" value="<%= acc.id %>" />
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label class="block text-[10px] uppercase text-gray-400 mb-0.5">Cuenta / Plataforma</label>
                     <select name="platform" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white">
@@ -4141,6 +4297,10 @@
                         <option value="<%= platName %>" <%= displayPlatform === platName ? 'selected' : '' %>><%= platName %></option>
                       <% }); %>
                     </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase text-emerald-300 mb-0.5">Etiqueta (Ej: Spotify 1, Netflix 2)</label>
+                    <input type="text" name="accountAlias" value="<%= acc.accountAlias || '' %>" placeholder="Ej: Netflix 1" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-emerald-400/35 text-xs text-white" />
                   </div>
                   <div>
                     <label class="block text-[10px] uppercase text-amber-300 mb-0.5">Modalidad / N° de Perfiles (Máx. 5)</label>
@@ -4154,9 +4314,17 @@
                     </select>
                   </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                   <input type="text" name="email" value="<%= acc.email %>" placeholder="Correo" class="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white font-mono" />
                   <input type="text" name="password" value="<%= acc.password %>" placeholder="Clave" class="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white font-mono" />
+                  <select name="specificProfileNumber" class="px-2 py-1 rounded bg-[#0b0e14] border border-cyan-400/35 text-xs text-cyan-200 font-bold">
+                    <option value="">Sin perfil fijo</option>
+                    <option value="1" <%= Number(acc.specificProfileNumber) === 1 ? 'selected' : '' %>>🎯 Perfil: 1</option>
+                    <option value="2" <%= Number(acc.specificProfileNumber) === 2 ? 'selected' : '' %>>🎯 Perfil: 2</option>
+                    <option value="3" <%= Number(acc.specificProfileNumber) === 3 ? 'selected' : '' %>>🎯 Perfil: 3</option>
+                    <option value="4" <%= Number(acc.specificProfileNumber) === 4 ? 'selected' : '' %>>🎯 Perfil: 4</option>
+                    <option value="5" <%= Number(acc.specificProfileNumber) === 5 ? 'selected' : '' %>>🎯 Perfil: 5</option>
+                  </select>
                   <input type="date" name="expiresAt" value="<%= expDateVal %>" class="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white font-mono" />
                 </div>
                 <div class="flex justify-end">

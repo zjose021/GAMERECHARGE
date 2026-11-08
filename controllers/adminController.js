@@ -1001,11 +1001,12 @@ async function resendDiscordProof(req, res) {
   try {
     const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
     const refId = req.body && req.body.refId ? String(req.body.refId).trim() : '';
+    const renewalId = req.body && req.body.renewalId ? String(req.body.renewalId).trim() : '';
     const returnTo = req.body && req.body.returnTo ? String(req.body.returnTo).trim() : '';
 
     const db = await readDB();
 
-    // Caso 1: Enviar una Captura de Chat guardada (#referencias-chat)
+    // Caso 1: Enviar una Captura de Chat guardada específica (#referencias-chat)
     if (refId) {
       const chatRef = (db.chatReferences || []).find((r) => r.id === refId);
       if (!chatRef) {
@@ -1021,29 +1022,65 @@ async function resendDiscordProof(req, res) {
         );
       }
       const okUrl = returnTo === '/proofs'
-        ? `/proofs?notice=${encodeURIComponent(`✅ Captura de ${chatRef.productName} (${chatRef.clientNick}) enviada a Discord Compras`)}#referencias-chat`
-        : `/admin?notice=${encodeURIComponent(`✅ Captura guardada de "${chatRef.productName}" (${chatRef.clientNick}) enviada con éxito al Webhook de Compras de Discord.`)}#referencias-chat`;
+        ? `/proofs?notice=${encodeURIComponent(`✅ Proof de ${chatRef.productName} (${chatRef.clientNick}) enviado a Discord Compras`)}#referencias-chat`
+        : `/admin?notice=${encodeURIComponent(`✅ Proof guardado de "${chatRef.productName}" (${chatRef.clientNick}) enviado con ficha completa al Webhook de Compras de Discord.`)}#referencias-chat`;
       return res.redirect(okUrl);
     }
 
-    // Caso 2: Enviar un Pedido / Proof Guardado (por ID/código o el último entregado/registrado)
+    // Caso 2: Enviar Proof desde un producto registrado en Control de Vencimientos WhatsApp (#control-renovaciones)
+    if (renewalId) {
+      const ren = (db.manualRenewals || []).find((m) => m.id === renewalId);
+      if (!ren) {
+        return res.redirect('/admin?error=Registro+de+vencimiento+no+encontrado#control-renovaciones');
+      }
+      const matchingChatRef = (db.chatReferences || []).find(
+        (r) =>
+          String(r.productName || '').toLowerCase() === String(ren.productName || '').toLowerCase()
+      );
+      const sentRenProof = await sendDiscordChatReferenceProofEmbed(
+        {
+          id: ren.id,
+          clientNick: ren.customerName || 'Cliente Verificado',
+          productName: ren.productName || 'Suscripción Streaming',
+          planModalidad: `👑 Cuenta / Perfil · ${ren.billingCycleLabel || 'Mensual (1 Mes)'}`,
+          channel: 'WhatsApp',
+          caption: `Cuenta ${ren.productName} (${ren.billingCycleLabel || 'Mensual'}) activada y entregada con Garantía Oficial.`,
+          imageUrl: matchingChatRef ? matchingChatRef.imageUrl : null,
+          createdAt: ren.createdAt || new Date().toISOString(),
+        },
+        db.settings
+      );
+      if (!sentRenProof) {
+        return res.redirect(
+          '/admin?error=No+se+pudo+enviar+el+Proof+al+Webhook+de+Compras#control-renovaciones'
+        );
+      }
+      return res.redirect(
+        `/admin?notice=${encodeURIComponent(
+          `🏆 ¡Proof de "${ren.productName}" (${ren.customerName}) enviado con ficha completa al Webhook de Compras en Discord!`
+        )}#control-renovaciones`
+      );
+    }
+
+    // Caso 3: Si no se pasó orderId específico y hay una captura en #referencias-chat, enviarla también
+    if (!orderId && Array.isArray(db.chatReferences) && db.chatReferences.length > 0) {
+      const latestChatRef = db.chatReferences[0];
+      const sentRef = await sendDiscordChatReferenceProofEmbed(latestChatRef, db.settings);
+      if (sentRef) {
+        return res.redirect(
+          `/admin?notice=${encodeURIComponent(
+            `🏆 ¡Proof guardado de "${latestChatRef.productName}" (${latestChatRef.clientNick}) enviado con ficha completa al Webhook de Compras en Discord!`
+          )}#gestor-pedidos`
+        );
+      }
+    }
+
+    // Caso 4: Enviar un Pedido / Proof Guardado (por ID/código o el último entregado/registrado)
     const targetOrder = orderId
       ? (db.orders || []).find((o) => o.id === orderId || o.code === orderId)
       : (db.orders || []).find((o) => o.status === 'entregado') || (db.orders || [])[0];
 
     if (!targetOrder) {
-      // Si no hay órdenes pero sí hay referencias de chat guardadas, enviar la última referencia
-      const latestChatRef = (db.chatReferences || [])[0];
-      if (latestChatRef) {
-        const sentRef = await sendDiscordChatReferenceProofEmbed(latestChatRef, db.settings);
-        if (sentRef) {
-          return res.redirect(
-            `/admin?notice=${encodeURIComponent(
-              `✅ Proof guardado de chat "${latestChatRef.productName}" enviado al Webhook de Compras de Discord.`
-            )}#gestor-pedidos`
-          );
-        }
-      }
       return res.redirect('/admin?error=No+se+encontr%C3%B3+el+Proof+guardado+para+enviar#gestor-pedidos');
     }
 
@@ -1064,7 +1101,7 @@ async function resendDiscordProof(req, res) {
 
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `✅ ¡Proof guardado ${targetOrder.code} (${targetOrder.gameName} - ${targetOrder.packageName}) enviado con éxito al Webhook de Compras de Discord!`
+        `✅ ¡Proof guardado ${targetOrder.code} (${targetOrder.gameName} - ${targetOrder.packageName}) enviado con ficha completa al Webhook de Compras de Discord!`
       )}#gestor-pedidos`
     );
   } catch (error) {
@@ -2289,6 +2326,13 @@ async function addChatReference(req, res) {
   try {
     const clientNick = req.body && req.body.clientNick ? String(req.body.clientNick).trim() : '';
     const productName = req.body && req.body.productName ? String(req.body.productName).trim() : '';
+    const planModalidad = req.body && req.body.planModalidad ? String(req.body.planModalidad).trim() : '';
+    const amountBsRaw = req.body && req.body.amountBs ? Number(req.body.amountBs) : 0;
+    const paymentMethodLabel =
+      req.body && req.body.paymentMethodLabel ? String(req.body.paymentMethodLabel).trim() : '';
+    const deliverySpeedLabel =
+      req.body && req.body.deliverySpeedLabel ? String(req.body.deliverySpeedLabel).trim() : '';
+    const warrantyLabel = req.body && req.body.warrantyLabel ? String(req.body.warrantyLabel).trim() : '';
     const channel = req.body && req.body.channel ? String(req.body.channel).trim() : 'WhatsApp';
     const caption = req.body && req.body.caption ? String(req.body.caption).trim() : '';
     const imageUrl = req.body && req.body.imageUrl ? String(req.body.imageUrl).trim() : '';
@@ -2307,10 +2351,17 @@ async function addChatReference(req, res) {
         data.chatReferences = [];
       }
       currentSettings = data.settings || {};
+      const randCode = Math.floor(1000 + Math.random() * 9000);
       createdRef = {
         id: `chatref-${Date.now()}`,
+        ticketCode: `#PRF-${randCode}`,
         clientNick: clientNick || 'Cliente Verificado',
         productName,
+        planModalidad: planModalidad || null,
+        amountBs: Number.isFinite(amountBsRaw) && amountBsRaw > 0 ? Number(amountBsRaw.toFixed(2)) : null,
+        paymentMethodLabel: paymentMethodLabel || '📱 Pago por QR Simple Bolivia / Yape',
+        deliverySpeedLabel: deliverySpeedLabel || '⚡ Entrega Inmediata (< 3 min)',
+        warrantyLabel: warrantyLabel || '🛡️ Garantía Total Activa · Soporte 24/7',
         channel: channel === 'Discord' ? 'Discord' : 'WhatsApp',
         caption: caption || `Entrega confirmada por ${channel}`,
         imageUrl,
@@ -2325,7 +2376,7 @@ async function addChatReference(req, res) {
     }
 
     return res.redirect(
-      '/admin?notice=Captura+real+de+chat+publicada+en+%2Fproofs+y+enviada+al+Webhook+de+Compras+en+Discord#referencias-chat'
+      '/admin?notice=Captura+real+de+chat+publicada+en+%2Fproofs+y+enviada+con+ficha+completa+al+Webhook+de+Compras+en+Discord#referencias-chat'
     );
   } catch (error) {
     console.error('[ADMIN addChatReference ERROR]:', error);
@@ -2773,6 +2824,9 @@ async function addStreamingVaultAccount(req, res) {
       platform,
       serviceName,
       customPlatform,
+      accountAlias,
+      specificProfileNumber,
+      adminOtpPortalUrl,
       email,
       password,
       providerName,
@@ -2792,6 +2846,9 @@ async function addStreamingVaultAccount(req, res) {
       platform: platform || serviceName,
       serviceName: serviceName || platform,
       customPlatform,
+      accountAlias,
+      specificProfileNumber,
+      adminOtpPortalUrl,
       email,
       password,
       providerName,
@@ -2811,7 +2868,7 @@ async function addStreamingVaultAccount(req, res) {
         createAuditLogEntry(
           req.session ? req.session.user : null,
           'BOVEDA_AGREGAR_CUENTA',
-          `Agregó en Bóveda: ${newVaultAcc.platform} (${newVaultAcc.email}) · ${newVaultAcc.accountModeLabel}`
+          `Agregó en Bóveda: ${newVaultAcc.platform}${newVaultAcc.accountAlias ? ` (${newVaultAcc.accountAlias})` : ''} (${newVaultAcc.email}) · ${newVaultAcc.accountModeLabel}`
         )
       );
       return data;
@@ -2819,7 +2876,7 @@ async function addStreamingVaultAccount(req, res) {
 
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `🔐 Cuenta ${newVaultAcc.platform} (${newVaultAcc.email}) guardada en Bóveda como ${newVaultAcc.accountModeLabel}.`
+        `🔐 Cuenta ${newVaultAcc.platform}${newVaultAcc.accountAlias ? ` (${newVaultAcc.accountAlias})` : ''} (${newVaultAcc.email}) guardada en Bóveda como ${newVaultAcc.accountModeLabel}.`
       )}#boveda-streaming`
     );
   } catch (error) {
@@ -2829,11 +2886,22 @@ async function addStreamingVaultAccount(req, res) {
 }
 
 /**
- * Actualiza los datos o modalidad (Cuenta Completa / 1 Perfil / 2-6 Perfiles) de una cuenta en la Bóveda (`POST /admin/boveda/actualizar-cuenta`)
+ * Actualiza los datos o modalidad (Cuenta Completa / 1 Perfil / 2-5 Perfiles) de una cuenta en la Bóveda (`POST /admin/boveda/actualizar-cuenta`)
  */
 async function updateStreamingVaultAccount(req, res) {
   try {
-    const { vaultId, platform, customPlatform, email, password, expiresAt, totalProfiles } = req.body || {};
+    const {
+      vaultId,
+      platform,
+      customPlatform,
+      accountAlias,
+      specificProfileNumber,
+      adminOtpPortalUrl,
+      email,
+      password,
+      expiresAt,
+      totalProfiles,
+    } = req.body || {};
     if (!vaultId) {
       return res.redirect('/admin#boveda-streaming');
     }
@@ -2852,6 +2920,16 @@ async function updateStreamingVaultAccount(req, res) {
 
       current.platform = nextPlatform;
       current.serviceName = nextPlatform;
+      if (accountAlias !== undefined) current.accountAlias = String(accountAlias || '').trim();
+      if (specificProfileNumber !== undefined) {
+        const pNum = parseInt(specificProfileNumber, 10);
+        current.specificProfileNumber = pNum >= 1 && pNum <= 5 ? pNum : null;
+      }
+      if (adminOtpPortalUrl !== undefined) {
+        current.adminOtpPortalUrl = String(adminOtpPortalUrl || '').trim();
+      } else if (/netflix/i.test(nextPlatform) && !current.adminOtpPortalUrl) {
+        current.adminOtpPortalUrl = 'https://taikhoan24h.vn';
+      }
       if (email && String(email).trim()) current.email = String(email).trim();
       if (password && String(password).trim()) current.password = String(password).trim();
       if (expiresAt && String(expiresAt).trim()) {
@@ -2864,6 +2942,9 @@ async function updateStreamingVaultAccount(req, res) {
       if (totalProfiles) {
         const rebuilt = createStreamingVaultAccount({
           platform: current.platform,
+          accountAlias: current.accountAlias,
+          specificProfileNumber: current.specificProfileNumber,
+          adminOtpPortalUrl: current.adminOtpPortalUrl,
           email: current.email,
           password: current.password,
           providerName: current.providerName,

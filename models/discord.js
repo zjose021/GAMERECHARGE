@@ -337,6 +337,85 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
 const { buildRealPurchaseProof, maskCustomerNick } = require('./economy');
 
 /**
+ * Formatea el nick del cliente de forma segura para Discord Markdown (evita que nombres con '*' como 'Ta*ck' rompan el **negrita**).
+ */
+function formatSafeDiscordNick(rawNick) {
+  const clean = String(rawNick || 'Cliente').trim();
+  if (!clean) return '`Cli***te`';
+  return `\`${clean.replace(/`/g, '')}\``;
+}
+
+/**
+ * Detecta modalidad, garantía y precio estimado cuando no se especifican explícitamente en una referencia rápida.
+ */
+function inferRichProofMetadata(item = {}, usdRate = 12.3) {
+  const prod = String(item.productName || item.gameName || 'Suscripción / Recarga').trim();
+  const cap = String(item.caption || item.packageName || '').toLowerCase();
+  const prodLower = prod.toLowerCase();
+
+  let planModalidad = item.planModalidad ? String(item.planModalidad).trim() : '';
+  if (!planModalidad) {
+    if (cap.includes('anual') || cap.includes('1 año') || cap.includes('12 meses')) {
+      planModalidad = 'Plan Anual (12 Meses)';
+    } else if (cap.includes('2 años') || cap.includes('24 meses')) {
+      planModalidad = 'Plan 2 Años (24 Meses)';
+    } else if (
+      cap.includes('completa') ||
+      cap.includes('individual') ||
+      prodLower.includes('spotify') ||
+      prodLower.includes('youtube')
+    ) {
+      planModalidad = 'Cuenta Completa Individual (30 Días)';
+    } else if (cap.includes('perfil') || prodLower.includes('netflix') || prodLower.includes('disney') || prodLower.includes('max')) {
+      planModalidad = '1 Perfil Privado con PIN (30 Días)';
+    } else if (prodLower.includes('free fire') || prodLower.includes('mobile legends') || prodLower.includes('roblox')) {
+      planModalidad = 'Recarga Directa por ID';
+    } else {
+      planModalidad = 'Entrega Digital';
+    }
+  }
+  // Limpiar emojis sobrantes al inicio si vienen del select
+  planModalidad = planModalidad.replace(/^[👑👤👥📅💎⚡🛡️]+\s*/, '');
+
+  let amountBs = Number(item.amountBs || 0);
+  if (!amountBs || amountBs <= 0) {
+    if (prodLower.includes('spotify')) amountBs = 25.0;
+    else if (prodLower.includes('youtube')) amountBs = 25.0;
+    else if (prodLower.includes('netflix')) amountBs = 32.0;
+    else if (prodLower.includes('disney')) amountBs = 24.0;
+    else if (prodLower.includes('canva')) amountBs = 20.0;
+    else if (prodLower.includes('chatgpt')) amountBs = 45.0;
+    else amountBs = 29.5;
+  }
+  const amountUsd = (amountBs / (Number(usdRate) || 12.3)).toFixed(2);
+  const estimatedGp = Math.max(10, Math.floor(amountBs / 4) * 10);
+
+  const paymentMethodLabel = item.paymentMethodLabel
+    ? String(item.paymentMethodLabel).trim()
+    : 'QR Bolivia / Yape';
+
+  const deliverySpeedLabel = item.deliverySpeedLabel
+    ? String(item.deliverySpeedLabel).trim()
+    : 'Al instante';
+
+  const warrantyLabel = item.warrantyLabel
+    ? String(item.warrantyLabel).trim().replace(/^[🛡️]+\s*/, '')
+    : cap.includes('anual')
+    ? '12 meses con soporte'
+    : '30 días con soporte';
+
+  return {
+    planModalidad,
+    amountBs,
+    amountUsd,
+    estimatedGp,
+    paymentMethodLabel,
+    deliverySpeedLabel,
+    warrantyLabel,
+  };
+}
+
+/**
  * Envía un PROOF DE COMPRA REAL COMPLETADA (o Proof Guardado / de Prueba) al Webhook de Compras/Proofs de Discord
  * @param {Object} order - Pedido completado o pedido seleccionado por el Admin
  * @param {Object|string} configOrUrl - Objeto settings ({ discordProofWebhookUrl, discordWebhookUrl, whatsappNumber })
@@ -356,6 +435,7 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
     (isConfigObj ? configOrUrl.whatsappNumber : null) ||
     process.env.WHATSAPP_NUMBER ||
     DEFAULT_WHATSAPP_NUMBER;
+  const cashierName = (isConfigObj && configOrUrl.cashierName) || order.approvedBy || 'Jhoel';
 
   if (!targetUrl || !String(targetUrl).trim().startsWith('http')) {
     return false;
@@ -369,74 +449,182 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
       userNick: order.userNick || 'Gamer',
       gameName: order.gameName || 'Free Fire',
       packageName: order.packageName || '310 Diamantes (+31 bono)',
-      modalityLabel: '👤 Recarga Directa a Cuenta',
+      modalityLabel: 'Recarga directa a cuenta',
       maskedTarget: order.playerId ? `ID: ${String(order.playerId).slice(0, 4)}***` : 'UID: 194***42',
       amountBs: Number(order.amountBs || 29.5),
       gpEarnedTotal: Number(order.gpEarnedTotal || 1110),
-      verificationSignature: `GR-VERIFIED-${String(order.code || 'PROOF').replace('#', '')}`,
       deliveredAt: order.deliveredAt || order.createdAt || new Date().toISOString(),
     };
 
     const rawProofImage = order.deliveryProofImage || order.receiptImage || null;
     const attachment = resolveWebhookImageAttachment(rawProofImage, 'proof-entrega');
 
+    const amountBsNum = Number(activeProof.amountBs || 29.5);
+    const paymentBadge =
+      order.paymentMethod === 'credits'
+        ? 'Saldo de la web'
+        : order.paymentMethod === 'binance'
+        ? 'Binance Pay (USDT)'
+        : 'QR Bolivia / Yape';
+
+    const isWalletTopup =
+      order.modality === 'wallet_topup' ||
+      activeProof.modality === 'wallet_topup' ||
+      order.gameSlug === 'billetera' ||
+      /billetera|cr[eé]ditos\s*\(saldo|saldo\s*bs/i.test(
+        `${activeProof.gameName || ''} ${activeProof.packageName || ''}`
+      );
+
+    if (isWalletTopup) {
+      const topupWaText = encodeDiscordSafeUrlText(
+        `Hola ${cashierName}, vi en Discord la recarga de saldo web (${amountBsNum.toFixed(2)} Bs) y quiero recargar saldo en mi cuenta de la web.`
+      );
+      const topupWaUrl = `https://wa.me/${supportClean}?text=${topupWaText}`;
+
+      const walletEmbed = {
+        title: `💳 Recarga de Saldo Web · +${amountBsNum.toFixed(2)} Bs`,
+        description: order.adminDispatchNote
+          ? `> "${String(order.adminDispatchNote).trim()}"`
+          : `Saldo acreditado en la billetera web del usuario (**${activeProof.orderCode}**). Ya puede comprar cualquier juego o cuenta al instante sin esperar.`,
+        color: 0xf59e0b, // Dorado / Ámbar para diferenciar Saldo Web de entregas normales
+        fields: [
+          {
+            name: '👤 Usuario Web',
+            value: formatSafeDiscordNick(activeProof.maskedNick),
+            inline: true,
+          },
+          {
+            name: '💰 Saldo Cargado',
+            value: `**+${amountBsNum.toFixed(2)} Bs**`,
+            inline: true,
+          },
+          {
+            name: '🪙 Equivalencia',
+            value: `${amountBsNum.toFixed(2)} Créditos Web`,
+            inline: true,
+          },
+          {
+            name: '🏦 Pagado por',
+            value: paymentBadge,
+            inline: true,
+          },
+          {
+            name: '💎 Bonus por Recargar',
+            value: `+${Number(activeProof.gpEarnedTotal || 0)} GP`,
+            inline: true,
+          },
+          {
+            name: '⚡ Estado del Saldo',
+            value: 'Disponible en su cuenta ✅',
+            inline: true,
+          },
+          {
+            name: '📲 Aprobado por',
+            value: `${cashierName} (Caja)`,
+            inline: true,
+          },
+          {
+            name: '🎫 Orden Web',
+            value: `\`${activeProof.orderCode}\``,
+            inline: true,
+          },
+          {
+            name: '💳 ¿Quieres cargar saldo en tu cuenta web?',
+            value: `Recarga desde **Mi Billetera** en la página o escríbenos al [📲 WhatsApp (+${supportClean})](${topupWaUrl})`,
+            inline: false,
+          },
+        ],
+        timestamp: activeProof.deliveredAt || new Date().toISOString(),
+        footer: {
+          text: `GAMERECHARGES · Billetera Virtual Web · Orden ${activeProof.orderCode}`,
+        },
+      };
+
+      const walletPayload = {
+        username: 'GAMERECHARGES',
+        content: order?.isTestProof
+          ? `💳 **Prueba de Recarga de Saldo Web** (+${amountBsNum.toFixed(2)} Bs)`
+          : `💳 **Saldo Web acreditado:** Se cargaron **+${amountBsNum.toFixed(2)} Bs** en la billetera de ${formatSafeDiscordNick(activeProof.maskedNick)} ⚡`,
+        embeds: [walletEmbed],
+      };
+
+      return await postDiscordWebhookPayload(targetUrl, walletPayload, walletEmbed, attachment);
+    }
+
+    const buySameWaText = encodeDiscordSafeUrlText(
+      `Hola ${cashierName}, vi en Discord la entrega de ${activeProof.gameName} (${activeProof.packageName}) y quiero pedir uno igual.`
+    );
+    const buySameWaUrl = `https://wa.me/${supportClean}?text=${buySameWaText}`;
+
     const embedObj = {
-      title: `✅ PROOF DE COMPRA COMPLETADA · ${activeProof.orderCode}`,
-      description: `Transacción verificada y entregada en **GAMERECHARGES Bolivia**.`,
-      color: 0x00ff88,
+      title: `✅ Entrega completada · ${activeProof.gameName}`,
+      description: order.adminDispatchNote
+        ? `> "${String(order.adminDispatchNote).trim()}"`
+        : `Pedido **${activeProof.orderCode}** entregado sin problemas. ¡Gracias por la confianza! 🙌`,
+      color: 0x10b981,
       fields: [
         {
-          name: '👤 Cliente Verificado',
-          value: `**${activeProof.maskedNick}**`,
+          name: '👤 Cliente',
+          value: formatSafeDiscordNick(activeProof.maskedNick),
           inline: true,
         },
         {
-          name: '🎮 Juego / Servicio',
-          value: String(activeProof.gameName),
+          name: '📦 Producto',
+          value: `**${String(activeProof.gameName)}**`,
           inline: true,
         },
         {
-          name: '📦 Paquete Entregado',
+          name: '🏷️ Paquete / Plan',
           value: String(activeProof.packageName),
           inline: true,
         },
         {
-          name: '💳 Modalidad de Compra',
-          value: activeProof.modalityLabel,
-          inline: true,
-        },
-        {
-          name: '🎯 Destino / Código',
+          name: '🎯 Cuenta / ID',
           value: `\`${activeProof.maskedTarget}\``,
           inline: true,
         },
         {
-          name: '💰 Monto / Créditos (Bs)',
-          value: `**${Number(activeProof.amountBs || 0).toFixed(2)} Bs**`,
+          name: '💰 Precio',
+          value: `**${amountBsNum.toFixed(2)} Bs**`,
           inline: true,
         },
         {
-          name: '💎 Recompensa Fidelidad',
-          value: `+${Number(activeProof.gpEarnedTotal || 0).toLocaleString('es-BO')} GP`,
+          name: '💳 Pago por',
+          value: paymentBadge,
           inline: true,
         },
         {
-          name: '🔐 Firma Digital Proof',
-          value: `\`${activeProof.verificationSignature}\``,
+          name: '💎 Puntos sumados',
+          value: `+${Number(activeProof.gpEarnedTotal || 0)} GP`,
           inline: true,
+        },
+        {
+          name: '📲 Atendido por',
+          value: `${cashierName} (Web)`,
+          inline: true,
+        },
+        {
+          name: '🛡️ Estado',
+          value: 'Entregado con garantía ✅',
+          inline: true,
+        },
+        {
+          name: '🛒 ¿Quieres pedir uno igual?',
+          value: `[📲 Escribir al WhatsApp (+${supportClean})](${buySameWaUrl})`,
+          inline: false,
         },
       ],
       timestamp: activeProof.deliveredAt || new Date().toISOString(),
       footer: {
-        text: `GAMERECHARGES Bolivia · Proof Oficial Verificado · WhatsApp +${supportClean}`,
+        text: `GAMERECHARGES · Orden ${activeProof.orderCode}`,
       },
     };
 
     const payload = {
-      username: 'GAMERECHARGES · Proofs Verificados',
+      username: 'GAMERECHARGES',
       content: order?.isTestProof
-        ? `✅ **Prueba de Webhook de Proofs (Canal Compras):** Así se publican las compras reales completadas en Discord.`
-        : `🔥 **¡COMPRA REAL VERIFICADA!** Pedido **${activeProof.orderCode}** (**${activeProof.gameName} - ${activeProof.packageName}**) entregado con éxito en **GAMERECHARGES**.`,
+        ? `✅ **Prueba de Proof en el canal de Compras** (${activeProof.gameName})`
+        : `✅ **Nueva entrega lista:** **${activeProof.gameName}** (${activeProof.packageName}) para ${formatSafeDiscordNick(activeProof.maskedNick)} 🙌`,
       embeds: [embedObj],
     };
 
@@ -448,7 +636,8 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
 }
 
 /**
- * Envía una Captura Real de Chat Guardada (#referencias-chat) al Webhook de Compras / Proofs de Discord.
+ * Envía una Captura Real de Chat Guardada (#referencias-chat) o de Control de Vencimientos al Webhook de Compras de Discord
+ * con un estilo natural, limpio y humano (sin textos robóticos ni links redundantes a Discord).
  */
 async function sendDiscordChatReferenceProofEmbed(chatRef, configOrUrl) {
   if (!chatRef) return false;
@@ -464,6 +653,8 @@ async function sendDiscordChatReferenceProofEmbed(chatRef, configOrUrl) {
     (isConfigObj ? configOrUrl.whatsappNumber : null) ||
     process.env.WHATSAPP_NUMBER ||
     DEFAULT_WHATSAPP_NUMBER;
+  const usdRate = (isConfigObj && Number(configOrUrl.usdExchangeRate)) || 12.3;
+  const cashierName = (isConfigObj && configOrUrl.cashierName) || chatRef.cashierName || 'Jhoel';
 
   if (!targetUrl || !String(targetUrl).trim().startsWith('http')) {
     return false;
@@ -472,39 +663,86 @@ async function sendDiscordChatReferenceProofEmbed(chatRef, configOrUrl) {
   try {
     const supportClean = cleanPhoneNumber(supportWhatsapp, DEFAULT_WHATSAPP_NUMBER);
     const attachment = resolveWebhookImageAttachment(chatRef.imageUrl, 'proof-chat');
+    const meta = inferRichProofMetadata(chatRef, usdRate);
+
+    const proofTicketCode =
+      chatRef.ticketCode ||
+      `#PRF-${String(chatRef.id || Date.now())
+        .replace(/\D/g, '')
+        .slice(-4)
+        .padStart(4, '8')}`;
+
+    const safeClientBadge = formatSafeDiscordNick(chatRef.clientNick || 'Cliente');
+    const productTitle = String(chatRef.productName || 'Suscripción Premium').trim();
+    const channelLabel = chatRef.channel === 'Discord' ? 'Discord' : 'WhatsApp';
+
+    const buySameWaText = encodeDiscordSafeUrlText(
+      `Hola ${cashierName}, vi en Discord la entrega de ${productTitle} (${meta.planModalidad}) y quiero comprar uno igual.`
+    );
+    const buySameWaUrl = `https://wa.me/${supportClean}?text=${buySameWaText}`;
 
     const embedObj = {
-      title: `💬 PROOF DE ENTREGA EN CHAT · ${chatRef.productName || 'Producto Entregado'}`,
+      title: `✅ ${productTitle} entregado`,
       description: chatRef.caption
-        ? `*"${chatRef.caption}"*`
-        : `Confirmación real de entrega subida en **GAMERECHARGES Bolivia**.`,
-      color: 0x00ff88,
+        ? `> "${String(chatRef.caption).trim()}"`
+        : `> "Cuenta entregada y funcionando al 100%."`,
+      color: 0x10b981,
       fields: [
         {
           name: '👤 Cliente',
-          value: `**${chatRef.clientNick || 'Cliente Verificado'}**`,
+          value: safeClientBadge,
           inline: true,
         },
         {
-          name: '📦 Producto Entregado',
-          value: `**${chatRef.productName || '-'}**`,
+          name: '📦 Producto',
+          value: `**${productTitle}**`,
           inline: true,
         },
         {
-          name: '📲 Canal de Confirmación',
-          value: chatRef.channel === 'Discord' ? '👾 Discord' : '📲 WhatsApp',
+          name: '🏷️ Plan / Cuenta',
+          value: meta.planModalidad,
           inline: true,
+        },
+        {
+          name: '💰 Precio',
+          value: `**${meta.amountBs.toFixed(2)} Bs**`,
+          inline: true,
+        },
+        {
+          name: '💳 Pago por',
+          value: meta.paymentMethodLabel,
+          inline: true,
+        },
+        {
+          name: '🛡️ Garantía',
+          value: meta.warrantyLabel,
+          inline: true,
+        },
+        {
+          name: '📲 Canal',
+          value: `${channelLabel} (Atendido por ${cashierName})`,
+          inline: true,
+        },
+        {
+          name: '🎫 Referencia',
+          value: `\`${proofTicketCode}\``,
+          inline: true,
+        },
+        {
+          name: '🛒 ¿Quieres pedir uno igual?',
+          value: `[📲 Pedir al WhatsApp (+${supportClean})](${buySameWaUrl})`,
+          inline: false,
         },
       ],
       timestamp: chatRef.createdAt || new Date().toISOString(),
       footer: {
-        text: `GAMERECHARGES Bolivia · Referencia Real Verificada · WhatsApp +${supportClean}`,
+        text: `GAMERECHARGES · Gracias por la confianza`,
       },
     };
 
     const payload = {
-      username: 'GAMERECHARGES · Proofs Verificados',
-      content: `📸 **¡NUEVA REFERENCIA DE COMPRA VERIFICADA!** Entrega de **${chatRef.productName || 'Producto'}** confirmada por **${chatRef.clientNick || 'Cliente'}**.`,
+      username: 'GAMERECHARGES',
+      content: `✅ **Entrega lista:** **${productTitle}** (${meta.planModalidad}) para ${safeClientBadge} por **${channelLabel}** 🙌`,
       embeds: [embedObj],
     };
 

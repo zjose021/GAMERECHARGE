@@ -9,7 +9,7 @@
     "cashierAvgTime": "4 min",
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
-    "lastBackupAt": "2026-11-08T19:06:37.315Z",
+    "lastBackupAt": "2026-11-08T22:42:49.339Z",
     "doubleGpEvent": {
       "active": false,
       "expiresAt": null,
@@ -34,7 +34,7 @@
     "storeShiftStatus": "open",
     "resellmeApiKey": "sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7",
     "resellmeProviderName": "ResellMe (Proveedor #1)",
-    "lastUpdated": 1794164797248,
+    "lastUpdated": 1794177769278,
     "binancePayEnabled": true,
     "binanceAlias": "xzjhoel",
     "binanceQrImage": "/assets/aistudio/image_5bd10551.png",
@@ -45,7 +45,7 @@
       "id": "admin-001",
       "nick": "JoseJhoelAdmin",
       "email": "zjosejhoel@gmail.com",
-      "password": "$2b$10$etrsXOqpuwLvI4rLKqhMXuoVOy0uADEukyDwrcGWmSUFyhGJy7a2e",
+      "password": "$2b$10$tLHq7TtEuQwW/oPAeZ2mqOo.R4RzZIZ/vIqfIUuqXo6XCNuwi/lE2",
       "role": "admin",
       "credits": 0,
       "gamerPoints": 2150,
@@ -2836,9 +2836,12 @@
   "customerQuestions": [],
   "streamingVault": [
     {
-      "id": "vault-1794107786026-265",
+      "id": "vault-spotify-1",
       "platform": "Spotify Premium",
       "serviceName": "Spotify Premium",
+      "accountAlias": "Spotify 1",
+      "specificProfileNumber": null,
+      "adminOtpPortalUrl": "",
       "email": "manuelfunn@gmail.com",
       "password": "JoelXz29@@",
       "providerName": "Caja / Proveedor Oficial",
@@ -2846,7 +2849,7 @@
       "accountModeLabel": "👑 Cuenta Completa",
       "totalProfiles": 1,
       "durationDays": 30,
-      "createdAt": "2026-11-08T03:16:26.026Z",
+      "createdAt": "2026-11-08T22:50:20.465Z",
       "expiresAt": "2026-12-04T12:00:00.000Z",
       "profiles": [
         {
@@ -2858,7 +2861,97 @@
           "assignedOrderCode": null,
           "assignedUserNick": "Tareck",
           "assignedWhatsapp": "59172148939",
-          "assignedAt": "2026-11-08T03:16:26.026Z"
+          "assignedAt": "2026-11-08T22:50:20.465Z"
+        }
+      ]
+    },
+    {
+      "id": "vault-netflix-1",
+      "platform": "Netflix 4K",
+      "serviceName": "Netflix 4K",
+      "accountAlias": "Netflix 1",
+      "specificProfileNumber": 5,
+      "adminOtpPortalUrl": "https://taikhoan24h.vn",
+      "email": "netsubpro0+11@gmail.com",
+      "password": "1tinhyeu",
+      "providerName": "Caja / Proveedor Oficial",
+      "accountMode": "1_perfil",
+      "accountModeLabel": "👤 Perfil #5 (Aparte)",
+      "totalProfiles": 1,
+      "durationDays": 30,
+      "createdAt": "2026-11-08T22:50:20.465Z",
+      "expiresAt": "2026-12-08T22:50:20.465Z",
+      "profiles": [
+        {
+          "slotNumber": 5,
+          "profileName": "Perfil 5",
+          "pin": "Sin PIN",
+          "isFullAccount": false,
+          "status": "libre",
+          "assignedOrderCode": null,
+          "assignedUserNick": null,
+          "assignedWhatsapp": null,
+          "assignedAt": null
+        }
+      ]
+    },
+    {
+      "id": "vault-spotify-2",
+      "platform": "Spotify Premium",
+      "serviceName": "Spotify Premium",
+      "accountAlias": "Spotify 2",
+      "specificProfileNumber": null,
+      "adminOtpPortalUrl": "",
+      "email": "spotify21016230@cheapestprices.xyz",
+      "password": "Aryaaaholiccc06",
+      "providerName": "Caja / Proveedor Oficial",
+      "accountMode": "cuenta_completa",
+      "accountModeLabel": "👑 Cuenta Completa",
+      "totalProfiles": 1,
+      "durationDays": 30,
+      "createdAt": "2026-11-08T22:50:20.466Z",
+      "expiresAt": "2026-12-08T22:50:20.466Z",
+      "profiles": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "libre",
+          "assignedOrderCode": null,
+          "assignedUserNick": null,
+          "assignedWhatsapp": null,
+          "assignedAt": null
+        }
+      ]
+    },
+    {
+      "id": "vault-netflix-2",
+      "platform": "Netflix 4K",
+      "serviceName": "Netflix 4K",
+      "accountAlias": "Netflix 2",
+      "specificProfileNumber": 4,
+      "adminOtpPortalUrl": "https://taikhoan24h.vn",
+      "email": "netsubpro0+14@gmail.com",
+      "password": "loveyoumore",
+      "providerName": "Caja / Proveedor Oficial",
+      "accountMode": "1_perfil",
+      "accountModeLabel": "👤 Perfil #4 (Aparte)",
+      "totalProfiles": 1,
+      "durationDays": 30,
+      "createdAt": "2026-11-08T22:50:20.466Z",
+      "expiresAt": "2026-12-08T22:50:20.466Z",
+      "profiles": [
+        {
+          "slotNumber": 4,
+          "profileName": "Perfil 4",
+          "pin": "Sin PIN",
+          "isFullAccount": false,
+          "status": "libre",
+          "assignedOrderCode": null,
+          "assignedUserNick": null,
+          "assignedWhatsapp": null,
+          "assignedAt": null
         }
       ]
     }

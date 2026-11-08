@@ -470,6 +470,7 @@ function createStreamingVaultAccount(payload = {}) {
       ? payload.customPlatform
       : payload.platform || payload.serviceName || 'Spotify Premium';
   const platform = String(rawPlatformInput).trim() || 'Spotify Premium';
+  const accountAlias = payload.accountAlias ? String(payload.accountAlias).trim() : '';
   const email = String(payload.email || '').trim();
   const password = String(payload.password || '').trim();
   const providerName = String(payload.providerName || 'Caja / Proveedor Oficial').trim();
@@ -479,6 +480,17 @@ function createStreamingVaultAccount(payload = {}) {
     payload.expiresAt && String(payload.expiresAt).trim()
       ? new Date(String(payload.expiresAt).trim()).toISOString()
       : new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+
+  const isNetflixPlatform = /netflix/i.test(platform);
+  const adminOtpPortalUrl = payload.adminOtpPortalUrl
+    ? String(payload.adminOtpPortalUrl).trim()
+    : isNetflixPlatform
+    ? 'https://taikhoan24h.vn'
+    : '';
+
+  const specificProfileNumber = payload.specificProfileNumber
+    ? Math.min(5, Math.max(1, parseInt(payload.specificProfileNumber, 10) || 1))
+    : null;
 
   const rawMode = String(payload.totalProfiles ?? payload.accountMode ?? '5')
     .trim()
@@ -498,16 +510,20 @@ function createStreamingVaultAccount(payload = {}) {
     totalProfiles = 1;
   } else if (rawMode === '1_perfil' || rawMode === '1') {
     accountMode = '1_perfil';
-    accountModeLabel = '👤 1 Perfil (Aparte)';
+    const profNumTag = specificProfileNumber ? `Perfil #${specificProfileNumber}` : '1 Perfil';
+    accountModeLabel = `👤 ${profNumTag} (Aparte)`;
     totalProfiles = 1;
   } else {
     totalProfiles = Math.min(5, Math.max(1, parseInt(rawMode, 10) || 5));
     if (totalProfiles === 1) {
       accountMode = '1_perfil';
-      accountModeLabel = '👤 1 Perfil (Aparte)';
+      const profNumTag = specificProfileNumber ? `Perfil #${specificProfileNumber}` : '1 Perfil';
+      accountModeLabel = `👤 ${profNumTag} (Aparte)`;
     } else {
       accountMode = 'perfiles';
-      accountModeLabel = `👥 ${totalProfiles} Perfiles`;
+      accountModeLabel = specificProfileNumber
+        ? `👥 ${totalProfiles} Perfiles (Principal: Perfil #${specificProfileNumber})`
+        : `👥 ${totalProfiles} Perfiles`;
     }
   }
 
@@ -527,13 +543,27 @@ function createStreamingVaultAccount(payload = {}) {
       assignedWhatsapp: payload.assignedWhatsapp ? String(payload.assignedWhatsapp).trim() : null,
       assignedAt: initialStatus === 'ocupado' ? nowIso : null,
     });
+  } else if (accountMode === '1_perfil') {
+    const slotNum = specificProfileNumber || 1;
+    profiles.push({
+      slotNumber: slotNum,
+      profileName: `Perfil ${slotNum}`,
+      pin: payload.pin ? String(payload.pin).trim() : 'Sin PIN',
+      isFullAccount: false,
+      status: initialStatus,
+      assignedOrderCode: payload.assignedOrderCode || null,
+      assignedUserNick: initialAssignedNick,
+      assignedWhatsapp: payload.assignedWhatsapp ? String(payload.assignedWhatsapp).trim() : null,
+      assignedAt: initialStatus === 'ocupado' ? nowIso : null,
+    });
   } else {
     for (let i = 1; i <= totalProfiles; i += 1) {
-      const slotOccupied = i === 1 && initialStatus === 'ocupado';
+      const targetSlot = specificProfileNumber || 1;
+      const slotOccupied = i === targetSlot && initialStatus === 'ocupado';
       profiles.push({
         slotNumber: i,
         profileName: `Perfil ${i}`,
-        pin: payload.pin && totalProfiles === 1 ? String(payload.pin).trim() : String(1000 + i * 1111).slice(0, 4),
+        pin: payload.pin && totalProfiles === 1 ? String(payload.pin).trim() : 'Sin PIN',
         isFullAccount: false,
         status: slotOccupied ? 'ocupado' : 'libre',
         assignedOrderCode: slotOccupied ? payload.assignedOrderCode || null : null,
@@ -545,9 +575,12 @@ function createStreamingVaultAccount(payload = {}) {
   }
 
   return {
-    id: `vault-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    id: payload.id || `vault-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     platform,
     serviceName: platform,
+    accountAlias,
+    specificProfileNumber,
+    adminOtpPortalUrl,
     email,
     password,
     providerName,
@@ -555,7 +588,7 @@ function createStreamingVaultAccount(payload = {}) {
     accountModeLabel,
     totalProfiles,
     durationDays,
-    createdAt: nowIso,
+    createdAt: payload.createdAt || nowIso,
     expiresAt: expiresIso,
     profiles,
   };
@@ -563,12 +596,14 @@ function createStreamingVaultAccount(payload = {}) {
 
 /**
  * Idea 47: Devuelve todos los perfiles o cuentas completas libres en la Bóveda de Streaming listos para asignar en 1 clic.
+ * IMPORTANTE: Jamás incluye `adminOtpPortalUrl` en `formattedCredentials` porque ese portal es exclusivo para Admins.
  */
 function getAvailableVaultProfiles(streamingVault = []) {
   const available = [];
   for (const acc of streamingVault || []) {
     if (!acc || !Array.isArray(acc.profiles)) continue;
     const platName = acc.platform || acc.serviceName || 'Streaming';
+    const aliasTag = acc.accountAlias ? ` (${acc.accountAlias})` : '';
     for (const prof of acc.profiles) {
       if (prof && prof.status === 'libre') {
         const isFull =
@@ -578,16 +613,17 @@ function getAvailableVaultProfiles(streamingVault = []) {
         const modeTag = isFull
           ? '👑 Cuenta Completa'
           : acc.accountMode === '1_perfil' || acc.totalProfiles === 1
-          ? `👤 1 Perfil (${prof.profileName || 'Perfil 1'})`
+          ? `👤 ${prof.profileName || `Perfil ${prof.slotNumber}`}`
           : `👥 ${prof.profileName || `Perfil ${prof.slotNumber}`}`;
         const hasPin = !isFull && prof.pin && prof.pin !== 'Sin PIN';
         const formattedCredentials = isFull
-          ? `Correo: ${acc.email} | Clave: ${acc.password} | Modalidad: Cuenta Completa (${platName})`
-          : `Correo: ${acc.email} | Clave: ${acc.password} | ${prof.profileName || `Perfil ${prof.slotNumber}`}${hasPin ? ` | PIN: ${prof.pin}` : ''}`;
+          ? `Correo: ${acc.email} | Contraseña: ${acc.password} | Modalidad: Cuenta Completa (${platName})`
+          : `Correo: ${acc.email} | Contraseña: ${acc.password} | Perfil: ${prof.profileName || `Perfil ${prof.slotNumber}`}${hasPin ? ` | PIN: ${prof.pin}` : ''}`;
 
         available.push({
           vaultId: acc.id,
           platform: platName,
+          accountAlias: acc.accountAlias || '',
           email: acc.email,
           password: acc.password,
           providerName: acc.providerName,
@@ -596,7 +632,7 @@ function getAvailableVaultProfiles(streamingVault = []) {
           profileName: prof.profileName,
           pin: prof.pin,
           formattedCredentials,
-          label: `${platName} · ${acc.email} → ${modeTag}${hasPin ? ` (PIN ${prof.pin})` : ''}`,
+          label: `${platName}${aliasTag} · ${acc.email} → ${modeTag}${hasPin ? ` (PIN ${prof.pin})` : ''}`,
         });
       }
     }
