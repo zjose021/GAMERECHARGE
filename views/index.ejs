@@ -225,9 +225,14 @@
                   <% cat.items.slice(0, 5).forEach(prod => { %>
                     <a
                       href="/juego/<%= prod.slug %>"
-                      class="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-white/10 border border-white/10 hover:border-cyan-400/40 text-[11px] font-bold text-slate-200 hover:text-white transition-all"
+                      class="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-white/10 border border-white/10 hover:border-cyan-400/40 text-[11px] font-bold text-slate-200 hover:text-white transition-all inline-flex items-center gap-1"
                     >
-                      <%= prod.name %>
+                      <span><%= prod.name %></span>
+                      <% if (prod.vaultStockSynced && typeof prod.stockCount === 'number') { %>
+                        <span class="text-[10px] font-mono <%= prod.stockCount > 0 ? 'text-emerald-400' : 'text-rose-400' %>">
+                          (<%= prod.stockCount > 0 ? `🟢 ${prod.stockCount}` : '0' %>)
+                        </span>
+                      <% } %>
                     </a>
                   <% }) %>
                   <% if (cat.items.length > 5) { %>

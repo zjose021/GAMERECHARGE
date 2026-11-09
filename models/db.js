@@ -3,10 +3,12 @@
  * - Usa fs.promises para operaciones asíncronas no bloqueantes.
  * - Implementa una cola/bloqueo (Mutex Lock / Promise Queue) en memoria
  *   para evitar Race Conditions y corrupción de database.json en escrituras concurrentes.
- * - Incluye tarea programada de respaldo automático (database.backup.json) cada 48 horas.
+ * - Sincroniza automáticamente cada cambio con database.json, database.backup.json y Cloud Firestore
+ *   para que cuando Render hiberne o se apague y vuelva a prenderse, restaure exactamente la última guardada.
  */
 
 const fs = require('fs').promises;
+const fsSync = require('fs');
 const path = require('path');
 const { saveDatabaseToCloud } = require('./cloudPersistence');
 
@@ -41,6 +43,9 @@ const DEFAULT_SCHEMA = {
     binanceAccountName: 'xzjhoel',
     binanceUsdtNetwork: 'USDT (Binance Pay / TRC-20)',
     usdExchangeRate: 12.3, // Tipo de cambio actual fijado por Caja: 1 USD = 12.30 Bs en Bolivia
+    euroExchangeRateBs: 13.6, // 1 EUR = 13.60 Bs
+    providerCardFeeEur: 0.99, // +0.99 EUR comisión de pago con tarjeta en ResellMe
+    watchedResellmeUrl: 'https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113',
     lastAdminSeenAt: new Date().toISOString(),
     bankStatusNotice:
       '⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR',
@@ -71,6 +76,7 @@ const DEFAULT_SCHEMA = {
   streamingVault: [],
   manualRenewals: [],
   manualCommissions: [],
+  frequentClients: [],
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
@@ -99,7 +105,30 @@ function normalizeParsedDb(parsed) {
     streamingVault: Array.isArray(parsed && parsed.streamingVault) ? parsed.streamingVault : [],
     manualRenewals: Array.isArray(parsed && parsed.manualRenewals) ? parsed.manualRenewals : [],
     manualCommissions: Array.isArray(parsed && parsed.manualCommissions) ? parsed.manualCommissions : [],
+    frequentClients: Array.isArray(parsed && parsed.frequentClients) ? parsed.frequentClients : [],
   };
+}
+
+function refreshInMemoryDbCache(rawData) {
+  if (!rawData) {
+    inMemoryDbCache = null;
+    inMemoryDbMtimeMs = 0;
+    return null;
+  }
+  const normalized = normalizeParsedDb(rawData);
+  inMemoryDbCache = structuredClone(normalized);
+  try {
+    if (fsSync.existsSync(DB_PATH)) {
+      inMemoryDbMtimeMs = fsSync.statSync(DB_PATH).mtimeMs;
+    }
+  } catch {
+    inMemoryDbMtimeMs = Date.now();
+  }
+  return normalized;
+}
+
+function getInMemoryDbSnapshot() {
+  return inMemoryDbCache ? structuredClone(inMemoryDbCache) : null;
 }
 
 /**
@@ -109,7 +138,6 @@ function normalizeParsedDb(parsed) {
  */
 function enqueueLock(task) {
   const nextTask = writeQueue.then(() => task());
-  // Capturamos errores en la cadena para que un fallo no bloquee futuras operaciones en la cola
   writeQueue = nextTask.catch((err) => {
     console.error('[DB LOCK ERROR]:', err);
   });
@@ -167,6 +195,8 @@ function writeDB(newData) {
   return enqueueLock(async () => {
     if (!newData.settings) newData.settings = {};
     newData.settings.lastUpdated = Date.now();
+    newData.settings.saveRevision = Number(newData.settings.saveRevision || 0) + 1;
+    newData.settings.lastSavedIso = new Date().toISOString();
     const normalized = normalizeParsedDb(newData);
     const tempPath = `${DB_PATH}.tmp`;
     const payload = JSON.stringify(normalized, null, 2);
@@ -176,7 +206,7 @@ function writeDB(newData) {
     inMemoryDbCache = structuredClone(normalized);
     if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(normalized).catch((err) => {
+    saveDatabaseToCloud(normalized, 'writeDB').catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
     return normalized;
@@ -195,6 +225,8 @@ function updateDB(mutatorFn) {
     const updatedData = (await mutatorFn(currentData)) || currentData;
     if (!updatedData.settings) updatedData.settings = {};
     updatedData.settings.lastUpdated = Date.now();
+    updatedData.settings.saveRevision = Number(updatedData.settings.saveRevision || 0) + 1;
+    updatedData.settings.lastSavedIso = new Date().toISOString();
     const normalized = normalizeParsedDb(updatedData);
     const tempPath = `${DB_PATH}.tmp`;
     const payload = JSON.stringify(normalized, null, 2);
@@ -204,7 +236,7 @@ function updateDB(mutatorFn) {
     inMemoryDbCache = structuredClone(normalized);
     if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
     await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(normalized).catch((err) => {
+    saveDatabaseToCloud(normalized, 'updateDB').catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
     });
     return normalized;
@@ -233,7 +265,6 @@ function createBackup() {
 function startAutoBackup() {
   if (backupIntervalId) return backupIntervalId;
 
-  // Verificar si existe database.backup.json al arrancar; si no existe, crear el respaldo inicial
   fs.access(BACKUP_PATH).catch(() => {
     createBackup().catch((err) => console.error('[DB INITIAL BACKUP ERROR]:', err));
   });
@@ -242,7 +273,6 @@ function startAutoBackup() {
     createBackup().catch((err) => console.error('[DB AUTO-BACKUP ERROR]:', err));
   }, FORTY_EIGHT_HOURS_MS);
 
-  // No bloquear el cierre del proceso por el timer
   if (backupIntervalId.unref) {
     backupIntervalId.unref();
   }
@@ -259,4 +289,6 @@ module.exports = {
   updateDB,
   createBackup,
   startAutoBackup,
+  refreshInMemoryDbCache,
+  getInMemoryDbSnapshot,
 };

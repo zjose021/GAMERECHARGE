@@ -59,11 +59,13 @@
             <% if (typeof game.stockCount === 'number') { %>
               <span class="text-gray-600">·</span>
               <% if (game.stockCount === 0) { %>
-                <span class="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-bold border border-rose-500/50 text-xs">🚫 Sin stock hoy (Reserva 48h)</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-bold border border-rose-500/50 text-xs">🚫 Sin stock hoy en Bóveda (Reserva 48h)</span>
+              <% } else if (game.vaultStockSynced && game.vaultStockLabel) { %>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-400/50 text-xs"><%= game.vaultStockLabel %></span>
               <% } else if (game.stockCount <= 5) { %>
-                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-400/40 text-xs">🔥 Quedan <%= game.stockCount %></span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-400/40 text-xs">🔥 Quedan <%= game.stockCount %> disponibles hoy</span>
               <% } else { %>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30 text-xs">✅ Stock disponible</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30 text-xs">✅ Stock disponible (<%= game.stockCount %>)</span>
               <% } %>
             <% } %>
           </div>
@@ -193,6 +195,57 @@
         >
           Ir a Pagar ↓
         </a>
+      </div>
+    <% } %>
+
+    <!-- #7 SELECTOR RÁPIDO DE DURACIÓN POR MESES EN LA MISMA FICHA (1 MES, 3 MESES, 6 MESES, 1 AÑO) -->
+    <% if (typeof streamingDurationPlans !== 'undefined' && Array.isArray(streamingDurationPlans) && streamingDurationPlans.length > 0) { %>
+      <div class="rounded-2xl bg-[#111622] border border-cyan-500/35 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-display font-black uppercase tracking-wider text-cyan-300 block">
+              🗓️ Elige el Tiempo de tu Cuenta en la Misma Ficha (1 Mes · 3 Meses · 6 Meses · 1 Año)
+            </span>
+            <p class="text-xs text-gray-300 mt-0.5">
+              Toca el tiempo que prefieras para seleccionar automáticamente el plan y ver su precio en Bolivianos.
+            </p>
+          </div>
+          <% if (typeof game.stockCount === 'number') { %>
+            <span class="px-3 py-1 rounded-full text-xs font-mono font-bold <%= game.stockCount > 0 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40' %>">
+              <%= game.vaultStockLabel || (game.stockCount > 0 ? `🟢 Quedan ${game.stockCount} disponibles hoy en Bóveda` : '🔴 Sin stock hoy en Bóveda') %>
+            </span>
+          <% } %>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <% streamingDurationPlans.forEach(function(dPlan, dIdx) { %>
+            <button
+              type="button"
+              data-duration-tab
+              data-target-pkg-id="<%= dPlan.packageId %>"
+              data-duration-months="<%= dPlan.months %>"
+              onclick="(function(btn){
+                document.querySelectorAll('[data-duration-tab]').forEach(function(b){ b.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'ring-1', 'ring-cyan-400/50'); });
+                btn.classList.add('border-cyan-400', 'bg-cyan-500/20', 'ring-1', 'ring-cyan-400/50');
+                var pkgBtn = document.querySelector('[data-package-card][data-pkg-id=&quot;' + btn.getAttribute('data-target-pkg-id') + '&quot;]');
+                if (pkgBtn) { pkgBtn.click(); }
+              })(this)"
+              class="p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 <%= dIdx === 0 ? 'border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400/50' : 'border-white/15 bg-[#0b0f17] hover:border-cyan-400/50' %>"
+            >
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-display font-black text-xs sm:text-sm text-white"><%= dPlan.label %></span>
+                <% if (dPlan.bonus) { %>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[9px] uppercase truncate"><%= dPlan.bonus %></span>
+                <% } %>
+              </div>
+              <p class="text-[11px] text-gray-300 truncate"><%= dPlan.packageName %></p>
+              <div class="flex items-baseline justify-between gap-1 pt-1 border-t border-white/10">
+                <span class="font-display font-extrabold text-sm sm:text-base text-neon tabular-nums"><%= formatBs(dPlan.priceBs) %> Bs</span>
+                <span class="text-[10px] font-mono text-amber-300">($<%= Number(dPlan.usdPrice).toFixed(2) %>)</span>
+              </div>
+            </button>
+          <% }); %>
+        </div>
       </div>
     <% } %>
 

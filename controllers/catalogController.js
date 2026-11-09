@@ -53,6 +53,8 @@ const {
   getGameUidLocationGuide,
   calculateDiamondEventOptimizer,
   countPlayerIdRecharges,
+  syncPublicProductsStockWithVault,
+  buildStreamingDurationPlans,
 } = require('../models/operationsHub');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -366,7 +368,11 @@ async function renderProductDetail(req, res) {
     const db = await readDB();
     const user = syncSessionUser(req, db);
 
-    const game = db.products.find((p) => p.slug === slug);
+    const syncedAllProducts = syncPublicProductsStockWithVault(
+      db.products || [],
+      db.streamingVault || []
+    );
+    const game = syncedAllProducts.find((p) => p.slug === slug);
     if (!game) {
       return res.redirect('/catalogo');
     }
@@ -405,6 +411,10 @@ async function renderProductDetail(req, res) {
 
     const currencyPackages = enrichedPackages.filter((p) => p.type !== 'pass');
     const passPackages = enrichedPackages.filter((p) => p.type === 'pass');
+    const streamingDurationPlans = buildStreamingDurationPlans(
+      { ...game, packages: enrichedPackages },
+      usdRateNow
+    );
 
     // Si acaba de crear un pedido, buscarlo para mostrar confirmación inmediata + su firma de recibo
     let createdOrder = null;
@@ -447,7 +457,8 @@ async function renderProductDetail(req, res) {
       game,
       currencyPackages,
       passPackages,
-      allGames: db.products,
+      streamingDurationPlans,
+      allGames: syncedAllProducts,
       savedGamePlayerIds,
       gameProofs,
       availableDiscountBs: user ? calculateDiscountFromGP(user.gamerPoints) : 0,

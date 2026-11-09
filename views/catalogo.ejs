@@ -148,24 +148,86 @@
         </div>
       </div>
 
-      <!-- IDEA 4 (ANTERIOR): CALCULADORA DE COMBO AMIGO / DÚO EN STREAMING (PRÓXIMAMENTE) -->
-      <div class="rounded-2xl bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 border border-fuchsia-400/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3">
-          <span class="text-2xl shrink-0">🔥</span>
+      <!-- ARMADOR DE COMBOS / DÚOS DE STREAMING CON DESCUENTO AUTOMÁTICO (-5 BS) -->
+      <div class="rounded-2xl bg-gradient-to-r from-[#131826] via-[#171429] to-[#101926] border border-fuchsia-500/35 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-display font-extrabold text-xs sm:text-sm text-white uppercase tracking-wider">
-                Calculadora "Combo Amigo / Dúo" en Streaming (2 Perfiles o 2 Plataformas con Descuento)
+              <span class="font-display font-extrabold text-sm sm:text-base text-white">
+                🍿 Arma tu Combo Dúo de Streaming y Ahorra 5 Bs
               </span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-black font-display font-black text-[10px] uppercase tracking-wider shadow">
-                ⏳ PRÓXIMAMENTE
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-display font-black text-[10px] uppercase tracking-wider">
+                Descuento Activo (-5 Bs)
               </span>
             </div>
             <p class="text-xs text-slate-300 mt-0.5">
-              Muy pronto podrás armar tu propio pack dúo (ej. YouTube Premium + Spotify o Disney+ + Crunchyroll) con descuento automático directo en Caja. Mientras tanto, puedes <a href="/citas?producto=Combo+D%C3%BAo+Streaming" class="text-amber-300 underline font-bold hover:text-white">agendar una cotización con Jhoel aquí</a>.
+              Elige 2 cuentas del catálogo (ej. <strong>Netflix 1 Perfil + Spotify Premium</strong>) y llévate ambas con descuento directo en Caja.
             </p>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">1ª Cuenta del Combo</label>
+            <select id="combo-stream-1" onchange="updateStreamingComboPrice()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-semibold">
+              <option value="Netflix 4K (1 Perfil Anual · 12 Meses)|144" selected>🎬 Netflix 4K (1 Perfil Anual · 12 Meses) — 144 Bs</option>
+              <option value="Netflix 4K (1 Perfil · 1 Mes)|39">🎬 Netflix 4K (1 Perfil · 1 Mes) — 39 Bs</option>
+              <option value="Spotify Premium (Mensual · 30 días)|50">🎵 Spotify Premium (Mensual · 30 días) — 50 Bs</option>
+              <option value="YouTube Premium (30 días)|25">▶️ YouTube Premium (30 días) — 25 Bs</option>
+              <option value="Disney+ Estándar (1 Perfil)|28">🏰 Disney+ (1 Perfil · 30 días) — 28 Bs</option>
+              <option value="Max / HBO (1 Perfil)|25">📺 Max / HBO (1 Perfil · 30 días) — 25 Bs</option>
+              <option value="Crunchyroll Mega Fan (1 Perfil)|22">🍥 Crunchyroll Mega Fan (30 días) — 22 Bs</option>
+              <option value="Canva Pro (30 días)|25">🎨 Canva Pro (30 días) — 25 Bs</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">2ª Cuenta del Combo</label>
+            <select id="combo-stream-2" onchange="updateStreamingComboPrice()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white font-semibold">
+              <option value="Spotify Premium (Mensual · 30 días)|50" selected>🎵 Spotify Premium (Mensual · 30 días) — 50 Bs</option>
+              <option value="Netflix 4K (1 Perfil Anual · 12 Meses)|144">🎬 Netflix 4K (1 Perfil Anual · 12 Meses) — 144 Bs</option>
+              <option value="Netflix 4K (1 Perfil · 1 Mes)|39">🎬 Netflix 4K (1 Perfil · 1 Mes) — 39 Bs</option>
+              <option value="YouTube Premium (30 días)|25">▶️ YouTube Premium (30 días) — 25 Bs</option>
+              <option value="Disney+ Estándar (1 Perfil)|28">🏰 Disney+ (1 Perfil · 30 días) — 28 Bs</option>
+              <option value="Max / HBO (1 Perfil)|25">📺 Max / HBO (1 Perfil · 30 días) — 25 Bs</option>
+              <option value="Crunchyroll Mega Fan (1 Perfil)|22">🍥 Crunchyroll Mega Fan (30 días) — 22 Bs</option>
+              <option value="Canva Pro (30 días)|25">🎨 Canva Pro (30 días) — 25 Bs</option>
+            </select>
+          </div>
+
+          <div class="rounded-xl bg-slate-950/90 border border-emerald-500/35 p-3 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] text-slate-400 line-through block" id="combo-stream-normal">Normal: 194.00 Bs</span>
+              <span class="font-display font-black text-base text-emerald-400 block" id="combo-stream-final">Combo: 189.00 Bs</span>
+            </div>
+            <a
+              id="combo-stream-wa-btn"
+              href="https://wa.me/<%= (settings && settings.whatsappNumber) ? String(settings.whatsappNumber).replace(/\D/g, '') : '59174652185' %>?text=<%= encodeURIComponent('Hola Jhoel 👋, quiero pedir el Combo Dúo de Streaming: Netflix 4K (1 Perfil Anual · 12 Meses) + Spotify Premium (Mensual · 30 días) por 189.00 Bs (con los 5 Bs de descuento).') %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider shrink-0 shadow"
+            >
+              📲 Pedir Combo
+            </a>
+          </div>
+        </div>
+
+        <script>
+          function updateStreamingComboPrice() {
+            var s1 = document.getElementById('combo-stream-1');
+            var s2 = document.getElementById('combo-stream-2');
+            if (!s1 || !s2) return;
+            var p1 = s1.value.split('|');
+            var p2 = s2.value.split('|');
+            var normal = (Number(p1[1] || 25) + Number(p2[1] || 25));
+            var finalBs = Math.max(10, normal - 5);
+            document.getElementById('combo-stream-normal').textContent = 'Normal: ' + normal.toFixed(2) + ' Bs';
+            document.getElementById('combo-stream-final').textContent = 'Combo: ' + finalBs.toFixed(2) + ' Bs';
+            var waPhone = "<%= (settings && settings.whatsappNumber) ? String(settings.whatsappNumber).replace(/\\D/g, '') : '59174652185' %>";
+            var msg = 'Hola Jhoel 👋, quiero pedir el Combo Dúo de Streaming: ' + p1[0] + ' + ' + p2[0] + ' por ' + finalBs.toFixed(2) + ' Bs (con los 5 Bs de descuento).';
+            document.getElementById('combo-stream-wa-btn').href = 'https://wa.me/' + waPhone + '?text=' + encodeURIComponent(msg);
+          }
+        </script>
       </div>
     <% } %>
 
@@ -293,10 +355,14 @@
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-950/85 text-cyan-300 border border-cyan-500/30 backdrop-blur-md">
                   <%= prod.category %>
                 </span>
-                <!-- Idea 7: Contador Manual de Stock Hoy -->
+                <!-- #10: Contador Real Sincronizado con la Bóveda de Streaming -->
                 <% if (isOutOfStock) { %>
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-rose-950/95 text-rose-300 border border-rose-500/50 backdrop-blur-md">
                     🚫 Sin stock hoy · Aviso WhatsApp / 48h
+                  </span>
+                <% } else if (prod.vaultStockSynced && prod.vaultStockLabel) { %>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950/95 text-emerald-300 border border-emerald-400/50 backdrop-blur-md">
+                    <%= prod.vaultStockLabel %>
                   </span>
                 <% } else if (prodStock !== null && prodStock > 0) { %>
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 backdrop-blur-md">

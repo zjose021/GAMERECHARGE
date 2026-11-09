@@ -9,7 +9,8 @@
  */
 
 const bcrypt = require('bcryptjs');
-const { readDB, writeDB, createBackup } = require('./models/db');
+const { readDB, writeDB, createBackup, refreshInMemoryDbCache } = require('./models/db');
+const { syncOnStartup } = require('./models/cloudPersistence');
 const { calculateGamerPoints } = require('./models/economy');
 
 const INITIAL_GAMES = [
@@ -209,6 +210,7 @@ const INITIAL_GAMES = [
 
 async function runSeed() {
   try {
+    await syncOnStartup((restored) => refreshInMemoryDbCache(restored));
     const db = await readDB();
 
     // Asegurar configuración base de WhatsApp y Discord Webhook

@@ -7,14 +7,14 @@
     "seed": "node seed.js",
     "bundle:cloud": "esbuild src/cloudSync.ts --bundle --format=iife --target=es2020 --outfile=public/js/cloudSync.js",
     "start": "node server.js",
-    "dev": "npm run bundle:cloud && node seed.js && node server.js",
-    "build": "npm run bundle:cloud && node seed.js",
+    "dev": "npm run bundle:cloud && node server.js",
+    "build": "npm run bundle:cloud",
     "preview": "node server.js",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "bcryptjs": "^3.0.3",

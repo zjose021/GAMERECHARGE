@@ -1,64 +1,166 @@
 /**
- * Persistencia Automática en la Nube con Firebase Firestore (/models/cloudPersistence.js)
+ * Persistencia Automática en la Nube con Firebase Firestore + Disco Local (/models/cloudPersistence.js)
  * GAMERECHARGES - Bolivia
  *
- * Funcionalidades clave:
- * 1. AL ARRANCAR (Boot / Wake up en Render): Descarga la última copia de seguridad desde Firestore y la compara por timestamp con la local.
- * 2. EN CADA CAMBIO: Sube una copia espejo a Firestore en tiempo real usando una cola no bloqueante pero con la garantía de que siempre se sube el estado más reciente.
- * 3. ANTES DE APAGARSE (SIGTERM / SIGINT de Render): Guarda el estado final con timestamp antes de que el contenedor se cierre.
+ * Garantías para Render (Hibernación / Apagado / Reinicio):
+ * 1. ANTES DE HIBERNAR O APAGARSE (SIGTERM / SIGINT / SIGHUP / SIGUSR2 + Heartbeat periódico):
+ *    - Escribe de inmediato todos los datos en memoria a `database.json` y `database.backup.json` de forma síncrona.
+ *    - Sube la copia completa (con soporte multi-chunk si supera 700 KB) a Cloud Firestore (`/system/live_database`)
+ *      antes de cerrar el proceso.
+ * 2. AL PRENDERSE DE NUEVO (Boot / Wake-up en Render):
+ *    - Descarga la última guardada desde Cloud Firestore (sin depender de relojes desfasados entre contenedores),
+ *      la fusiona de forma segura para no perder ningún cambio hecho antes de hibernar, y la escribe en `database.json`
+ *      y en la caché en memoria RAM antes de aceptar peticiones HTTP.
  */
 
 const fs = require('fs').promises;
+const fsSync = require('fs');
 const path = require('path');
 const config = require('../firebase-applet-config.json');
 
 const DB_PATH = path.join(__dirname, '..', 'database.json');
 const BACKUP_PATH = path.join(__dirname, '..', 'database.backup.json');
+const SESSIONS_PATH = path.join(__dirname, '..', '.sessions.json');
 
 const PROJECT_ID = config.projectId || 'gen-lang-client-0387806219';
 const DATABASE_ID =
   config.firestoreDatabaseId || 'ai-studio-gamerechargesrec-e482923f-c9b8-4ac8-8af1-e83bfd2b8721';
 const API_KEY = config.apiKey;
 
-const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/system/live_database?key=${API_KEY}`;
+const FIRESTORE_BASE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/system`;
+const FIRESTORE_DOC_URL = `${FIRESTORE_BASE_DOC_URL}/live_database?key=${API_KEY}`;
+
+// Límite seguro por documento en Firestore (Firestore permite 1 MiB = 1,048,576 bytes; usamos 700 KB por chunk)
+const MAX_CHUNK_CHARS = 700000;
 
 let isSaving = false;
 let pendingData = null;
 let saveQueuePromise = null;
+let lastCloudSaveStatus = {
+  ok: true,
+  lastSavedAt: null,
+  lastRestoredAt: null,
+  saveRevision: 0,
+  chunksCount: 1,
+  lastReason: 'boot',
+};
 
-async function doUpload(dbData) {
-  if (!API_KEY || !PROJECT_ID) return false;
+function getChunkDocUrl(chunkIndex) {
+  return `${FIRESTORE_BASE_DOC_URL}/live_database_chunk_${chunkIndex}?key=${API_KEY}`;
+}
+
+function splitStringIntoChunks(str, chunkSize = MAX_CHUNK_CHARS) {
+  const chunks = [];
+  for (let i = 0; i < str.length; i += chunkSize) {
+    chunks.push(str.slice(i, i + chunkSize));
+  }
+  return chunks.length > 0 ? chunks : ['{}'];
+}
+
+/**
+ * Lee sesiones activas (.sessions.json) para respaldarlas también antes de que Render hiberne
+ */
+function readLocalSessionsSnapshot() {
+  try {
+    if (fsSync.existsSync(SESSIONS_PATH)) {
+      const raw = fsSync.readFileSync(SESSIONS_PATH, 'utf-8');
+      if (raw && raw.length < 150000) {
+        return raw;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function restoreLocalSessionsSnapshot(sessionsRaw) {
+  if (!sessionsRaw || typeof sessionsRaw !== 'string') return;
+  try {
+    JSON.parse(sessionsRaw);
+    fsSync.writeFileSync(SESSIONS_PATH, sessionsRaw, 'utf-8');
+  } catch {
+    // ignore
+  }
+}
+
+async function doUpload(dbData, reason = 'auto') {
+  if (!API_KEY || !PROJECT_ID || !dbData) return false;
   try {
     const rawJson = JSON.stringify(dbData || {});
+    const chunks = splitStringIntoChunks(rawJson, MAX_CHUNK_CHARS);
     const nowIso = new Date().toISOString();
     const epoch = Number(dbData.settings?.lastUpdated || Date.now());
+    const saveRevision = Number(dbData.settings?.saveRevision || 1);
+    const sessionsJson = readLocalSessionsSnapshot();
 
-    const payload = {
+    // Si hay chunks adicionales (1..N-1), subirlos primero
+    for (let i = 1; i < chunks.length; i++) {
+      const chunkPayload = {
+        fields: {
+          chunkIndex: { integerValue: String(i) },
+          payloadChunk: { stringValue: chunks[i] },
+          updatedAt: { stringValue: nowIso },
+          saveRevision: { integerValue: String(saveRevision) },
+        },
+      };
+      const chunkRes = await fetch(getChunkDocUrl(i), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(chunkPayload),
+      });
+      if (!chunkRes.ok) {
+        const errTxt = await chunkRes.text();
+        console.warn(`[CLOUD PERSISTENCE] Advertencia en chunk ${i}:`, errTxt.slice(0, 140));
+        return false;
+      }
+    }
+
+    const mainPayload = {
       fields: {
-        payloadJson: { stringValue: rawJson },
+        payloadJson: { stringValue: chunks[0] },
+        chunksCount: { integerValue: String(chunks.length) },
         updatedAt: { stringValue: nowIso },
         lastUpdatedEpoch: { integerValue: String(epoch) },
+        saveRevision: { integerValue: String(saveRevision) },
+        saveReason: { stringValue: String(reason || 'auto') },
         usersCount: { integerValue: String(dbData.users ? dbData.users.length : 0) },
         ordersCount: { integerValue: String(dbData.orders ? dbData.orders.length : 0) },
+        sessionsJson: { stringValue: sessionsJson },
       },
     };
 
     const response = await fetch(FIRESTORE_DOC_URL, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(mainPayload),
     });
 
     if (!response.ok) {
       const errText = await response.text();
       console.warn('[CLOUD PERSISTENCE] Advertencia al guardar en Firestore:', errText.slice(0, 160));
+      lastCloudSaveStatus.ok = false;
       return false;
     }
 
-    console.log(`[CLOUD PERSISTENCE] ✅ Respaldo en Firestore actualizado con éxito (${dbData.users?.length || 0} usuarios | ${epoch}).`);
+    lastCloudSaveStatus = {
+      ...lastCloudSaveStatus,
+      ok: true,
+      lastSavedAt: nowIso,
+      saveRevision,
+      chunksCount: chunks.length,
+      lastReason: reason,
+    };
+
+    console.log(
+      `[CLOUD PERSISTENCE] ✅ Guardado en Firestore y database.json exitoso (Rev #${saveRevision} | ${
+        dbData.users?.length || 0
+      } usuarios | ${dbData.orders?.length || 0} pedidos | motivo: ${reason}).`
+    );
     return true;
   } catch (error) {
     console.warn('[CLOUD PERSISTENCE] Fallo de red temporal al sincronizar con Firestore:', error.message);
+    lastCloudSaveStatus.ok = false;
     return false;
   }
 }
@@ -68,8 +170,8 @@ async function doUpload(dbData) {
  * Si ya hay una operación en curso, almacena el estado más reciente en pendingData
  * y continúa ejecutando hasta que no queden cambios pendientes.
  */
-async function saveDatabaseToCloud(dbData) {
-  pendingData = dbData;
+async function saveDatabaseToCloud(dbData, reason = 'auto') {
+  pendingData = { dbData, reason };
   if (isSaving) {
     return saveQueuePromise;
   }
@@ -77,12 +179,13 @@ async function saveDatabaseToCloud(dbData) {
   isSaving = true;
   saveQueuePromise = (async () => {
     try {
+      let ok = false;
       while (pendingData) {
-        const dataToUpload = pendingData;
+        const current = pendingData;
         pendingData = null;
-        await doUpload(dataToUpload);
+        ok = await doUpload(current.dbData, current.reason);
       }
-      return true;
+      return ok;
     } finally {
       isSaving = false;
       saveQueuePromise = null;
@@ -93,7 +196,7 @@ async function saveDatabaseToCloud(dbData) {
 }
 
 /**
- * Descarga la última base de datos guardada en Firestore
+ * Descarga la última base de datos guardada en Firestore (incluyendo multi-chunks si existen)
  */
 async function loadDatabaseFromCloud() {
   if (!API_KEY || !PROJECT_ID) return null;
@@ -109,7 +212,27 @@ async function loadDatabaseFromCloud() {
       return null;
     }
 
-    const parsed = JSON.parse(doc.fields.payloadJson.stringValue);
+    let fullJsonStr = doc.fields.payloadJson.stringValue;
+    const chunksCount = Number(doc.fields.chunksCount?.integerValue || 1);
+
+    if (chunksCount > 1) {
+      for (let i = 1; i < chunksCount; i++) {
+        const chunkRes = await fetch(getChunkDocUrl(i));
+        if (!chunkRes.ok) {
+          console.warn(`[CLOUD PERSISTENCE] No se pudo leer el chunk ${i} de Firestore.`);
+          return null;
+        }
+        const chunkDoc = await chunkRes.json();
+        const part = chunkDoc?.fields?.payloadChunk?.stringValue || '';
+        fullJsonStr += part;
+      }
+    }
+
+    if (doc.fields.sessionsJson?.stringValue) {
+      restoreLocalSessionsSnapshot(doc.fields.sessionsJson.stringValue);
+    }
+
+    const parsed = JSON.parse(fullJsonStr);
     if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.users)) {
       return parsed;
     }
@@ -121,11 +244,175 @@ async function loadDatabaseFromCloud() {
 }
 
 /**
- * Sincronización inicial al prender Render:
- * Compara database.json local con el de Firestore por timestamp y cantidad de usuarios.
+ * Fusiona de forma inteligente el estado guardado en la nube (antes de hibernar en Render)
+ * con las mejoras de estructura o paquetes nuevos que existan en el código local (`database.json`),
+ * dando SIEMPRE prioridad absoluta a los datos vivos de `cloudData` (usuarios, pedidos, saldos,
+ * bóveda editada, vencimientos, precios editados, configuraciones).
  */
-async function syncOnStartup() {
-  console.log('[CLOUD PERSISTENCE] 🔄 Verificando respaldo persistente en Firebase Firestore...');
+function mergeCloudWithLocalDefaults(cloudData, localData) {
+  if (!cloudData) return localData;
+  if (!localData) return cloudData;
+
+  const merged = structuredClone(cloudData);
+
+  // 1. Settings: conservar todos los settings de la nube y añadir llaves nuevas por defecto del código local
+  merged.settings = {
+    ...(localData.settings || {}),
+    ...(cloudData.settings || {}),
+    euroExchangeRateBs: Number(
+      cloudData.settings?.euroExchangeRateBs || localData.settings?.euroExchangeRateBs || 13.6
+    ),
+    providerCardFeeEur: Number(
+      cloudData.settings?.providerCardFeeEur ?? localData.settings?.providerCardFeeEur ?? 0.99
+    ),
+    watchedResellmeUrl:
+      cloudData.settings?.watchedResellmeUrl ||
+      localData.settings?.watchedResellmeUrl ||
+      'https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113',
+  };
+
+  // Normalizar timestamp si estaba en el futuro por el reloj del contenedor de desarrollo
+  const nowReal = Date.now();
+  merged.settings.lastUpdated = nowReal;
+  merged.settings.saveRevision = Math.max(
+    Number(cloudData.settings?.saveRevision || 0),
+    Number(localData.settings?.saveRevision || 0)
+  ) + 1;
+
+  // 2. Productos: conservar precios y stock editados en la nube, pero asegurar que existan los paquetes
+  // de duración (1M, 3M, 6M, 12M) de Netflix (144 Bs anual) y Spotify (50 Bs mensual) si faltaban
+  const cloudProducts = Array.isArray(cloudData.products) ? cloudData.products : [];
+  const localProducts = Array.isArray(localData.products) ? localData.products : [];
+  const cloudProdMap = new Map(cloudProducts.map((p) => [p.slug || p.id, p]));
+
+  for (const localProd of localProducts) {
+    const key = localProd.slug || localProd.id;
+    const existing = cloudProdMap.get(key);
+    if (!existing) {
+      cloudProducts.push(structuredClone(localProd));
+    } else if (localProd.section === 'streaming' && Array.isArray(localProd.packages)) {
+      const existingPkgs = Array.isArray(existing.packages) ? existing.packages : [];
+      const existingPkgMap = new Map(existingPkgs.map((pk) => [pk.id, pk]));
+      // Añadir paquetes nuevos (ej. 3m, 6m, 12m) que no existían antes
+      for (const lPkg of localProd.packages) {
+        if (!existingPkgMap.has(lPkg.id)) {
+          existingPkgs.push(structuredClone(lPkg));
+        } else {
+          const cPkg = existingPkgMap.get(lPkg.id);
+          if (cPkg.durationMonths === undefined && lPkg.durationMonths !== undefined) {
+            cPkg.durationMonths = lPkg.durationMonths;
+            cPkg.durationLabel = lPkg.durationLabel;
+          }
+          // Actualizar el precio base antiguo (35 Bs Spotify -> 50 Bs, 155 Bs Netflix -> 144 Bs) si tenía el valor viejo de plantilla
+          if (lPkg.id === 'sp-1m' && Number(cPkg.priceBs) === 35) {
+            cPkg.priceBs = Number(lPkg.priceBs);
+            cPkg.providerCostBs = Number(lPkg.providerCostBs);
+          }
+          if (lPkg.id === 'nf-12m-1p' && Number(cPkg.priceBs) === 155) {
+            cPkg.name = lPkg.name;
+            cPkg.priceBs = Number(lPkg.priceBs);
+            cPkg.providerCostBs = Number(lPkg.providerCostBs);
+          }
+        }
+      }
+      existing.packages = existingPkgs;
+    }
+  }
+  merged.products = cloudProducts;
+
+  // 3. Bóveda de Streaming: conservar todas las cuentas y perfiles de la nube, rellenando costBs y salePriceBs por defecto si no estaban definidos
+  const cloudVault = Array.isArray(cloudData.streamingVault) ? cloudData.streamingVault : [];
+  const localVault = Array.isArray(localData.streamingVault) ? localData.streamingVault : [];
+  const localVaultMap = new Map(localVault.map((v) => [v.id, v]));
+
+  merged.streamingVault = cloudVault.map((acc) => {
+    const localAcc = localVaultMap.get(acc.id);
+    const isNetflix = /netflix/i.test(String(acc.serviceName || ''));
+    const defaultCost = localAcc?.costBs ?? (isNetflix ? 67.86 : 47.46);
+    const defaultSale = localAcc?.salePriceBs ?? (isNetflix ? 144 : 50);
+    const accCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
+    const accSale =
+      acc.salePriceBs !== undefined && acc.salePriceBs !== null ? Number(acc.salePriceBs) : defaultSale;
+
+    return {
+      ...acc,
+      costBs: accCost,
+      salePriceBs: accSale,
+      slots: Array.isArray(acc.slots)
+        ? acc.slots.map((s) => ({
+            ...s,
+            costBs: s.costBs !== undefined && s.costBs !== null ? Number(s.costBs) : accCost,
+            salePriceBs:
+              s.salePriceBs !== undefined && s.salePriceBs !== null ? Number(s.salePriceBs) : accSale,
+          }))
+        : [],
+    };
+  });
+
+  for (const lAcc of localVault) {
+    if (!merged.streamingVault.some((v) => v.id === lAcc.id)) {
+      merged.streamingVault.push(structuredClone(lAcc));
+    }
+  }
+
+  // 4. Control de Vencimientos (manualRenewals): conservar los de la nube y asegurar salePriceBs / costBs
+  const cloudRenewals = Array.isArray(cloudData.manualRenewals) ? cloudData.manualRenewals : [];
+  merged.manualRenewals = cloudRenewals.map((r) => {
+    const isNf = /netflix/i.test(String(r.productName || ''));
+    return {
+      ...r,
+      salePriceBs:
+        r.salePriceBs !== undefined && r.salePriceBs !== null
+          ? Number(r.salePriceBs)
+          : isNf
+          ? 144
+          : 50,
+      costBs:
+        r.costBs !== undefined && r.costBs !== null ? Number(r.costBs) : isNf ? 67.86 : 47.46,
+    };
+  });
+
+  // 5. Agenda de Clientes Frecuentes (frequentClients): conservar los de la nube + añadir iniciales locales si faltan
+  const cloudFreq = Array.isArray(cloudData.frequentClients) ? cloudData.frequentClients : [];
+  const localFreq = Array.isArray(localData.frequentClients) ? localData.frequentClients : [];
+  const freqMap = new Map();
+  for (const c of [...localFreq, ...cloudFreq]) {
+    if (c && (c.whatsapp || c.customerName)) {
+      const key = `${String(c.customerName || '').toLowerCase()}|${String(c.whatsapp || '')}`;
+      freqMap.set(key, c);
+    }
+  }
+  merged.frequentClients = Array.from(freqMap.values());
+
+  return merged;
+}
+
+/**
+ * Escribe de forma síncrona e inmediata en `database.json` y `database.backup.json`
+ * (usado en el arranque y justo antes de que Render apague o hiberne el contenedor).
+ */
+function writeLocalDiskSync(data) {
+  if (!data) return false;
+  try {
+    const payload = JSON.stringify(data, null, 2);
+    const tempPath = `${DB_PATH}.sync.tmp`;
+    fsSync.writeFileSync(tempPath, payload, 'utf-8');
+    fsSync.renameSync(tempPath, DB_PATH);
+    fsSync.writeFileSync(BACKUP_PATH, payload, 'utf-8');
+    return true;
+  } catch (err) {
+    console.warn('[CLOUD PERSISTENCE] Error en escritura síncrona a disco:', err.message);
+    return false;
+  }
+}
+
+/**
+ * Sincronización inicial al prender o despertar Render:
+ * SIEMPRE recupera la última copia guardada en Cloud Firestore antes de que se apagara/hibernara,
+ * la fusiona sin perder cambios, y la escribe en `database.json` y `database.backup.json`.
+ */
+async function syncOnStartup(onRestoredCallback) {
+  console.log('[CLOUD PERSISTENCE] 🔄 Despertando servidor: verificando última guardada en Firestore...');
   try {
     const cloudData = await loadDatabaseFromCloud();
 
@@ -137,38 +424,34 @@ async function syncOnStartup() {
       localData = null;
     }
 
-    if (cloudData && localData) {
-      const cloudTime = Number(cloudData.settings?.lastUpdated || 0);
-      const localTime = Number(localData.settings?.lastUpdated || 0);
-      const cloudUsers = cloudData.users ? cloudData.users.length : 0;
-      const localUsers = localData.users ? localData.users.length : 0;
-
-      // Si la nube tiene una versión con timestamp estrictamente posterior
-      if (cloudTime > localTime) {
-        console.log(`[CLOUD PERSISTENCE] ⚡ Respaldo en la nube más reciente (${cloudTime} > ${localTime}). Restaurando desde Firestore...`);
-        const payload = JSON.stringify(cloudData, null, 2);
-        await fs.writeFile(DB_PATH, payload, 'utf-8');
-        await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
-        return cloudData;
-      } else if (localTime > cloudTime) {
-        console.log(`[CLOUD PERSISTENCE] ⚡ Disco local más reciente (${localTime} > ${cloudTime}). Subiendo a Firestore...`);
-        await saveDatabaseToCloud(localData);
-        return localData;
-      } else if (cloudUsers > localUsers) {
-        console.log(`[CLOUD PERSISTENCE] ⚡ Nube tiene más usuarios (${cloudUsers} > ${localUsers}). Restaurando...`);
-        const payload = JSON.stringify(cloudData, null, 2);
-        await fs.writeFile(DB_PATH, payload, 'utf-8');
-        await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
-        return cloudData;
+    if (cloudData) {
+      const restored = mergeCloudWithLocalDefaults(cloudData, localData);
+      writeLocalDiskSync(restored);
+      if (typeof onRestoredCallback === 'function') {
+        onRestoredCallback(restored);
       }
-      return localData;
-    } else if (cloudData && !localData) {
-      const payload = JSON.stringify(cloudData, null, 2);
-      await fs.writeFile(DB_PATH, payload, 'utf-8');
-      await fs.writeFile(BACKUP_PATH, payload, 'utf-8').catch(() => {});
-      return cloudData;
-    } else if (localData && !cloudData) {
-      await saveDatabaseToCloud(localData);
+      lastCloudSaveStatus.lastRestoredAt = new Date().toISOString();
+      lastCloudSaveStatus.saveRevision = Number(restored.settings?.saveRevision || 1);
+      console.log(
+        `[CLOUD PERSISTENCE] ⚡ Estado restaurado desde la última guardada en Firestore y aplicado a database.json (${
+          restored.users?.length || 0
+        } usuarios | ${restored.orders?.length || 0} pedidos | ${
+          restored.streamingVault?.length || 0
+        } cuentas en bóveda).`
+      );
+      // Subir la versión fusionada para mantener Firestore sincronizado
+      await saveDatabaseToCloud(restored, 'startup_restore_sync');
+      return restored;
+    } else if (localData) {
+      console.log('[CLOUD PERSISTENCE] ℹ️ No había respaldo previo en Firestore. Subiendo database.json inicial...');
+      if (!localData.settings) localData.settings = {};
+      localData.settings.lastUpdated = Date.now();
+      localData.settings.saveRevision = Number(localData.settings.saveRevision || 0) + 1;
+      writeLocalDiskSync(localData);
+      if (typeof onRestoredCallback === 'function') {
+        onRestoredCallback(localData);
+      }
+      await saveDatabaseToCloud(localData, 'initial_seed');
       return localData;
     }
   } catch (err) {
@@ -178,18 +461,56 @@ async function syncOnStartup() {
 }
 
 /**
- * Configura los manejadores de cierre de proceso (SIGTERM, SIGINT) para guardar antes de apagarse en Render
+ * Fuerza un guardado inmediato tanto en `database.json` como en Cloud Firestore.
  */
-function setupGracefulShutdown() {
+async function forceFlushAllPersistence(getLatestDataFn, reason = 'manual_flush') {
+  try {
+    let data = typeof getLatestDataFn === 'function' ? getLatestDataFn() : null;
+    if (!data) {
+      const raw = fsSync.readFileSync(DB_PATH, 'utf-8');
+      data = JSON.parse(raw);
+    }
+    if (!data.settings) data.settings = {};
+    data.settings.lastUpdated = Date.now();
+    data.settings.saveRevision = Number(data.settings.saveRevision || 0) + 1;
+    data.settings.lastSavedBeforeHibernationAt = new Date().toISOString();
+    data.settings.lastSaveReason = reason;
+
+    // 1. Guardar síncronamente en database.json y database.backup.json
+    writeLocalDiskSync(data);
+
+    // 2. Subir inmediatamente a Cloud Firestore
+    await saveDatabaseToCloud(data, reason);
+    return true;
+  } catch (err) {
+    console.warn(`[CLOUD PERSISTENCE] Error en forceFlushAllPersistence (${reason}):`, err.message);
+    return false;
+  }
+}
+
+/**
+ * Configura los manejadores de cierre/hibernación de proceso (SIGTERM, SIGINT, SIGHUP, SIGUSR2)
+ * y un heartbeat periódico para que Render SIEMPRE guarde todo en `database.json` y Firestore
+ * antes de apagarse o hibernar.
+ */
+let shutdownRegistered = false;
+function setupGracefulShutdown(getLatestDataFn) {
+  if (shutdownRegistered) return;
+  shutdownRegistered = true;
+
+  let isShuttingDown = false;
+
   const handleExit = async (signal) => {
-    console.log(`[CLOUD PERSISTENCE] ⚠️ Señal ${signal} recibida (Render apagándose). Guardando copia final en Firestore...`);
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    console.log(
+      `[CLOUD PERSISTENCE] ⚠️ Señal ${signal} recibida (Render entrando en hibernación/apagado). Guardando todos los datos en database.json y Firestore...`
+    );
     try {
-      const raw = await fs.readFile(DB_PATH, 'utf-8');
-      const data = JSON.parse(raw);
-      if (!data.settings) data.settings = {};
-      data.settings.lastUpdated = Date.now();
-      await saveDatabaseToCloud(data);
-      console.log('[CLOUD PERSISTENCE] ✅ Copia final guardada en Firestore antes de apagar.');
+      await forceFlushAllPersistence(getLatestDataFn, `shutdown_${signal}`);
+      console.log(
+        '[CLOUD PERSISTENCE] ✅ Todos los datos guardados en database.json y Firestore antes de apagar/hibernar.'
+      );
     } catch (err) {
       console.warn('[CLOUD PERSISTENCE] Error al guardar copia final:', err.message);
     }
@@ -198,6 +519,30 @@ function setupGracefulShutdown() {
 
   process.on('SIGTERM', () => handleExit('SIGTERM'));
   process.on('SIGINT', () => handleExit('SIGINT'));
+  process.on('SIGHUP', () => handleExit('SIGHUP'));
+  process.on('SIGUSR2', () => handleExit('SIGUSR2'));
+
+  // Heartbeat preventivo cada 60 segundos: asegura que si Render hiberna el contenedor sin previo aviso,
+  // tanto database.json como Firestore ya tienen la última copia guardada.
+  const heartbeatTimer = setInterval(() => {
+    if (isShuttingDown) return;
+    try {
+      const latest = typeof getLatestDataFn === 'function' ? getLatestDataFn() : null;
+      if (latest) {
+        writeLocalDiskSync(latest);
+      }
+    } catch {
+      // ignore
+    }
+  }, 60 * 1000);
+
+  if (heartbeatTimer.unref) {
+    heartbeatTimer.unref();
+  }
+}
+
+function getCloudPersistenceStatus() {
+  return { ...lastCloudSaveStatus };
 }
 
 module.exports = {
@@ -205,4 +550,8 @@ module.exports = {
   loadDatabaseFromCloud,
   syncOnStartup,
   setupGracefulShutdown,
+  forceFlushAllPersistence,
+  writeLocalDiskSync,
+  getCloudPersistenceStatus,
+  mergeCloudWithLocalDefaults,
 };

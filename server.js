@@ -604,11 +604,14 @@ app.use((req, res) => {
   return res.status(404).redirect('/');
 });
 
-// Configurar guardado automático antes de que el servidor se apague (SIGTERM / SIGINT de Render)
-setupGracefulShutdown();
+// Configurar guardado automático antes de que el servidor se apague o hiberne en Render (SIGTERM / SIGINT / SIGHUP)
+const { refreshInMemoryDbCache, getInMemoryDbSnapshot } = require('./models/db');
+setupGracefulShutdown(() => getInMemoryDbSnapshot());
 
-// Restaurar copia de seguridad desde Firestore al arrancar el servidor
-syncOnStartup()
+// Restaurar copia de seguridad desde Firestore al arrancar o despertar el servidor en Render
+syncOnStartup((restoredData) => {
+  refreshInMemoryDbCache(restoredData);
+})
   .catch((err) => console.warn('[SERVER CLOUD STARTUP NOTICE]:', err.message))
   .finally(() => {
     // Iniciar tarea programada de respaldo automático cada 48 horas (database.backup.json)
@@ -617,7 +620,7 @@ syncOnStartup()
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`====================================================`);
       console.log(`⚡ GAMERECHARGES Servidor activo en http://localhost:${PORT}`);
-      console.log(`🛡️  Persistencia Nube Firestore + Respaldo de Apagado/Encendido activos`);
+      console.log(`🛡️  Persistencia Nube Firestore + Respaldo Pre-Hibernación Render activos`);
       console.log(`====================================================`);
     });
   });

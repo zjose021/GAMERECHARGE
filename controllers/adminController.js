@@ -38,6 +38,16 @@ const {
   parseExpirationDateInput,
   createManualCommissionEntry,
   enrichManualCommissionItem,
+  calculateVaultAccountFinancials,
+  calculateVaultGlobalProfitSummary,
+  registerQuickWhatsAppVaultSale,
+  executeVaultWarrantyReplacement,
+  updateSoldVaultSlotPrices,
+  updateSoldOrderPrices,
+  buildFrequentClientsAgenda,
+  upsertFrequentClient,
+  buildQuickWhatsappDailyCatalogText,
+  syncPublicProductsStockWithVault,
 } = require('../models/operationsHub');
 const {
   sendDiscordOrderEmbed,
@@ -47,12 +57,19 @@ const {
   DEFAULT_DISCORD_WEBHOOK_URL,
   DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
 } = require('../models/discord');
-const { saveDatabaseToCloud } = require('../models/cloudPersistence');
+const { saveDatabaseToCloud, getCloudPersistenceStatus } = require('../models/cloudPersistence');
 const {
   getResellMeBalance,
   getResellMeProducts,
   createResellMeOrder,
   DEFAULT_API_KEY,
+  DEFAULT_EURO_RATE_BS,
+  DEFAULT_CARD_FEE_EUR,
+  WATCHED_NETFLIX_URL,
+  WATCHED_NETFLIX_PLAN_ID,
+  calculateProviderCardCostBs,
+  inspectResellMeExpensivePlans,
+  runAiResellMeStockMonitor,
 } = require('../models/resellme');
 
 /**
@@ -466,6 +483,81 @@ async function renderDashboard(req, res) {
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       });
 
+    // #1 Agenda de Clientes Frecuentes de WhatsApp (Autocompletar)
+    const frequentClientsAgenda = buildFrequentClientsAgenda(db);
+
+    // #4 Copiador de "Catálogo Rápido del Día" para WhatsApp (Netflix 144 Bs 1 Perfil Anual y Spotify 50 Bs Mensual)
+    const quickDailyCatalog = buildQuickWhatsappDailyCatalogText(
+      db.products || [],
+      streamingVault,
+      db.settings || {}
+    );
+
+    // Monitor Automático con IA de Stock y Costos con Tarjeta en ResellMe (1 € = 13.6 Bs + 0.99 € comisión tarjeta)
+    const euroRateBs = Number((db.settings && db.settings.euroExchangeRateBs) || DEFAULT_EURO_RATE_BS);
+    const cardFeeEur =
+      db.settings && db.settings.providerCardFeeEur !== undefined
+        ? Number(db.settings.providerCardFeeEur)
+        : DEFAULT_CARD_FEE_EUR;
+
+    if (!global.__RESELLME_AI_MONITOR__) {
+      global.__RESELLME_AI_MONITOR__ = {
+        updatedAt: 0,
+        fetching: false,
+        result: null,
+      };
+    }
+    const aiMonCache = global.__RESELLME_AI_MONITOR__;
+    const aiMonStale = nowMs - aiMonCache.updatedAt > 3 * 60 * 1000;
+    if (forceResellmeRefresh || (!aiMonCache.result && !aiMonCache.fetching) || aiMonStale) {
+      const apiKey = (db.settings && db.settings.resellmeApiKey) || DEFAULT_API_KEY;
+      if (forceResellmeRefresh) {
+        aiMonCache.fetching = true;
+        try {
+          aiMonCache.result = await runAiResellMeStockMonitor(apiKey, db.settings || {});
+          aiMonCache.updatedAt = Date.now();
+        } catch (err) {
+          // ignore
+        } finally {
+          aiMonCache.fetching = false;
+        }
+      } else if (!aiMonCache.fetching) {
+        aiMonCache.fetching = true;
+        runAiResellMeStockMonitor(apiKey, db.settings || {})
+          .then((resMon) => {
+            aiMonCache.result = resMon;
+            aiMonCache.updatedAt = Date.now();
+          })
+          .catch(() => {})
+          .finally(() => {
+            aiMonCache.fetching = false;
+          });
+      }
+    }
+
+    const inspectedExpensive = inspectResellMeExpensivePlans(resellmeData.products || [], {
+      euroRateBs,
+      cardFeeEur,
+    });
+    const resellmeMonitor = aiMonCache.result || {
+      ok: Boolean(resellmeData.connected),
+      checkedAt: new Date().toISOString(),
+      watchedUrl: WATCHED_NETFLIX_URL,
+      watchedPlanId: WATCHED_NETFLIX_PLAN_ID,
+      euroRateBs,
+      cardFeeEur,
+      watchedNetflixPlan: inspectedExpensive.watchedNetflixPlan,
+      expensivePlans: inspectedExpensive.expensivePlans,
+      inStockCount: inspectedExpensive.expensivePlans.filter((p) => p.inStock).length,
+      aiSummary: inspectedExpensive.watchedNetflixPlan
+        ? inspectedExpensive.watchedNetflixPlan.inStock
+          ? `✅ Hay stock ahora mismo en Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.stock} disponibles a ${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)} € + ${cardFeeEur.toFixed(2)} € comisión tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs al cambio de ${euroRateBs} Bs/€). Vendiéndolo a 144 Bs anual ganas +${inspectedExpensive.watchedNetflixPlan.estimatedProfitBs.toFixed(2)} Bs.`
+          : `⚠️ Sin stock ahorita en Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)} € + ${cardFeeEur.toFixed(2)} € tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs).`
+        : 'Haz clic en "Revisar Stock Ahora con IA" para consultar en vivo https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113.',
+    };
+
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], streamingVault);
+
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
       user: req.session.user,
@@ -485,9 +577,15 @@ async function renderDashboard(req, res) {
       expiringRenewalReminders,
       manualRenewals,
       manualCommissions,
+      frequentClientsAgenda,
+      quickDailyCatalog,
+      resellmeMonitor,
+      cloudPersistenceStatus: getCloudPersistenceStatus(),
       shiftAndCommissionSummary,
       streamingVault,
       availableVaultProfiles,
+      vaultProfitSummary: calculateVaultGlobalProfitSummary(streamingVault),
+      calculateVaultAccountFinancials,
       adminAuditLogs: (db.adminAuditLogs || []).slice(0, 40),
       customerQuestions: db.customerQuestions || [],
       topWeeklySellers,
@@ -507,7 +605,7 @@ async function renderDashboard(req, res) {
       searchQuery: req.query.q || '',
       adminNotice: req.query.notice || null,
       adminError: req.query.error || null,
-      products: db.products,
+      products: syncedProducts,
       orders: filteredOrders,
       users: db.users,
       giftCodes: db.giftCodes,
@@ -2006,9 +2104,11 @@ async function deleteCoupon(req, res) {
 async function forceCloudSyncNow(req, res) {
   try {
     const db = await readDB();
-    db.settings.lastUpdated = Date.now();
-    await saveDatabaseToCloud(db);
-    return res.redirect('/admin?notice=Copia+de+seguridad+subida+a+Firestore+con+%C3%A9xito#respaldos');
+    const saved = await writeDB(db);
+    await saveDatabaseToCloud(saved, 'manual_admin_sync');
+    return res.redirect(
+      '/admin?notice=Todos+los+datos+fueron+guardados+en+database.json+y+en+Firestore+(listo+para+hibernaci%C3%B3n+de+Render)#respaldos'
+    );
   } catch (error) {
     console.error('[ADMIN forceCloudSyncNow ERROR]:', error);
     return res.redirect('/admin?error=Error+al+sincronizar+con+Firestore#respaldos');
@@ -2827,6 +2927,8 @@ async function addStreamingVaultAccount(req, res) {
       accountAlias,
       specificProfileNumber,
       adminOtpPortalUrl,
+      costBs,
+      salePriceBs,
       email,
       password,
       providerName,
@@ -2849,6 +2951,8 @@ async function addStreamingVaultAccount(req, res) {
       accountAlias,
       specificProfileNumber,
       adminOtpPortalUrl,
+      costBs,
+      salePriceBs,
       email,
       password,
       providerName,
@@ -2897,6 +3001,8 @@ async function updateStreamingVaultAccount(req, res) {
       accountAlias,
       specificProfileNumber,
       adminOtpPortalUrl,
+      costBs,
+      salePriceBs,
       email,
       password,
       expiresAt,
@@ -2921,6 +3027,14 @@ async function updateStreamingVaultAccount(req, res) {
       current.platform = nextPlatform;
       current.serviceName = nextPlatform;
       if (accountAlias !== undefined) current.accountAlias = String(accountAlias || '').trim();
+      if (costBs !== undefined && String(costBs).trim() !== '') {
+        const parsedCost = Number(String(costBs).replace(',', '.'));
+        if (Number.isFinite(parsedCost) && parsedCost >= 0) current.costBs = Number(parsedCost.toFixed(2));
+      }
+      if (salePriceBs !== undefined && String(salePriceBs).trim() !== '') {
+        const parsedSale = Number(String(salePriceBs).replace(',', '.'));
+        if (Number.isFinite(parsedSale) && parsedSale > 0) current.defaultSalePriceBs = Number(parsedSale.toFixed(2));
+      }
       if (specificProfileNumber !== undefined) {
         const pNum = parseInt(specificProfileNumber, 10);
         current.specificProfileNumber = pNum >= 1 && pNum <= 5 ? pNum : null;
@@ -2945,6 +3059,8 @@ async function updateStreamingVaultAccount(req, res) {
           accountAlias: current.accountAlias,
           specificProfileNumber: current.specificProfileNumber,
           adminOtpPortalUrl: current.adminOtpPortalUrl,
+          costBs: current.costBs,
+          salePriceBs: current.defaultSalePriceBs,
           email: current.email,
           password: current.password,
           providerName: current.providerName,
@@ -3194,7 +3310,15 @@ async function addManualRenewal(req, res) {
  */
 async function updateManualRenewal(req, res) {
   try {
-    const { renewalId, paymentStatus, billingCycle, expiresAtDate, extendFromToday } = req.body || {};
+    const {
+      renewalId,
+      paymentStatus,
+      billingCycle,
+      expiresAtDate,
+      extendFromToday,
+      salePriceBs,
+      costBs,
+    } = req.body || {};
     if (!renewalId) {
       return res.redirect('/admin#control-renovaciones');
     }
@@ -3209,6 +3333,32 @@ async function updateManualRenewal(req, res) {
       if (item) {
         if (paymentStatus) {
           item.paymentStatus = paymentStatus === 'pendiente' ? 'pendiente' : 'pagado';
+        }
+        if (salePriceBs !== undefined && String(salePriceBs).trim() !== '') {
+          const parsedSale = Number(String(salePriceBs).replace(',', '.'));
+          if (Number.isFinite(parsedSale) && parsedSale >= 0) {
+            item.salePriceBs = Number(parsedSale.toFixed(2));
+          }
+        }
+        if (costBs !== undefined && String(costBs).trim() !== '') {
+          const parsedCost = Number(String(costBs).replace(',', '.'));
+          if (Number.isFinite(parsedCost) && parsedCost >= 0) {
+            item.costBs = Number(parsedCost.toFixed(2));
+          }
+        }
+        // Sincronizar precio de venta y costo de compra con la Bóveda si está vinculado
+        if (item.vaultId && Array.isArray(data.streamingVault)) {
+          const vAcc = data.streamingVault.find((v) => v && v.id === item.vaultId);
+          if (vAcc) {
+            if (item.costBs !== undefined) vAcc.costBs = item.costBs;
+            const slot = (vAcc.profiles || []).find(
+              (p) => Number(p.slotNumber) === Number(item.slotNumber || 1)
+            ) || (vAcc.profiles || [])[0];
+            if (slot && item.salePriceBs !== undefined) {
+              slot.salePriceBs = item.salePriceBs;
+              slot.costBs = item.costBs;
+            }
+          }
         }
         if (billingCycle) {
           const cycle = resolveRenewalCycle(billingCycle);
@@ -3250,7 +3400,7 @@ async function updateManualRenewal(req, res) {
 
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        '✅ Estado de pago / ciclo del vencimiento actualizado correctamente.'
+        '✅ Precios (Venta/Compra), estado de pago y fecha del vencimiento actualizados.'
       )}#control-renovaciones`
     );
   } catch (error) {
@@ -3573,6 +3723,359 @@ async function deleteManualCommission(req, res) {
   }
 }
 
+/**
+ * Venta Rápida de WhatsApp en 1 Solo Paso desde la Bóveda (`POST /admin/boveda/venta-rapida`):
+ * 1) Marca la cuenta/perfil como ocupado y guarda el precio de venta en Bs,
+ * 2) Registra al cliente en Control de Vencimientos (30 días o anual),
+ * 3) Si se marcó enviar Proof a Discord, lo publica en el canal de Compras.
+ */
+async function quickSaleVaultAccount(req, res) {
+  try {
+    const {
+      vaultId,
+      slotNumber,
+      customerName,
+      whatsapp,
+      salePriceBs,
+      billingCycle = 'mensual',
+      sendDiscordProofNow,
+    } = req.body || {};
+
+    let saleResult = null;
+    let settingsSnapshot = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      settingsSnapshot = data.settings || {};
+
+      saleResult = registerQuickWhatsAppVaultSale(data.streamingVault, data.manualRenewals, {
+        vaultId,
+        slotNumber,
+        customerName,
+        whatsapp,
+        salePriceBs,
+        billingCycle,
+      });
+
+      if (saleResult && saleResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'BOVEDA_VENTA_RAPIDA',
+            `Venta rápida: ${saleResult.account.platform} (${saleResult.profLabel}) a ${customerName} por ${saleResult.finalPriceBs} Bs`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!saleResult || !saleResult.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (saleResult && saleResult.error) || 'No se pudo registrar la venta rápida.'
+        )}#boveda-streaming`
+      );
+    }
+
+    let proofSent = false;
+    if (sendDiscordProofNow === '1' || sendDiscordProofNow === 'on') {
+      const maskedClient =
+        String(customerName || 'Cliente').length > 3
+          ? `${String(customerName).slice(0, 2)}*${String(customerName).slice(-2)}`
+          : `${customerName}*`;
+      proofSent = await sendDiscordChatReferenceProofEmbed(
+        {
+          id: saleResult.renewalEntry.id,
+          ticketCode: `#PRF-${String(saleResult.renewalEntry.id).replace(/\D/g, '').slice(-4).padStart(4, '5')}`,
+          clientNick: maskedClient,
+          productName: saleResult.account.platform || 'Streaming',
+          planModalidad: `${saleResult.profLabel} (${saleResult.renewalEntry.billingCycleLabel || '30 Días'})`,
+          amountBs: saleResult.finalPriceBs,
+          paymentMethodLabel: 'QR Bolivia / Yape',
+          warrantyLabel: '30 días con soporte',
+          channel: 'WhatsApp',
+          caption: `Cuenta ${saleResult.account.platform} (${saleResult.profLabel}) entregada y activa.`,
+          cashierName: (settingsSnapshot && settingsSnapshot.cashierName) || 'Jhoel',
+          createdAt: new Date().toISOString(),
+        },
+        settingsSnapshot
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `✅ Venta rápida registrada: ${saleResult.account.platform} (${saleResult.profLabel}) asignada a ${customerName} (${saleResult.finalPriceBs.toFixed(2)} Bs) + agregada a Vencimientos${proofSent ? ' + Proof publicado en Discord' : ''}.`
+      )}#boveda-streaming`
+    );
+  } catch (error) {
+    console.error('[ADMIN quickSaleVaultAccount ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * Reemplazo por Garantía en 1 Clic (`POST /admin/boveda/reemplazar-garantia`):
+ * Marca la cuenta caída, mueve al cliente a la nueva cuenta libre y conserva su fecha de vencimiento.
+ */
+async function replaceVaultWarranty(req, res) {
+  try {
+    const { oldVaultId, oldSlotNumber, newVaultSelection } = req.body || {};
+    let repResult = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+
+      repResult = executeVaultWarrantyReplacement(data.streamingVault, data.manualRenewals, {
+        oldVaultId,
+        oldSlotNumber,
+        newVaultSelection,
+      });
+
+      if (repResult && repResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'BOVEDA_REEMPLAZO_GARANTIA',
+            `Reemplazó cuenta caída (${repResult.oldEmail}) de ${repResult.clientName} por ${repResult.newEmail} (${repResult.newProfLabel})`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!repResult || !repResult.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (repResult && repResult.error) || 'Selecciona una cuenta libre para el reemplazo por garantía.'
+        )}#boveda-streaming`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🔄 Reemplazo por garantía listo para ${repResult.clientName}: Nueva cuenta ${repResult.newEmail} (${repResult.newProfLabel}) asignada manteniendo su fecha de vencimiento.`
+      )}#boveda-streaming`
+    );
+  } catch (error) {
+    console.error('[ADMIN replaceVaultWarranty ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * Permite editar el Precio de Venta (Bs) y el Costo de Compra (Bs) de una cuenta/perfil YA VENDIDO en la Bóveda
+ * (`POST /admin/boveda/editar-precios-vendido`)
+ */
+async function updateSoldVaultPrices(req, res) {
+  try {
+    const { vaultId, slotNumber, salePriceBs, costBs, assignedUserNick, assignedWhatsapp } = req.body || {};
+    let result = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+
+      result = updateSoldVaultSlotPrices(data.streamingVault, data.manualRenewals, {
+        vaultId,
+        slotNumber,
+        salePriceBs,
+        costBs,
+        assignedUserNick,
+        assignedWhatsapp,
+      });
+
+      if (result && result.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'EDITAR_PRECIOS_BOVEDA',
+            `Actualizó precios de ${result.account.platform} (${result.account.email}): Venta ${Number(result.slot.salePriceBs || 0).toFixed(2)} Bs | Costo Compra ${Number(result.account.costBs || 0).toFixed(2)} Bs`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!result || !result.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (result && result.error) || 'No se pudo actualizar los precios de la cuenta.'
+        )}#boveda-streaming`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `💰 Precios actualizados en ${result.account.platform} (${result.account.accountAlias || result.account.email}): Venta ${Number(result.slot.salePriceBs || 0).toFixed(2)} Bs · Costo Compra ${Number(result.account.costBs || 0).toFixed(2)} Bs · Ganancia Neta ${result.financials.netProfitBs >= 0 ? '+' : ''}${result.financials.netProfitBs.toFixed(2)} Bs.`
+      )}#boveda-streaming`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateSoldVaultPrices ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * Permite editar el Precio de Venta (`amountBs`) y el Costo de Compra (`providerCostBs`) de un pedido ya vendido
+ * (`POST /admin/pedidos/editar-precios`)
+ */
+async function updateOrderPrices(req, res) {
+  try {
+    const { orderId, amountBs, providerCostBs } = req.body || {};
+    let result = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.orders)) data.orders = [];
+      result = updateSoldOrderPrices(data.orders, { orderId, amountBs, providerCostBs });
+      if (result && result.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'EDITAR_PRECIOS_PEDIDO',
+            `Actualizó precios del pedido ${result.order.code}: Venta ${Number(result.order.amountBs || 0).toFixed(2)} Bs | Costo Compra ${Number(result.order.providerCostBs || 0).toFixed(2)} Bs`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!result || !result.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (result && result.error) || 'No se pudo actualizar los precios del pedido.'
+        )}#gestor-pedidos`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `💰 Pedido ${result.order.code} actualizado: Precio Venta ${Number(result.order.amountBs || 0).toFixed(2)} Bs · Costo Compra ${Number(result.order.providerCostBs || 0).toFixed(2)} Bs · Ganancia Neta ${result.netProfitBs >= 0 ? '+' : ''}${result.netProfitBs.toFixed(2)} Bs.`
+      )}#gestor-pedidos`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateOrderPrices ERROR]:', error);
+    return res.redirect('/admin#gestor-pedidos');
+  }
+}
+
+/**
+ * #1 Agenda de Clientes Frecuentes de WhatsApp: Guarda o actualiza un cliente (`POST /admin/clientes-frecuentes/guardar`)
+ */
+async function saveFrequentClient(req, res) {
+  try {
+    const { name, whatsapp, lastProduct, note } = req.body || {};
+    let saveRes = null;
+    await updateDB((data) => {
+      if (!Array.isArray(data.frequentClients)) data.frequentClients = [];
+      saveRes = upsertFrequentClient(data.frequentClients, { name, whatsapp, lastProduct, note });
+      return data;
+    });
+
+    if (!saveRes || !saveRes.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent((saveRes && saveRes.error) || 'Datos incompletos.')}#boveda-streaming`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `📇 Cliente frecuente "${saveRes.client.name}" (+${saveRes.client.whatsapp}) guardado en la Agenda de WhatsApp.`
+      )}#boveda-streaming`
+    );
+  } catch (error) {
+    console.error('[ADMIN saveFrequentClient ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * #1 Agenda de Clientes Frecuentes de WhatsApp: Elimina un cliente (`POST /admin/clientes-frecuentes/eliminar`)
+ */
+async function deleteFrequentClient(req, res) {
+  try {
+    const { clientId, clientName } = req.body || {};
+    await updateDB((data) => {
+      if (Array.isArray(data.frequentClients)) {
+        data.frequentClients = data.frequentClients.filter(
+          (c) =>
+            c &&
+            c.id !== clientId &&
+            String(c.name || '').toLowerCase() !== String(clientName || '').toLowerCase()
+        );
+      }
+      return data;
+    });
+    return res.redirect('/admin?notice=Cliente+eliminado+de+la+agenda#boveda-streaming');
+  } catch (error) {
+    console.error('[ADMIN deleteFrequentClient ERROR]:', error);
+    return res.redirect('/admin#boveda-streaming');
+  }
+}
+
+/**
+ * Monitor Automático con IA de Stock y Costos con Tarjeta en ResellMe (`POST /admin/resellme/check-ai-stock` y `GET /admin/resellme/check-ai-stock`)
+ * Revisa https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113 y los planes caros aplicando:
+ * (Precio € + 0.99 € comisión tarjeta) × 13.6 Bs/€
+ */
+async function checkResellMeAiStockNow(req, res) {
+  try {
+    const rawEuroRate = req.body && req.body.euroExchangeRateBs !== undefined
+      ? Number(String(req.body.euroExchangeRateBs).replace(',', '.'))
+      : null;
+    const rawCardFee = req.body && req.body.providerCardFeeEur !== undefined
+      ? Number(String(req.body.providerCardFeeEur).replace(',', '.'))
+      : null;
+
+    let currentSettings = {};
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      if (rawEuroRate && Number.isFinite(rawEuroRate) && rawEuroRate > 0) {
+        data.settings.euroExchangeRateBs = Number(rawEuroRate.toFixed(2));
+      } else if (!data.settings.euroExchangeRateBs) {
+        data.settings.euroExchangeRateBs = DEFAULT_EURO_RATE_BS;
+      }
+      if (rawCardFee !== null && Number.isFinite(rawCardFee) && rawCardFee >= 0) {
+        data.settings.providerCardFeeEur = Number(rawCardFee.toFixed(2));
+      } else if (data.settings.providerCardFeeEur === undefined) {
+        data.settings.providerCardFeeEur = DEFAULT_CARD_FEE_EUR;
+      }
+      currentSettings = { ...data.settings };
+      return data;
+    });
+
+    const apiKey = currentSettings.resellmeApiKey || DEFAULT_API_KEY;
+    const monitorResult = await runAiResellMeStockMonitor(apiKey, currentSettings);
+
+    global.__RESELLME_AI_MONITOR__ = {
+      updatedAt: Date.now(),
+      fetching: false,
+      result: monitorResult,
+    };
+
+    if (req.query && req.query.raw === '1') {
+      return res.status(200).json(monitorResult);
+    }
+
+    const nf = monitorResult.watchedNetflixPlan;
+    const nfMsg = nf
+      ? `Netflix 4K Private Slot (${nf.baseEur.toFixed(2)}€ + ${nf.cardFeeEur.toFixed(2)}€ tarjeta = ${nf.totalCostBs.toFixed(2)} Bs): ${nf.stock} en stock`
+      : 'Catálogo ResellMe verificado';
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(`🤖 Revisión con IA completada: ${nfMsg}.`)}#monitor-resellme-ia`
+    );
+  } catch (error) {
+    console.error('[ADMIN checkResellMeAiStockNow ERROR]:', error);
+    return res.redirect('/admin#monitor-resellme-ia');
+  }
+}
+
 module.exports = {
   requireAdmin,
   renderDashboard,
@@ -3626,6 +4129,13 @@ module.exports = {
   updateStreamingVaultAccount,
   toggleVaultProfileStatus,
   deleteStreamingVaultAccount,
+  quickSaleVaultAccount,
+  replaceVaultWarranty,
+  updateSoldVaultPrices,
+  updateOrderPrices,
+  saveFrequentClient,
+  deleteFrequentClient,
+  checkResellMeAiStockNow,
   answerCustomerQuestion,
   addManualRenewal,
   updateManualRenewal,

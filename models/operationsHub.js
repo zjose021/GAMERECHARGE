@@ -574,6 +574,32 @@ function createStreamingVaultAccount(payload = {}) {
     }
   }
 
+  const parsedCost =
+    payload.costBs !== undefined && payload.costBs !== null && String(payload.costBs).trim() !== ''
+      ? Number(String(payload.costBs).replace(',', '.'))
+      : /spotify/i.test(platform)
+      ? 47.46
+      : /netflix/i.test(platform)
+      ? 67.86
+      : 35.0;
+  const costBs = Number(Math.max(0, Number.isFinite(parsedCost) ? parsedCost : 0).toFixed(2));
+
+  const parsedSale =
+    payload.salePriceBs !== undefined && payload.salePriceBs !== null && String(payload.salePriceBs).trim() !== ''
+      ? Number(String(payload.salePriceBs).replace(',', '.'))
+      : /spotify/i.test(platform)
+      ? 50.0
+      : /netflix/i.test(platform)
+      ? 144.0
+      : 45.0;
+  const defaultSalePriceBs = Number(Math.max(0, Number.isFinite(parsedSale) ? parsedSale : 50.0).toFixed(2));
+
+  for (const p of profiles) {
+    if (p && p.status === 'ocupado' && !p.salePriceBs) {
+      p.salePriceBs = defaultSalePriceBs;
+    }
+  }
+
   return {
     id: payload.id || `vault-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     platform,
@@ -581,6 +607,8 @@ function createStreamingVaultAccount(payload = {}) {
     accountAlias,
     specificProfileNumber,
     adminOtpPortalUrl,
+    costBs,
+    defaultSalePriceBs,
     email,
     password,
     providerName,
@@ -935,13 +963,21 @@ function countPlayerIdRecharges(orders = [], playerId = '') {
 
 const RENEWAL_CYCLE_MAP = {
   mensual: { key: 'mensual', days: 30, label: 'Mensual (1 Mes)' },
+  trimestral: { key: 'trimestral', days: 90, label: 'Trimestral (3 Meses)' },
+  semestral: { key: 'semestral', days: 180, label: 'Semestral (6 Meses)' },
   anual: { key: 'anual', days: 365, label: 'Anual (1 Año)' },
   dos_anos: { key: 'dos_anos', days: 730, label: 'Por 2 Años (24 Meses)' },
 };
 
 function resolveRenewalCycle(cycleInput = 'mensual') {
   const clean = String(cycleInput || 'mensual').trim().toLowerCase();
-  if (clean === 'anual' || clean === '1_ano' || clean === 'anual_1') {
+  if (clean === 'trimestral' || clean === '3_meses' || clean === '3m') {
+    return RENEWAL_CYCLE_MAP.trimestral;
+  }
+  if (clean === 'semestral' || clean === '6_meses' || clean === '6m') {
+    return RENEWAL_CYCLE_MAP.semestral;
+  }
+  if (clean === 'anual' || clean === '1_ano' || clean === 'anual_1' || clean === '12_meses') {
     return RENEWAL_CYCLE_MAP.anual;
   }
   if (clean === 'dos_anos' || clean === '2_anos' || clean === 'bianual') {
@@ -956,7 +992,6 @@ function resolveRenewalCycle(cycleInput = 'mensual') {
 function formatDateDmy(dateOrIso) {
   if (!dateOrIso) return '';
   const str = String(dateOrIso).trim();
-  // Si ya viene como YYYY-MM-DD
   const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (ymdMatch) {
     const year = parseInt(ymdMatch[1], 10);
@@ -964,7 +999,6 @@ function formatDateDmy(dateOrIso) {
     const day = parseInt(ymdMatch[3], 10);
     return `${day}/${month}/${year}`;
   }
-  // Si viene como D/M/YYYY
   const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (dmyMatch) {
     const day = parseInt(dmyMatch[1], 10);
@@ -1006,7 +1040,8 @@ function parseExpirationDateInput(dateInput, fallbackNowMs = Date.now(), cycleDa
 }
 
 /**
- * Crea un registro manual de vencimiento (para ventas por WhatsApp o externas).
+ * Crea un registro manual de vencimiento (para ventas por WhatsApp o externas),
+ * incluyendo precio de venta (`salePriceBs`) y costo de compra (`costBs`).
  */
 function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
   const cycle = resolveRenewalCycle(payload.billingCycle);
@@ -1021,6 +1056,26 @@ function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
   const vaultId = payload.vaultId ? String(payload.vaultId).trim() : null;
   const slotNumber = payload.slotNumber ? Number(payload.slotNumber) : null;
 
+  const isNetflix = /netflix/i.test(productName);
+  const isSpotify = /spotify/i.test(productName);
+  const rawSale = payload.salePriceBs !== undefined && payload.salePriceBs !== null && String(payload.salePriceBs).trim() !== ''
+    ? Number(String(payload.salePriceBs).replace(',', '.'))
+    : isNetflix
+    ? 144.0
+    : isSpotify
+    ? 50.0
+    : 45.0;
+  const rawCost = payload.costBs !== undefined && payload.costBs !== null && String(payload.costBs).trim() !== ''
+    ? Number(String(payload.costBs).replace(',', '.'))
+    : isNetflix
+    ? 67.86
+    : isSpotify
+    ? 47.46
+    : 35.0;
+
+  const salePriceBs = Number(Math.max(0, Number.isFinite(rawSale) ? rawSale : 50.0).toFixed(2));
+  const costBs = Number(Math.max(0, Number.isFinite(rawCost) ? rawCost : 47.46).toFixed(2));
+
   return {
     id: payload.id || `ren-${nowMs}-${Math.floor(Math.random() * 1000)}`,
     customerName,
@@ -1029,6 +1084,8 @@ function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
     accountDetails,
     vaultId,
     slotNumber,
+    salePriceBs,
+    costBs,
     billingCycle: cycle.key,
     billingCycleLabel: cycle.label,
     durationDays: cycle.days,
@@ -1041,8 +1098,8 @@ function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
 }
 
 /**
- * Enriquece un registro de vencimiento manual con días restantes, etiquetas, link de WhatsApp
- * y detección de si faltan <= 4 días para disparar el aviso al Webhook de Pedidos de Discord.
+ * Enriquece un registro de vencimiento manual con días restantes, etiquetas, link de WhatsApp,
+ * precio de venta/compra y detección de si faltan <= 4 días para disparar el aviso al Webhook de Pedidos de Discord.
  */
 function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
   const cycle = resolveRenewalCycle(item.billingCycle);
@@ -1055,8 +1112,30 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
   const paymentStatus = item.paymentStatus === 'pendiente' ? 'pendiente' : 'pagado';
   const paymentStatusLabel = paymentStatus === 'pagado' ? '✅ Ya se hizo el pago' : '⏳ Aún falta pagar';
 
-  // Regla de aviso 4 días antes al Webhook de Pedidos de Discord:
-  // Si está activo y le quedan 4 días o menos (ej. 4, 3, 2, 1, 0) y aún no se envió alerta para esta fecha de vencimiento
+  const isNetflix = /netflix/i.test(item.productName || '');
+  const isSpotify = /spotify/i.test(item.productName || '');
+  const salePriceBs = Number(
+    (item.salePriceBs !== undefined && Number(item.salePriceBs) >= 0
+      ? Number(item.salePriceBs)
+      : isNetflix
+      ? 144.0
+      : isSpotify
+      ? 50.0
+      : 45.0
+    ).toFixed(2)
+  );
+  const costBs = Number(
+    (item.costBs !== undefined && Number(item.costBs) >= 0
+      ? Number(item.costBs)
+      : isNetflix
+      ? 67.86
+      : isSpotify
+      ? 47.46
+      : 35.0
+    ).toFixed(2)
+  );
+  const netProfitBs = Number((salePriceBs - costBs).toFixed(2));
+
   const isExpiringWithin4Days = !isFree && daysLeft <= 4;
   const shouldSendAutoDiscordAlert =
     !isFree &&
@@ -1080,6 +1159,9 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
 
   return {
     ...item,
+    salePriceBs,
+    costBs,
+    netProfitBs,
     billingCycle: cycle.key,
     billingCycleLabel: cycle.label,
     durationDays: cycle.days,
@@ -1228,6 +1310,793 @@ function enrichManualCommissionItem(item = {}) {
   };
 }
 
+/**
+ * Calcula el costo del proveedor, ventas acumuladas y ganancia neta real (en Bs) de una cuenta en la Bóveda.
+ */
+function calculateVaultAccountFinancials(acc = {}) {
+  const platLower = String(acc.platform || acc.serviceName || '').toLowerCase();
+  const defaultCost =
+    acc.costBs !== undefined && acc.costBs !== null && String(acc.costBs).trim() !== ''
+      ? Number(String(acc.costBs).replace(',', '.'))
+      : platLower.includes('spotify')
+      ? 47.46
+      : platLower.includes('netflix')
+      ? 67.86
+      : 35.0;
+  const costBs = Number(Math.max(0, Number.isFinite(defaultCost) ? defaultCost : 0).toFixed(2));
+
+  const defaultSlotPrice = platLower.includes('spotify')
+    ? 50.0
+    : platLower.includes('netflix')
+    ? 144.0
+    : 45.0;
+
+  let revenueBs = 0;
+  let occupiedCount = 0;
+  let fallenCount = 0;
+
+  for (const slot of acc.profiles || []) {
+    if (!slot) continue;
+    if (slot.status === 'caida') {
+      fallenCount += 1;
+    } else if (slot.status === 'ocupado') {
+      occupiedCount += 1;
+      const slotPrice =
+        slot.salePriceBs !== undefined && Number(slot.salePriceBs) > 0
+          ? Number(slot.salePriceBs)
+          : acc.defaultSalePriceBs !== undefined && Number(acc.defaultSalePriceBs) > 0
+          ? Number(acc.defaultSalePriceBs)
+          : defaultSlotPrice;
+      revenueBs += slotPrice;
+    }
+  }
+
+  revenueBs = Number(revenueBs.toFixed(2));
+  const netProfitBs = Number((revenueBs - costBs).toFixed(2));
+
+  return {
+    costBs,
+    defaultSlotPrice,
+    revenueBs,
+    netProfitBs,
+    occupiedCount,
+    fallenCount,
+    isProfitable: netProfitBs >= 0,
+  };
+}
+
+/**
+ * Calcula el resumen global de costos, ventas y ganancia limpia de toda la Bóveda de Streaming.
+ */
+function calculateVaultGlobalProfitSummary(streamingVault = []) {
+  let totalCostBs = 0;
+  let totalRevenueBs = 0;
+  let totalOccupied = 0;
+  let totalFree = 0;
+  let totalFallen = 0;
+
+  for (const acc of streamingVault || []) {
+    if (!acc) continue;
+    const fin = calculateVaultAccountFinancials(acc);
+    totalCostBs += fin.costBs;
+    totalRevenueBs += fin.revenueBs;
+    totalOccupied += fin.occupiedCount;
+    totalFallen += fin.fallenCount;
+    for (const s of acc.profiles || []) {
+      if (s && s.status === 'libre') totalFree += 1;
+    }
+  }
+
+  totalCostBs = Number(totalCostBs.toFixed(2));
+  totalRevenueBs = Number(totalRevenueBs.toFixed(2));
+  const totalNetProfitBs = Number((totalRevenueBs - totalCostBs).toFixed(2));
+
+  return {
+    totalCostBs,
+    totalRevenueBs,
+    totalNetProfitBs,
+    totalOccupied,
+    totalFree,
+    totalFallen,
+  };
+}
+
+/**
+ * Ejecuta en 1 solo paso una Venta Rápida de WhatsApp desde la Bóveda:
+ * 1) Marca la cuenta/perfil como ocupado y guarda el precio de venta y costo de compra en Bs,
+ * 2) Registra automáticamente el cliente en Control de Vencimientos (30 días o anual) para avisar 4 días antes,
+ * 3) Prepara el objeto para enviar el Proof al canal de Compras en Discord si se marcó la casilla.
+ */
+function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = [], payload = {}, nowMs = Date.now()) {
+  const {
+    vaultId,
+    slotNumber,
+    customerName,
+    whatsapp,
+    salePriceBs,
+    costBs,
+    billingCycle = 'mensual',
+  } = payload || {};
+
+  const acc = (streamingVault || []).find((v) => v && v.id === vaultId);
+  if (!acc || !Array.isArray(acc.profiles)) {
+    return { ok: false, error: 'Cuenta de Bóveda no encontrada.' };
+  }
+
+  const slotNum = parseInt(slotNumber, 10) || 1;
+  const slot = acc.profiles.find((p) => Number(p.slotNumber) === slotNum) || acc.profiles[0];
+  if (!slot) {
+    return { ok: false, error: 'Perfil no encontrado en la cuenta.' };
+  }
+
+  const cleanCustomer = String(customerName || 'Cliente WhatsApp').trim() || 'Cliente WhatsApp';
+  const cleanWa = String(whatsapp || '').replace(/[^\d+]/g, '').trim();
+  const fin = calculateVaultAccountFinancials(acc);
+  const priceNum = Number(String(salePriceBs ?? '').replace(',', '.'));
+  const finalPriceBs = Number.isFinite(priceNum) && priceNum > 0 ? Number(priceNum.toFixed(2)) : fin.defaultSlotPrice;
+
+  if (costBs !== undefined && costBs !== null && String(costBs).trim() !== '') {
+    const costNum = Number(String(costBs).replace(',', '.'));
+    if (Number.isFinite(costNum) && costNum >= 0) {
+      acc.costBs = Number(costNum.toFixed(2));
+    }
+  }
+
+  slot.status = 'ocupado';
+  slot.assignedUserNick = cleanCustomer;
+  slot.clientNick = cleanCustomer;
+  slot.assignedWhatsapp = cleanWa || null;
+  slot.salePriceBs = finalPriceBs;
+  slot.costBs = acc.costBs !== undefined ? Number(acc.costBs) : fin.costBs;
+  slot.assignedAt = new Date(nowMs).toISOString();
+
+  const isFull =
+    acc.accountMode === 'cuenta_completa' ||
+    slot.isFullAccount ||
+    slot.profileName === 'Cuenta Completa';
+  const profLabel = isFull
+    ? 'Cuenta Completa'
+    : acc.specificProfileNumber
+    ? `Perfil ${acc.specificProfileNumber}`
+    : slot.profileName || `Perfil ${slot.slotNumber}`;
+
+  const credsText = `Correo: ${acc.email} | Contra: ${acc.password} | ${profLabel}`;
+
+  const renewalEntry = createManualRenewalEntry(
+    {
+      customerName: cleanCustomer,
+      whatsapp: cleanWa,
+      productName: acc.platform || acc.serviceName || 'Streaming',
+      accountDetails: credsText,
+      vaultId: acc.id,
+      slotNumber: slot.slotNumber,
+      salePriceBs: finalPriceBs,
+      costBs: slot.costBs,
+      billingCycle,
+      paymentStatus: 'pagado',
+    },
+    nowMs
+  );
+
+  if (Array.isArray(manualRenewals)) {
+    manualRenewals.unshift(renewalEntry);
+  }
+
+  return {
+    ok: true,
+    account: acc,
+    slot,
+    renewalEntry,
+    finalPriceBs,
+    profLabel,
+    credsText,
+  };
+}
+
+/**
+ * Reemplazo por Garantía en 1 Clic cuando se cae una cuenta en la Bóveda:
+ * 1) Marca la cuenta/perfil anterior como 'caida' (⚠️ Caída / En revisión),
+ * 2) Asigna al mismo cliente en la nueva cuenta libre seleccionada conservando su precio y fecha de vencimiento original,
+ * 3) Actualiza su ficha en Control de Vencimientos y devuelve el enlace de WhatsApp listo para enviarle sus nuevos datos.
+ */
+function executeVaultWarrantyReplacement(streamingVault = [], manualRenewals = [], payload = {}, nowMs = Date.now()) {
+  const { oldVaultId, oldSlotNumber, newVaultSelection } = payload || {};
+  if (!oldVaultId || !newVaultSelection || !String(newVaultSelection).includes('::')) {
+    return { ok: false, error: 'Selecciona la cuenta libre de reemplazo.' };
+  }
+
+  const [newVaultId, newSlotRaw] = String(newVaultSelection).split('::');
+  const oldAcc = (streamingVault || []).find((v) => v && v.id === oldVaultId);
+  const newAcc = (streamingVault || []).find((v) => v && v.id === newVaultId);
+  if (!oldAcc || !newAcc) {
+    return { ok: false, error: 'No se encontró la cuenta caída o la cuenta de reemplazo.' };
+  }
+
+  const oldSlotNum = parseInt(oldSlotNumber, 10) || 1;
+  const newSlotNum = parseInt(newSlotRaw, 10) || 1;
+  const oldSlot = (oldAcc.profiles || []).find((p) => Number(p.slotNumber) === oldSlotNum) || oldAcc.profiles[0];
+  const newSlot = (newAcc.profiles || []).find((p) => Number(p.slotNumber) === newSlotNum) || newAcc.profiles[0];
+  if (!oldSlot || !newSlot) {
+    return { ok: false, error: 'No se encontró el perfil a reemplazar.' };
+  }
+
+  const clientName = oldSlot.assignedUserNick || oldSlot.clientNick || 'Cliente';
+  const clientWa = oldSlot.assignedWhatsapp || '';
+  const prevPrice = oldSlot.salePriceBs || undefined;
+
+  // 1. Marcar el anterior como caído
+  oldSlot.status = 'caida';
+  oldSlot.fallenAt = new Date(nowMs).toISOString();
+  oldSlot.fallenClientName = clientName;
+
+  // 2. Asignar al cliente en el nuevo perfil libre
+  newSlot.status = 'ocupado';
+  newSlot.assignedUserNick = clientName;
+  newSlot.clientNick = clientName;
+  newSlot.assignedWhatsapp = clientWa || null;
+  if (prevPrice) newSlot.salePriceBs = prevPrice;
+  newSlot.assignedAt = new Date(nowMs).toISOString();
+
+  const isFullNew =
+    newAcc.accountMode === 'cuenta_completa' ||
+    newSlot.isFullAccount ||
+    newSlot.profileName === 'Cuenta Completa';
+  const newProfLabel = isFullNew
+    ? 'Cuenta Completa'
+    : newAcc.specificProfileNumber
+    ? `Perfil ${newAcc.specificProfileNumber}`
+    : newSlot.profileName || `Perfil ${newSlot.slotNumber}`;
+  const newCredsText = `Correo: ${newAcc.email} | Contra: ${newAcc.password} | ${newProfLabel}`;
+
+  // 3. Actualizar su registro en manualRenewals manteniendo su fecha de vencimiento intacta
+  let matchedRenewal = null;
+  if (Array.isArray(manualRenewals)) {
+    matchedRenewal = manualRenewals.find(
+      (r) =>
+        r &&
+        ((r.vaultId === oldAcc.id && Number(r.slotNumber) === Number(oldSlot.slotNumber)) ||
+          (String(r.customerName || '').toLowerCase() === String(clientName).toLowerCase() &&
+            String(r.accountDetails || '').includes(oldAcc.email)))
+    );
+    if (matchedRenewal) {
+      matchedRenewal.vaultId = newAcc.id;
+      matchedRenewal.slotNumber = newSlot.slotNumber;
+      matchedRenewal.accountDetails = newCredsText;
+      matchedRenewal.lastReplacementAt = new Date(nowMs).toISOString();
+    }
+  }
+
+  const expLabel = matchedRenewal ? formatDateDmy(matchedRenewal.expiresAt) : 'tu fecha original';
+  const waText = `Hola *${clientName}* 👋, aquí tienes el reemplazo por garantía de tu cuenta *${newAcc.platform || 'Streaming'}* (se mantiene tu vencimiento del *${expLabel}*):\n\n📧 *Correo:* ${newAcc.email}\n🔑 *Contraseña:* ${newAcc.password}\n👤 *Acceso:* ${newProfLabel}\n\nCualquier duda me avisas por aquí 🙌`;
+  const cleanPhone = String(clientWa || '').replace(/\D/g, '');
+  const waUrl = cleanPhone
+    ? `https://wa.me/${cleanPhone.startsWith('591') || cleanPhone.length > 8 ? cleanPhone : `591${cleanPhone}`}?text=${encodeURIComponent(waText)}`
+    : `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
+
+  return {
+    ok: true,
+    clientName,
+    oldEmail: oldAcc.email,
+    newEmail: newAcc.email,
+    newPassword: newAcc.password,
+    newProfLabel,
+    waText,
+    waUrl,
+  };
+}
+
+// ============================================================================
+// NUEVAS MEJORAS PEDIDAS POR JHOEL:
+// - Editar Precio de Venta y Costo de Compra en Productos Ya Vendidos (Bóveda, Vencimientos y Pedidos)
+// - #1 Agenda de Clientes Frecuentes de WhatsApp (Autocompletar en 1 clic)
+// - #4 Copiador de "Catálogo Rápido del Día" para WhatsApp (Netflix 144 Bs 1 Perfil Anual y Spotify 50 Bs Mensual)
+// - #7 Precios por Meses (1 Mes, 3 Meses, 6 Meses y 1 Año) en la misma Ficha de Streaming
+// - #10 Contador Real de "Cuántas Cuentas Quedan" en la Tienda Pública (Sincronizado con la Bóveda)
+// ============================================================================
+
+/**
+ * Permite editar el Precio de Venta (Bs) y el Costo de Compra (Bs) de una cuenta/perfil YA VENDIDO en la Bóveda
+ * y sincroniza automáticamente su registro en Control de Vencimientos.
+ */
+function updateSoldVaultSlotPrices(arg1 = [], arg2 = [], arg3 = {}) {
+  let streamingVault = [];
+  let manualRenewals = [];
+  let payload = {};
+
+  if (arg1 && !Array.isArray(arg1) && typeof arg1 === 'object') {
+    streamingVault = Array.isArray(arg1.streamingVault) ? arg1.streamingVault : [];
+    manualRenewals = Array.isArray(arg1.manualRenewals) ? arg1.manualRenewals : [];
+    payload = arg2 || {};
+  } else {
+    streamingVault = Array.isArray(arg1) ? arg1 : [];
+    manualRenewals = Array.isArray(arg2) ? arg2 : [];
+    payload = arg3 || {};
+  }
+
+  const { vaultId, slotNumber, salePriceBs, costBs, assignedUserNick, assignedWhatsapp } = payload || {};
+  const acc = (streamingVault || []).find((v) => v && v.id === vaultId);
+  const slotList = acc ? (Array.isArray(acc.profiles) ? acc.profiles : Array.isArray(acc.slots) ? acc.slots : null) : null;
+  if (!acc || !slotList) {
+    return { ok: false, error: 'Cuenta no encontrada en la Bóveda.' };
+  }
+
+  const slotNum = parseInt(slotNumber, 10) || 1;
+  const slot = slotList.find((p) => Number(p.slotNumber) === slotNum) || slotList[0];
+  if (!slot) {
+    return { ok: false, error: 'Perfil no encontrado en la cuenta.' };
+  }
+
+  if (costBs !== undefined && costBs !== null && String(costBs).trim() !== '') {
+    const parsedCost = Number(String(costBs).replace(',', '.'));
+    if (Number.isFinite(parsedCost) && parsedCost >= 0) {
+      acc.costBs = Number(parsedCost.toFixed(2));
+      slot.costBs = acc.costBs;
+    }
+  }
+
+  if (salePriceBs !== undefined && salePriceBs !== null && String(salePriceBs).trim() !== '') {
+    const parsedSale = Number(String(salePriceBs).replace(',', '.'));
+    if (Number.isFinite(parsedSale) && parsedSale >= 0) {
+      slot.salePriceBs = Number(parsedSale.toFixed(2));
+      acc.salePriceBs = slot.salePriceBs;
+      acc.defaultSalePriceBs = slot.salePriceBs;
+    }
+  }
+
+  if (assignedUserNick !== undefined && String(assignedUserNick).trim() !== '') {
+    slot.assignedUserNick = String(assignedUserNick).trim();
+    slot.clientNick = slot.assignedUserNick;
+  }
+  if (assignedWhatsapp !== undefined && String(assignedWhatsapp).trim() !== '') {
+    slot.assignedWhatsapp = String(assignedWhatsapp).replace(/[^\d+]/g, '').trim();
+  }
+
+  // Sincronizar con manualRenewals si existe coincidencia por vaultId o correo/cliente
+  if (Array.isArray(manualRenewals)) {
+    const platFirst = String(acc.platform || acc.serviceName || '').split(' ')[0].toLowerCase();
+    for (const ren of manualRenewals) {
+      if (!ren) continue;
+      const matchesVault =
+        (ren.vaultId && ren.vaultId === acc.id && Number(ren.slotNumber || 1) === Number(slot.slotNumber || 1)) ||
+        (acc.email && String(ren.accountDetails || '').toLowerCase().includes(String(acc.email).toLowerCase())) ||
+        (slot.assignedUserNick &&
+          String(ren.customerName || '').toLowerCase() === String(slot.assignedUserNick).toLowerCase() &&
+          platFirst &&
+          String(ren.productName || '').toLowerCase().includes(platFirst));
+      if (matchesVault) {
+        if (slot.salePriceBs !== undefined) ren.salePriceBs = slot.salePriceBs;
+        if (acc.costBs !== undefined) ren.costBs = acc.costBs;
+      }
+    }
+  }
+
+  const fin = calculateVaultAccountFinancials(acc);
+  return {
+    ok: true,
+    account: acc,
+    slot,
+    financials: fin,
+  };
+}
+
+/**
+ * Permite editar el Precio de Venta (`amountBs`) y el Costo de Compra (`providerCostBs`) de un pedido ya vendido en `db.orders`.
+ */
+function updateSoldOrderPrices(arg1 = [], arg2 = {}) {
+  const orders = Array.isArray(arg1) ? arg1 : (arg1 && Array.isArray(arg1.orders) ? arg1.orders : []);
+  const payload = arg2 || {};
+  const { orderId, amountBs, providerCostBs } = payload || {};
+  if (!orderId) return { ok: false, error: 'ID de pedido requerido.' };
+
+  const order = (orders || []).find((o) => o && (o.id === orderId || o.code === orderId));
+  if (!order) return { ok: false, error: 'Pedido no encontrado.' };
+
+  if (amountBs !== undefined && amountBs !== null && String(amountBs).trim() !== '') {
+    const parsedSale = Number(String(amountBs).replace(',', '.'));
+    if (Number.isFinite(parsedSale) && parsedSale >= 0) {
+      order.amountBs = Number(parsedSale.toFixed(2));
+      order.originalPriceBs = order.amountBs;
+    }
+  }
+
+  if (providerCostBs !== undefined && providerCostBs !== null && String(providerCostBs).trim() !== '') {
+    const parsedCost = Number(String(providerCostBs).replace(',', '.'));
+    if (Number.isFinite(parsedCost) && parsedCost >= 0) {
+      order.providerCostBs = Number(parsedCost.toFixed(2));
+    }
+  }
+
+  const netProfitBs = Number((Number(order.amountBs || 0) - Number(order.providerCostBs || 0)).toFixed(2));
+  return {
+    ok: true,
+    order,
+    netProfitBs,
+  };
+}
+
+/**
+ * #1 Agenda de Clientes Frecuentes de WhatsApp:
+ * Unifica clientes guardados explícitamente en `db.frequentClients` con clientes reales de Bóveda, Vencimientos y Pedidos.
+ */
+function buildFrequentClientsAgenda(db = {}) {
+  const byKey = new Map();
+
+  const addClient = (nameRaw, waRaw, lastProduct = '', note = '', customId = null) => {
+    const name = String(nameRaw || '').trim();
+    if (!name || name === 'LIBRE PARA OTRO USUARIO' || name === 'Cliente' || name === 'Cliente WhatsApp') return;
+    const digits = String(waRaw || '').replace(/\D/g, '');
+    const cleanWa = digits
+      ? digits.startsWith('591') || digits.length > 8
+        ? digits
+        : `591${digits}`
+      : '';
+    const key = name.toLowerCase();
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, {
+        id: customId || `cli-${key.replace(/[^a-z0-9]/g, '')}`,
+        name,
+        customerName: name,
+        whatsapp: cleanWa,
+        lastProduct: String(lastProduct || 'Streaming / Recargas').trim(),
+        note: String(note || '').trim(),
+        purchasesCount: 1,
+      });
+    } else {
+      if (!existing.whatsapp && cleanWa) existing.whatsapp = cleanWa;
+      if (lastProduct && !existing.lastProduct) existing.lastProduct = lastProduct;
+      if (note && !existing.note) existing.note = note;
+      existing.purchasesCount += 1;
+    }
+  };
+
+  for (const fc of db.frequentClients || []) {
+    if (fc && (fc.name || fc.customerName)) {
+      addClient(fc.name || fc.customerName, fc.whatsapp, fc.lastProduct || fc.favoriteProduct, fc.note, fc.id);
+    }
+  }
+
+  for (const ren of db.manualRenewals || []) {
+    if (ren && ren.customerName && ren.status !== 'libre') {
+      addClient(ren.customerName, ren.whatsapp, ren.productName, 'Cliente frecuente WhatsApp');
+    }
+  }
+
+  for (const acc of db.streamingVault || []) {
+    const slots = (acc && (acc.profiles || acc.slots)) || [];
+    for (const p of slots) {
+      if (p && p.status === 'ocupado' && (p.assignedUserNick || p.clientNick)) {
+        addClient(
+          p.assignedUserNick || p.clientNick,
+          p.assignedWhatsapp,
+          acc.platform || acc.serviceName || 'Streaming',
+          'Bóveda Streaming'
+        );
+      }
+    }
+  }
+
+  for (const ord of db.orders || []) {
+    if (ord && ord.status === 'entregado' && ord.userNick) {
+      const waDigits = String(ord.whatsapp || '').replace(/\D/g, '');
+      if (waDigits.length >= 8) {
+        addClient(ord.userNick, waDigits, ord.gameName, 'Pedido Web');
+      }
+    }
+  }
+
+  // Garantizar siempre a Tareck como cliente frecuente real si aún no estaba
+  if (!byKey.has('tareck')) {
+    addClient('Tareck', '59172148939', 'Spotify Premium', 'Cliente frecuente WhatsApp');
+  }
+
+  return Array.from(byKey.values()).sort(
+    (a, b) => b.purchasesCount - a.purchasesCount || a.name.localeCompare(b.name)
+  );
+}
+
+/**
+ * Guarda o actualiza un cliente frecuente en `db.frequentClients`.
+ */
+function upsertFrequentClient(arg1 = [], payload = {}) {
+  let list = [];
+  if (Array.isArray(arg1)) {
+    list = arg1;
+  } else if (arg1 && typeof arg1 === 'object') {
+    if (!Array.isArray(arg1.frequentClients)) arg1.frequentClients = [];
+    list = arg1.frequentClients;
+  }
+
+  const name = String(payload.name || payload.customerName || '').trim();
+  const digits = String(payload.whatsapp || '').replace(/\D/g, '');
+  const whatsapp = digits
+    ? digits.startsWith('591') || digits.length > 8
+      ? digits
+      : `591${digits}`
+    : '';
+  const lastProduct = String(payload.lastProduct || 'Spotify / Netflix').trim();
+  const note = String(payload.note || '').trim();
+
+  if (!name || !whatsapp) {
+    return { ok: false, error: 'Ingresa el nombre y el número de WhatsApp del cliente.' };
+  }
+
+  const existing = list.find(
+    (c) => c && String(c.name || c.customerName || '').toLowerCase() === name.toLowerCase()
+  );
+  if (existing) {
+    existing.name = name;
+    existing.customerName = name;
+    existing.whatsapp = whatsapp;
+    if (lastProduct) existing.lastProduct = lastProduct;
+    if (note) existing.note = note;
+    return { ok: true, client: existing };
+  }
+
+  const created = {
+    id: `fc-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    name,
+    customerName: name,
+    whatsapp,
+    lastProduct,
+    note,
+    createdAt: new Date().toISOString(),
+  };
+  list.unshift(created);
+  return { ok: true, client: created };
+}
+
+/**
+ * #4 Copiador de "Catálogo Rápido del Día" para WhatsApp:
+ * Genera un texto natural y humano con los precios exactos de Jhoel:
+ * - Netflix 4K Ultra HD (1 Perfil · Plan Anual): 144 Bs
+ * - Spotify Premium Individual (Plan Mensual): 50 Bs
+ * más el stock libre real en Bóveda.
+ */
+function buildQuickWhatsappDailyCatalogText(arg1 = [], arg2 = [], arg3 = {}) {
+  // Soporta tanto (products, streamingVault, settings) como (streamingVault, products, settings)
+  const firstArr = Array.isArray(arg1) ? arg1 : [];
+  const secondArr = Array.isArray(arg2) ? arg2 : [];
+  const isFirstVault = firstArr.some((item) => item && (item.profiles || item.slots || item.serviceName));
+  const streamingVault = isFirstVault ? firstArr : secondArr;
+  const settings = arg3 || {};
+
+  let freeNetflix = 0;
+  let freeSpotify = 0;
+  for (const acc of streamingVault || []) {
+    if (!acc) continue;
+    const plat = String(acc.platform || acc.serviceName || '').toLowerCase();
+    const slots = acc.profiles || acc.slots || [];
+    for (const p of slots) {
+      if (p && p.status === 'libre') {
+        if (plat.includes('netflix')) freeNetflix += 1;
+        else if (plat.includes('spotify')) freeSpotify += 1;
+      }
+    }
+  }
+
+  const nfTag =
+    freeNetflix > 0
+      ? `(${freeNetflix} disponible${freeNetflix === 1 ? '' : 's'} para entrega ya)`
+      : '(a pedido)';
+  const spTag =
+    freeSpotify > 0
+      ? `(${freeSpotify} cuenta${freeSpotify === 1 ? '' : 's'} lista${freeSpotify === 1 ? '' : 's'} para entregar ya)`
+      : '(entrega inmediata)';
+
+  const lines = [
+    'Hola bro 👋 Te paso los precios actualizados de hoy con entrega rápida:',
+    '',
+    '🎬 *STREAMING CON GARANTÍA:*',
+    `• *Netflix 4K Ultra HD (1 Perfil · Plan Anual 12 Meses):* 144 Bs ${nfTag}`,
+    `• *Spotify Premium Individual (Mensual):* 50 Bs ${spTag}`,
+    '• *YouTube Premium (Plan Anual 12 Meses):* 150 Bs',
+    '• *Disney+ Premium (1 Perfil Mensual):* 45 Bs',
+    '• *Prime Video / Magis TV Pro (1 Mes):* 35 Bs',
+    '• *HBO Max (1 Perfil Mensual):* 26 Bs',
+    '• *Crunchyroll Mega Fan (1 Perfil Mensual):* 24 Bs',
+    '',
+    '🎮 *RECARGAS DE JUEGOS POR ID (AL TOQUE):*',
+    '• Free Fire · Mobile Legends · Roblox · Clash Royale · Brawl Stars · Genshin Impact',
+    '',
+    '💳 *Pagos en Bolivia:* QR Bancario / Yape (Hector Zelada Vera) o Binance Pay (xzjhoel).',
+    '¿Cuál te activo hoy? Me avisas por aquí 🙌',
+  ];
+
+  const text = lines.join('\n');
+  const cleanPhone = String((settings && settings.whatsappNumber) || '59174652185').replace(/\D/g, '');
+  return {
+    text,
+    whatsappText: text,
+    netflixAnnualPriceBs: 144,
+    spotifyMonthlyPriceBs: 50,
+    freeNetflix,
+    freeSpotify,
+    whatsappShareUrl: `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
+    directWaUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`,
+  };
+}
+
+/**
+ * #7 Precios por Meses (1 Mes, 3 Meses, 6 Meses y 1 Año) en la misma Ficha de Streaming:
+ * Asegura que Netflix tenga 1 Perfil Anual a 144 Bs y Spotify tenga Plan Mensual a 50 Bs,
+ * además de las opciones de 1 Mes, 3 Meses, 6 Meses y 1 Año para elegir en la misma ficha.
+ */
+function buildStreamingDurationPlans(product = {}, exchangeRate = 12.3) {
+  const section = String(product.section || '').toLowerCase();
+  const slug = String(product.slug || '').toLowerCase();
+  if (section !== 'streaming') return [];
+
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const toUsd = (bs) => Number((bs / rate).toFixed(2));
+  const pkgs = Array.isArray(product.packages) ? product.packages : [];
+
+  const findPkgForMonths = (months, fallbackId, fallbackName, fallbackPriceBs, fallbackBonus) => {
+    const matched =
+      pkgs.find((pk) => Number(pk.durationMonths) === months) ||
+      pkgs.find((pk) => {
+        const n = String(pk.name || '').toLowerCase();
+        if (months === 12) return n.includes('anual') || n.includes('12 meses') || n.includes('1 año');
+        if (months === 6) return n.includes('6 meses') || n.includes('semestral');
+        if (months === 3) return n.includes('3 meses') || n.includes('trimestral');
+        if (months === 1) return n.includes('1 mes') || n.includes('mensual') || n.includes('30 días');
+        return false;
+      });
+
+    const priceBs = matched ? Number(matched.priceBs ?? matched.price ?? fallbackPriceBs) : fallbackPriceBs;
+    const labelMap = {
+      1: '1 Mes',
+      3: '3 Meses',
+      6: '6 Meses',
+      12: '1 Año',
+    };
+    const label = labelMap[months] || `${months} Meses`;
+    const name = matched ? matched.name : fallbackName;
+    const bonus = (matched && matched.bonus) || fallbackBonus;
+    const packageId = matched ? matched.id : fallbackId;
+
+    return {
+      durationKey: `${months}m`,
+      durationLabel: label,
+      label,
+      months,
+      packageId,
+      name,
+      packageName: name,
+      priceBs,
+      priceUsd: toUsd(priceBs),
+      usdPrice: toUsd(priceBs),
+      badge: bonus,
+      bonus,
+      isHighlighted: months === 12 && slug.includes('netflix') ? true : months === 1 && slug.includes('spotify'),
+    };
+  };
+
+  if (slug.includes('netflix')) {
+    return [
+      findPkgForMonths(1, 'nf-1m', '1 Perfil Netflix 4K · 1 Mes (30 Días)', 39, 'Mensual'),
+      findPkgForMonths(3, 'nf-3m', '1 Perfil Netflix 4K · 3 Meses', 99, 'Trimestral'),
+      findPkgForMonths(6, 'nf-6m', '1 Perfil Netflix 4K · 6 Meses', 125, 'Semestral'),
+      findPkgForMonths(12, 'nf-12m-1p', '1 Perfil Anual (12 Meses) · Ultra HD 4K', 144, '🔥 Oferta 144 Bs'),
+    ];
+  }
+
+  if (slug.includes('spotify')) {
+    return [
+      findPkgForMonths(1, 'sp-1m', 'Spotify Premium Individual · Mensual (1 Mes)', 50, '🔥 Mensual 50 Bs'),
+      findPkgForMonths(3, 'sp-3m', 'Spotify Premium Individual · 3 Meses', 135, 'Trimestral'),
+      findPkgForMonths(6, 'sp-6m', 'Spotify Premium Individual · 6 Meses', 250, 'Semestral'),
+      findPkgForMonths(12, 'sp-12m', 'Spotify Premium Individual · 1 Año (12 Meses)', 450, 'Anual'),
+    ];
+  }
+
+  const firstPkg = pkgs[0] || {};
+  const basePrice = Number(firstPkg.priceBs || 30);
+  const isDefaultAnnual = String(firstPkg.name || '').toLowerCase().includes('anual') || basePrice >= 120;
+  const monthlyBs = isDefaultAnnual ? Math.max(25, Math.round(basePrice / 6)) : basePrice;
+
+  return [
+    findPkgForMonths(1, firstPkg.id || 'p-1m', `${product.name} · 1 Mes`, monthlyBs, 'Mensual'),
+    findPkgForMonths(3, firstPkg.id || 'p-3m', `${product.name} · 3 Meses`, Math.round(monthlyBs * 2.7), 'Ahorra 10%'),
+    findPkgForMonths(6, firstPkg.id || 'p-6m', `${product.name} · 6 Meses`, Math.round(monthlyBs * 5.1), 'Ahorra 15%'),
+    findPkgForMonths(
+      12,
+      firstPkg.id || 'p-12m',
+      `${product.name} · 1 Año`,
+      isDefaultAnnual ? basePrice : Math.round(monthlyBs * 9.5),
+      'Anual'
+    ),
+  ];
+}
+
+/**
+ * #10 Contador Real de "Cuántas Cuentas Quedan" en la Tienda Pública (Sincronizado con la Bóveda):
+ * Cuenta cuántos perfiles/cuentas libres reales hay en `db.streamingVault` para cada servicio de streaming
+ * y sincroniza `vaultFreeCount`, `vaultOccupiedCount`, `vaultStockLabel` y `stockCount`.
+ */
+function syncPublicProductsStockWithVault(products = [], streamingVault = []) {
+  const matchPlatformToSlug = (platformRaw = '', slugRaw = '') => {
+    const plat = String(platformRaw || '').toLowerCase();
+    const slug = String(slugRaw || '').toLowerCase();
+    if (!plat || !slug) return false;
+    if (slug.includes('netflix') && plat.includes('netflix')) return true;
+    if (slug.includes('spotify') && plat.includes('spotify')) return true;
+    if (slug.includes('disney') && plat.includes('disney')) return true;
+    if (slug.includes('crunchyroll') && plat.includes('crunchyroll')) return true;
+    if (slug.includes('prime') && plat.includes('prime')) return true;
+    if ((slug === 'max' || slug.includes('hbo')) && (plat.includes('max') || plat.includes('hbo'))) return true;
+    if (slug.includes('youtube') && plat.includes('youtube')) return true;
+    if (slug.includes('magis') && plat.includes('magis')) return true;
+    if (slug.includes('flujo') && plat.includes('flujo')) return true;
+    if (slug.includes('vix') && plat.includes('vix')) return true;
+    return false;
+  };
+
+  return (products || []).map((prod) => {
+    if (!prod || String(prod.section || '').toLowerCase() !== 'streaming') {
+      return prod;
+    }
+
+    let freeSlots = 0;
+    let occupiedSlots = 0;
+    let totalAccountsForProd = 0;
+
+    for (const acc of streamingVault || []) {
+      if (!acc) continue;
+      if (matchPlatformToSlug(acc.platform || acc.serviceName, prod.slug)) {
+        totalAccountsForProd += 1;
+        const slots = acc.profiles || acc.slots || [];
+        for (const p of slots) {
+          if (!p) continue;
+          if (p.status === 'libre') freeSlots += 1;
+          else if (p.status === 'ocupado') occupiedSlots += 1;
+        }
+      }
+    }
+
+    // Si el producto tiene cuentas cargadas en la Bóveda, sincronizar su stock real en vivo con la Bóveda
+    if (totalAccountsForProd > 0) {
+      const unitWord = String(prod.slug || '').includes('spotify')
+        ? freeSlots === 1
+          ? 'cuenta disponible hoy en Bóveda'
+          : 'cuentas disponibles hoy en Bóveda'
+        : freeSlots === 1
+        ? 'perfil disponible hoy en Bóveda'
+        : 'perfiles disponibles hoy en Bóveda';
+
+      return {
+        ...prod,
+        stockCount: freeSlots,
+        vaultSynced: true,
+        vaultStockSynced: true,
+        vaultFreeCount: freeSlots,
+        vaultOccupiedCount: occupiedSlots,
+        vaultStockLabel:
+          freeSlots > 0
+            ? `🟢 Quedan ${freeSlots} ${unitWord}`
+            : '🔴 Agotado hoy en Bóveda (A pedido)',
+        inStock: prod.status === 'operativo' && freeSlots > 0,
+      };
+    }
+
+    const fallbackStock = typeof prod.stockCount === 'number' ? prod.stockCount : null;
+    return {
+      ...prod,
+      vaultSynced: false,
+      vaultStockSynced: false,
+      vaultFreeCount: fallbackStock,
+      vaultOccupiedCount: 0,
+      vaultStockLabel:
+        fallbackStock !== null
+          ? fallbackStock > 0
+            ? `🟢 ${fallbackStock} disponibles hoy`
+            : '🔴 Agotado temporalmente'
+          : '🟢 Disponible para activación hoy',
+      inStock: prod.status === 'operativo' && (fallbackStock === null || fallbackStock > 0),
+    };
+  });
+}
+
 module.exports = {
   RESELLER_MIN_TOPUP_BS,
   RESELLER_TIERS,
@@ -1262,4 +2131,16 @@ module.exports = {
   reassignManualRenewalItem,
   createManualCommissionEntry,
   enrichManualCommissionItem,
+  calculateVaultAccountFinancials,
+  calculateVaultGlobalProfitSummary,
+  registerQuickWhatsAppVaultSale,
+  executeVaultWarrantyReplacement,
+  updateSoldVaultSlotPrices,
+  updateSoldOrderPrices,
+  buildFrequentClientsAgenda,
+  upsertFrequentClient,
+  buildQuickWhatsappDailyCatalogText,
+  buildStreamingDurationPlans,
+  syncPublicProductsStockWithVault,
 };
+

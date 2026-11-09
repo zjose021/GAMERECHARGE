@@ -82,7 +82,21 @@ router.post('/registrar-reemplazo-garantia', adminController.registerWarrantyRep
 router.post('/boveda/agregar-cuenta', adminController.addStreamingVaultAccount);
 router.post('/boveda/actualizar-cuenta', adminController.updateStreamingVaultAccount);
 router.post('/boveda/liberar-perfil', adminController.toggleVaultProfileStatus);
+router.post('/boveda/venta-rapida', adminController.quickSaleVaultAccount);
+router.post('/boveda/reemplazar-garantia', adminController.replaceVaultWarranty);
+router.post('/boveda/editar-precios-vendido', adminController.updateSoldVaultPrices);
 router.post('/boveda/eliminar-cuenta', adminController.deleteStreamingVaultAccount);
+
+// Editar precios de venta y compra en pedidos ya vendidos (#gestor-pedidos)
+router.post('/pedidos/editar-precios', adminController.updateOrderPrices);
+
+// #1 Agenda de Clientes Frecuentes de WhatsApp (Autocompletar)
+router.post('/clientes-frecuentes/guardar', adminController.saveFrequentClient);
+router.post('/clientes-frecuentes/eliminar', adminController.deleteFrequentClient);
+
+// Monitor Automático con IA de Stock y Costos con Tarjeta en ResellMe (13.6 Bs/EUR + 0.99 EUR)
+router.post('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
+router.get('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
 
 // Bloque C (#32): Responder Preguntas Reales de Visitantes desde Caja
 router.post('/responder-pregunta', adminController.answerCustomerQuestion);
@@ -102,6 +116,7 @@ router.post('/comisiones-manuales/toggle-pago', adminController.toggleManualComm
 router.post('/comisiones-manuales/eliminar', adminController.deleteManualCommission);
 
 module.exports = router;
+
 
 
 

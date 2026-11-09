@@ -340,4 +340,195 @@ test('Bloque G: Comisiones Manuales por Pagar en Bs (Cajeros y Revendedores de W
   assert.ok(decodeURIComponent(cashierCommNoPhone.whatsappRequestQrUrl).includes('20,00 Bs'));
 });
 
+test('Bloque H: Edición de Precios de Venta y Compra en Productos Ya Vendidos, #1 Agenda Clientes, #4 Catálogo Rápido (Netflix 144 Bs Anual / Spotify 50 Bs Mensual), #7 Planes por Meses, #10 Stock Real Bóveda, Monitor ResellMe y Persistencia Render', async () => {
+  const {
+    updateSoldVaultSlotPrices,
+    updateSoldOrderPrices,
+    buildFrequentClientsAgenda,
+    upsertFrequentClient,
+    buildQuickWhatsappDailyCatalogText,
+    buildStreamingDurationPlans,
+    syncPublicProductsStockWithVault,
+  } = await import('./operationsHub.js');
+  const { calculateProviderCardCostBs, inspectResellMeExpensivePlans } = await import('./resellme.js');
+  const { mergeCloudWithLocalDefaults } = await import('./cloudPersistence.js');
+
+  // 1. Costos reales del proveedor con comisión tarjeta (+0.99 €) y tipo de cambio 13.6 Bs/€
+  const nfCost = calculateProviderCardCostBs(4.0, 13.6, 0.99);
+  assert.equal(nfCost.totalEurWithCardFee, 4.99);
+  assert.equal(nfCost.totalCostBs, 67.86);
+
+  const spCost = calculateProviderCardCostBs(2.5, 13.6, 0.99);
+  assert.equal(spCost.totalEurWithCardFee, 3.49);
+  assert.equal(spCost.totalCostBs, 47.46);
+
+  const inspected = inspectResellMeExpensivePlans(
+    [
+      {
+        id: 'prod-nf',
+        name: 'Netflix',
+        slug: 'netflix',
+        variants: [
+          {
+            id: 'pv_aeccff8225e0a3c4a113',
+            name: 'Netflix 4K Private Slot',
+            price: 4.0,
+            currency: 'EUR',
+            stock: 3,
+          },
+        ],
+      },
+    ],
+    { euroRateBs: 13.6, cardFeeEur: 0.99 }
+  );
+  assert.ok(inspected.watchedNetflixPlan);
+  assert.equal(inspected.watchedNetflixPlan.inStock, true);
+  assert.equal(inspected.watchedNetflixPlan.totalCostBs, 67.86);
+  assert.equal(inspected.watchedNetflixPlan.suggestedSaleBs, 144);
+
+  // 2. Edición de precios de venta y compra en Bóveda, Vencimientos y Pedidos ya vendidos
+  const mockDb: any = {
+    streamingVault: [
+      {
+        id: 'vault-spotify-1',
+        serviceName: 'Spotify Premium',
+        email: 'manuelfunn@gmail.com',
+        costBs: 47.46,
+        salePriceBs: 50,
+        slots: [
+          {
+            slotNumber: 1,
+            status: 'ocupado',
+            assignedUserNick: 'Tareck',
+            salePriceBs: 50,
+            costBs: 47.46,
+          },
+        ],
+      },
+    ],
+    manualRenewals: [
+      {
+        id: 'ren-1',
+        customerName: 'Tareck',
+        productName: 'Spotify Premium',
+        accountDetails: 'Correo: manuelfunn@gmail.com',
+        salePriceBs: 50,
+        costBs: 47.46,
+      },
+    ],
+    orders: [
+      {
+        id: 'ord-1',
+        code: '#GR-7910',
+        amountBs: 10,
+        providerCostBs: 8,
+        status: 'entregado',
+      },
+    ],
+    frequentClients: [],
+  };
+
+  const editVaultRes = updateSoldVaultSlotPrices(mockDb, {
+    vaultId: 'vault-spotify-1',
+    slotNumber: 1,
+    salePriceBs: 55,
+    costBs: 46.5,
+  });
+  assert.equal(editVaultRes.ok, true);
+  assert.equal(mockDb.streamingVault[0].slots[0].salePriceBs, 55);
+  assert.equal(mockDb.streamingVault[0].slots[0].costBs, 46.5);
+  assert.equal(mockDb.manualRenewals[0].salePriceBs, 55);
+  assert.equal(mockDb.manualRenewals[0].costBs, 46.5);
+
+  const editOrdRes = updateSoldOrderPrices(mockDb, {
+    orderId: 'ord-1',
+    amountBs: 15,
+    providerCostBs: 11,
+  });
+  assert.equal(editOrdRes.ok, true);
+  assert.equal(mockDb.orders[0].amountBs, 15);
+  assert.equal(mockDb.orders[0].providerCostBs, 11);
+
+  // 3. #1 Agenda de Clientes Frecuentes
+  upsertFrequentClient(mockDb, {
+    customerName: 'Tareck',
+    whatsapp: '72148939',
+    lastProduct: 'Spotify Premium',
+  });
+  const agenda = buildFrequentClientsAgenda(mockDb);
+  assert.ok(agenda.some((c: any) => c.customerName === 'Tareck' && c.whatsapp === '59172148939'));
+
+  // 4. #4 Catálogo Rápido del Día (Netflix 144 Bs 1 Perfil Anual y Spotify 50 Bs Mensual)
+  const catalogToday = buildQuickWhatsappDailyCatalogText(mockDb.streamingVault, []);
+  assert.equal(catalogToday.netflixAnnualPriceBs, 144);
+  assert.equal(catalogToday.spotifyMonthlyPriceBs, 50);
+  assert.ok(catalogToday.whatsappText.includes('144 Bs'));
+  assert.ok(catalogToday.whatsappText.includes('50 Bs'));
+
+  // 5. #7 Planes por Meses (1M, 3M, 6M, 12M) y #10 Contador Real de Bóveda
+  const sampleProducts = [
+    {
+      id: 'stream-netflix',
+      slug: 'netflix-premium',
+      name: 'Netflix 4K Ultra HD',
+      section: 'streaming',
+      status: 'operativo',
+      stockCount: 0,
+      packages: [
+        { id: 'nf-1m', name: '1 Perfil (1 Mes)', durationMonths: 1, priceBs: 39 },
+        { id: 'nf-3m', name: '1 Perfil (3 Meses)', durationMonths: 3, priceBs: 99 },
+        { id: 'nf-6m', name: '1 Perfil (6 Meses)', durationMonths: 6, priceBs: 125 },
+        { id: 'nf-12m-1p', name: '1 Perfil Anual (12 Meses)', durationMonths: 12, priceBs: 144 },
+      ],
+    },
+  ];
+  const durationPlans = buildStreamingDurationPlans(sampleProducts[0], 12.3);
+  assert.equal(durationPlans.length, 4);
+  assert.equal(durationPlans[3].months, 12);
+  assert.equal(durationPlans[3].priceBs, 144);
+
+  const synced = syncPublicProductsStockWithVault(sampleProducts, [
+    {
+      id: 'vault-nf-1',
+      serviceName: 'Netflix 4K',
+      slots: [{ slotNumber: 1, status: 'libre' }, { slotNumber: 2, status: 'ocupado' }],
+    },
+  ]);
+  assert.equal(synced[0].stockCount, 1);
+  assert.equal(synced[0].vaultStockSynced, true);
+
+  // 6. Persistencia Pre-Hibernación / Arranque Render (mergeCloudWithLocalDefaults)
+  const merged = mergeCloudWithLocalDefaults(
+    {
+      settings: { lastUpdated: 1700000000000, saveRevision: 5 },
+      users: [{ id: 'u1', email: 'zjosejhoel@gmail.com', credits: 250 }],
+      orders: [{ id: 'ord-live', code: '#GR-9999', amountBs: 144, status: 'entregado' }],
+      streamingVault: [
+        {
+          id: 'vault-spotify-1',
+          serviceName: 'Spotify Premium',
+          email: 'manuelfunn@gmail.com',
+          slots: [{ slotNumber: 1, status: 'ocupado', assignedUserNick: 'Tareck' }],
+        },
+      ],
+      manualRenewals: [{ id: 'ren-live', customerName: 'Tareck', productName: 'Spotify Premium' }],
+      products: [],
+    },
+    {
+      settings: { lastUpdated: 1999999999999, saveRevision: 1 },
+      users: [{ id: 'u1', email: 'zjosejhoel@gmail.com', credits: 0 }],
+      orders: [],
+      streamingVault: [],
+      products: sampleProducts,
+    }
+  );
+  // Debe conservar los 250 Bs de créditos y el pedido #GR-9999 de la nube aunque el archivo git local tenga un timestamp artificial mayor
+  assert.equal(merged.users[0].credits, 250);
+  assert.equal(merged.orders.length, 1);
+  assert.equal(merged.orders[0].code, '#GR-9999');
+  assert.equal(merged.streamingVault[0].costBs, 47.46);
+  assert.equal(merged.streamingVault[0].salePriceBs, 50);
+});
+
+
 
