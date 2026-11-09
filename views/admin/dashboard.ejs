@@ -227,6 +227,30 @@
       <span class="font-mono text-[11px] text-gray-400">Permiso: canViewFinancials = false</span>
     </div>
   <% } %>
+  <% const topVProfit = (typeof vaultProfitSummary !== 'undefined' && vaultProfitSummary) ? vaultProfitSummary : null; %>
+  <% if (topVProfit && topVProfit.lowStockAlert && topVProfit.lowStockAlert.isLow) { %>
+    <!-- #6: AVISO CUANDO QUEDA 0 O SOLO 1 CUENTA LIBRE EN LA BÓVEDA -->
+    <div class="rounded-2xl bg-amber-500/15 border border-amber-400/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 text-xs text-amber-100">
+        <span class="text-lg leading-none">⚠️</span>
+        <div>
+          <strong class="font-display font-black text-amber-300 uppercase tracking-wider block">
+            Aviso de Stock en Bóveda (#6)
+          </strong>
+          <span><%= topVProfit.lowStockAlert.message %></span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a href="#boveda-streaming" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-display font-black text-xs">
+          🔐 Ir a Bóveda
+        </a>
+        <a href="#monitor-resellme-ia" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 font-display font-bold text-xs">
+          🤖 Ver Stock en ResellMe
+        </a>
+      </div>
+    </div>
+  <% } %>
+
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 <%= !canSeeFinancials ? 'hidden' : '' %>">
     <div class="rounded-2xl bg-[#11151c] border border-white/10 p-5">
       <span class="text-xs uppercase tracking-wider text-gray-400">Ingresos Totales (Bs / USD)</span>
@@ -249,12 +273,18 @@
     </div>
 
     <div class="rounded-2xl bg-[#11151c] border border-cyan-400/30 p-5">
-      <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Ganancia Neta Limpia</span>
+      <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Ganancia Limpia (Menos Comisiones #8)</span>
+      <%
+        const cleanProfitAfterCom = metrics.netProfitAfterResellerCommissionsBs !== undefined
+          ? Number(metrics.netProfitAfterResellerCommissionsBs)
+          : Number(metrics.netProfitBs || 0);
+        const totalResCom = Number(metrics.totalResellerCommissionsBs || 0);
+      %>
       <p class="font-display font-black text-2xl text-neon mt-1 tabular-nums">
-        +<%= formatBs(metrics.netProfitBs) %> Bs
+        <%= cleanProfitAfterCom >= 0 ? '+' : '' %><%= formatBs(cleanProfitAfterCom) %> Bs
       </p>
       <p class="text-[11px] text-emerald-400 font-mono mt-1">
-        +$<%= fp.allTime.profitUsd.toFixed(2) %> USD limpio · Margen <%= fp.allTime.marginPct %>%
+        Bruta: +<%= formatBs(metrics.netProfitBs) %> Bs · 🤝 Comisiones Revendedores: -<%= formatBs(totalResCom) %> Bs
       </p>
     </div>
 
@@ -773,23 +803,90 @@
 
     <!-- TABLA DE PRODUCTOS AGREGADOS EN VENCIMIENTOS (VENTAS POR WHATSAPP / EXTERNAS) -->
     <div class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-display font-bold text-sm text-white">
-          📋 Mis Productos en Vencimientos &amp; Cuentas Libres (<%= manualRenewalsList.length %>)
-        </h3>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-display font-bold text-sm text-white">
+            📋 Mis Productos en Vencimientos &amp; Cuentas Libres (<%= manualRenewalsList.length %>)
+          </h3>
+          <!-- #17: BOTÓN MODO PRIVACIDAD PARA OCULTAR CONTRASEÑAS AL TOMAR CAPTURA -->
+          <button
+            type="button"
+            onclick="window.toggleAdminPrivacyMask()"
+            class="admin-privacy-toggle-btn px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-[11px] font-display font-bold text-purple-200 cursor-pointer"
+          >
+            🙈 Ocultar Claves (Modo Captura)
+          </button>
+        </div>
         <span class="text-[11px] text-gray-400">
-          Si un cliente no va a renovar, pulsa <strong>"🚫 No va a renovar (Pasar a Libre)"</strong> para liberar el producto y asignarlo a otro usuario.
+          Si un cliente no va a renovar, pulsa <strong>"🚫 No va a renovar (Pasar a Libre)"</strong> para liberar el producto.
         </span>
       </div>
+
+      <!-- #9: FILTROS EN VENCIMIENTOS POR "TODOS", "VENCEN ESTE MES (<=30 DÍAS)", "ANUALES", "FALTA PAGAR" Y "LIBRES" + BUSCADOR -->
+      <% if (manualRenewalsList.length > 0) { %>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#0b0e14] border border-white/10 rounded-xl p-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('all', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-cyan-500 text-black font-display font-bold text-[11px] cursor-pointer"
+            >
+              📋 Todos (<%= manualRenewalsList.length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('month', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              📅 Vencen &le; 30 días (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.daysLeft <= 30).length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('annual', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-cyan-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              🗓️ Anuales 1 Año (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.billingCycle === 'anual').length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('unpaid', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              ⏳ Falta Pagar (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.paymentStatus === 'pendiente').length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('free', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              🟢 Libres (<%= manualRenewalsList.filter(m => m.isFreeForOtherUser).length %>)
+            </button>
+          </div>
+          <input
+            type="text"
+            id="renewal-search-input"
+            oninput="window.filterManualRenewals(window.__currentRenewalFilterMode || 'all')"
+            placeholder="🔎 Buscar cliente, celular, correo o producto..."
+            class="px-3 py-1.5 rounded-lg bg-[#11151c] border border-white/15 text-xs text-white sm:w-72"
+          />
+        </div>
+      <% } %>
 
       <% if (manualRenewalsList.length === 0) { %>
         <div class="rounded-xl bg-[#0d0f12] p-5 text-center text-xs text-gray-400 border border-white/5">
           Aún no agregaste productos manuales en Vencimientos. Usa el formulario de arriba para registrar tus ventas de WhatsApp (ej. Spotify, Netflix, Canva).
         </div>
       <% } else { %>
-        <div class="space-y-3">
+        <div class="space-y-3" id="manual-renewals-list-container">
           <% manualRenewalsList.forEach(function(item) { %>
-            <div class="rounded-xl p-4 border transition-all <%= item.isFreeForOtherUser ? 'bg-emerald-950/20 border-emerald-400/50' : item.isExpiringWithin4Days ? 'bg-amber-950/20 border-amber-400/50' : 'bg-[#0d0f12] border-white/10' %>">
+            <div
+              class="manual-renewal-card rounded-xl p-4 border transition-all <%= item.isFreeForOtherUser ? 'bg-emerald-950/20 border-emerald-400/50' : item.isExpiringWithin4Days ? 'bg-amber-950/20 border-amber-400/50' : 'bg-[#0d0f12] border-white/10' %>"
+              data-free="<%= item.isFreeForOtherUser ? '1' : '0' %>"
+              data-days="<%= item.daysLeft %>"
+              data-cycle="<%= item.billingCycle %>"
+              data-payment="<%= item.paymentStatus %>"
+              data-search="<%= (String(item.customerName || '') + ' ' + String(item.whatsapp || '') + ' ' + String(item.productName || '') + ' ' + String(item.accountDetails || '')).toLowerCase() %>"
+            >
               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <!-- Columna 1: Estado / Persona / Producto -->
                 <div class="space-y-1">
@@ -843,7 +940,10 @@
                   </div>
 
                   <% if (item.accountDetails) { %>
-                    <p class="text-[11px] font-mono text-gray-300 bg-black/30 px-2.5 py-1 rounded-lg border border-white/5 inline-block">
+                    <p
+                      class="privacy-sensitive-cred text-[11px] font-mono text-gray-300 bg-black/30 px-2.5 py-1 rounded-lg border border-white/5 inline-block"
+                      data-real-text="🔐 <%= item.accountDetails %>"
+                    >
                       🔐 <%= item.accountDetails %>
                     </p>
                   <% } %>
@@ -965,6 +1065,21 @@
                         🏆 Enviar Proof (Compras)
                       </button>
                     </form>
+
+                    <!-- #5: BOTÓN RÁPIDO PARA PASAR DE 1 MES A 1 AÑO (144 Bs) EN 1 CLIC -->
+                    <% if (item.billingCycle !== 'anual') { %>
+                      <form action="/admin/vencimientos/pasar-anual" method="POST" class="inline">
+                        <input type="hidden" name="renewalId" value="<%= item.id %>" />
+                        <input type="hidden" name="newSalePriceBs" value="144" />
+                        <button
+                          type="submit"
+                          class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[11px] font-display font-bold text-cyan-200 cursor-pointer"
+                          title="Pasa este cliente a Plan Anual (1 Año · 144 Bs) sumando 11 meses a su vencimiento"
+                        >
+                          ⬆️ Pasar a 1 Año (144 Bs)
+                        </button>
+                      </form>
+                    <% } %>
 
                     <!-- Si NO va a renovar: Cancelar y pasar a LIBRE para otro usuario -->
                     <form action="/admin/vencimientos/cancelar-liberar" method="POST" class="inline">
@@ -2254,6 +2369,16 @@
               value="<%= settings.discordProofWebhookUrl || 'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7' %>"
               placeholder="https://discord.com/api/webhooks/..."
               class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-emerald-500/35 text-xs text-white placeholder-gray-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-cyan-300 mb-1 font-semibold">📊 URL de Discord Webhook de STOCK RESELLME (Opcional — si lo dejas vacío usa el Webhook de Pedidos)</label>
+            <input
+              type="url"
+              name="discordStockWebhookUrl"
+              value="<%= settings.discordStockWebhookUrl || '' %>"
+              placeholder="Déjalo vacío para mandar el stock al Webhook de Pedidos, o pega aquí otro webhook cuando lo tengas"
+              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-cyan-500/35 text-xs text-white placeholder-gray-500"
             />
           </div>
           <div>
@@ -4090,43 +4215,84 @@
       const rmMon = (typeof resellmeMonitor !== 'undefined' && resellmeMonitor) ? resellmeMonitor : null;
       const watchedNf = rmMon && rmMon.watchedNetflixPlan ? rmMon.watchedNetflixPlan : null;
       const expPlans = (rmMon && Array.isArray(rmMon.expensivePlans)) ? rmMon.expensivePlans : [];
+      const allRmPlans = (rmMon && Array.isArray(rmMon.allPlans) && rmMon.allPlans.length > 0) ? rmMon.allPlans : expPlans;
       const qCatalog = (typeof quickDailyCatalog !== 'undefined' && quickDailyCatalog) ? quickDailyCatalog : null;
       const fAgenda = (typeof frequentClientsAgenda !== 'undefined' && Array.isArray(frequentClientsAgenda)) ? frequentClientsAgenda : [];
     %>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- Monitor IA de Stock en ResellMe (Planes Caros: Netflix 4€ + 0.99€ tarjeta = 67.86 Bs, Spotify 2.50€ + 0.99€ = 47.46 Bs) -->
+    <div id="monitor-resellme-ia" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Monitor IA de TODOS los Productos, Stock y Precios en ResellMe (https://resellme.xyz/products) -->
       <div class="lg:col-span-7 rounded-xl bg-gradient-to-br from-[#0e1525] via-[#0c111b] to-[#111520] border border-cyan-500/40 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-display font-black text-[10px] uppercase tracking-wider">
-                🤖 IA STOCK MONITOR · RESELLME.XYZ
+                🤖 IA MONITOR COMPLETO · RESELLME.XYZ/PRODUCTS
               </span>
               <span class="text-[11px] font-mono text-amber-300 font-bold">
                 💶 1 € = <%= rmMon ? rmMon.euroRateBs : 13.6 %> Bs · 💳 +<%= rmMon ? rmMon.cardFeeEur : 0.99 %> € comisión tarjeta
               </span>
             </div>
             <h3 class="font-display font-black text-sm text-white mt-1">
-              Monitor en Vivo de Netflix 4K (4.00 €) y Productos Caros del Proveedor
+              Auditoría en Vivo de Todos los Productos (<%= rmMon && rmMon.totalProductsCount ? rmMon.totalProductsCount : 37 %> Productos · <%= allRmPlans.length %> Planes)
             </h3>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <a
-              href="https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113"
+              href="https://resellme.xyz/products"
               target="_blank"
               rel="noopener noreferrer"
               class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white"
             >
-              ↗ Abrir Link Netflix (pv_aeccff8225e0a3c4a113)
+              ↗ Ver Todo (resellme.xyz/products)
+            </a>
+            <a
+              href="https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-200"
+            >
+              🎯 Netflix 4K (4€)
             </a>
             <form action="/admin/resellme/check-ai-stock" method="POST" class="inline">
               <button
                 type="submit"
                 class="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-black font-display font-black text-[11px] cursor-pointer shadow"
               >
-                🔍 Revisar Stock Ahora con IA
+                🔍 Revisar Todos con IA
               </button>
             </form>
+            <!-- #18: MANDAR TODO EL STOCK Y PRECIOS DE RESELLME (EN BS Y EUROS + COMISIÓN) AL WEBHOOK DE PEDIDOS -->
+            <form action="/admin/resellme/send-stock-webhook" method="POST" class="inline">
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-display font-black text-[11px] cursor-pointer shadow-lg shadow-indigo-500/20"
+                title="Manda los 37 productos y 71 planes de ResellMe (con cantidad, precio en €, +0.99€ tarjeta y precio en Bs) al Webhook de Pedidos en Discord"
+              >
+                📢 Mandar Todo el Stock a Discord (<%= (settings && settings.discordStockWebhookUrl) ? 'Webhook Stock' : 'Webhook Pedidos' %>)
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Resumen de Contadores del Catálogo Completo -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+          <div class="rounded-lg bg-[#090d14] border border-white/10 px-2.5 py-1.5">
+            <span class="text-gray-400 block text-[10px]">📦 Productos / Planes</span>
+            <strong class="text-white"><%= rmMon && rmMon.totalProductsCount ? rmMon.totalProductsCount : 37 %> prod · <%= allRmPlans.length %> planes</strong>
+          </div>
+          <div class="rounded-lg bg-emerald-950/25 border border-emerald-500/30 px-2.5 py-1.5">
+            <span class="text-emerald-300/80 block text-[10px]">🟢 Planes con Stock</span>
+            <strong class="text-emerald-300"><%= rmMon && rmMon.inStockPlansCount !== undefined ? rmMon.inStockPlansCount : allRmPlans.filter(p => p.inStock).length %> disponibles</strong>
+          </div>
+          <div class="rounded-lg bg-rose-950/25 border border-rose-500/30 px-2.5 py-1.5">
+            <span class="text-rose-300/80 block text-[10px]">🔴 Planes Agotados</span>
+            <strong class="text-rose-300"><%= rmMon && rmMon.outOfStockPlansCount !== undefined ? rmMon.outOfStockPlansCount : allRmPlans.filter(p => !p.inStock).length %> en 0 stock</strong>
+          </div>
+          <div class="rounded-lg bg-cyan-950/25 border border-cyan-500/30 px-2.5 py-1.5">
+            <span class="text-cyan-300/80 block text-[10px]">🎯 Netflix 4K Slot (4€)</span>
+            <strong class="<%= watchedNf && watchedNf.inStock ? 'text-emerald-300' : 'text-amber-300' %>">
+              <%= watchedNf ? `${watchedNf.stock} uds · ${Number(watchedNf.totalCostBs).toFixed(2)} Bs` : 'Verificando...' %>
+            </strong>
           </div>
         </div>
 
@@ -4136,25 +4302,113 @@
           </div>
         <% } %>
 
-        <% if (expPlans.length > 0) { %>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <% expPlans.slice(0, 6).forEach(function(pl) { %>
-              <div class="p-2.5 rounded-lg bg-[#090d14] border <%= pl.isWatchedTarget ? 'border-cyan-400/60 ring-1 ring-cyan-400/30' : pl.inStock ? 'border-emerald-500/30' : 'border-white/10' %> flex flex-col justify-between gap-1 text-[11px]">
+        <% if (allRmPlans.length > 0) { %>
+          <!-- Buscador y Filtros Rápidos para Todos los Productos de ResellMe -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onclick="window.filterRmAiPlans('all', this)"
+                class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-cyan-500 text-black font-display font-bold text-[10px] cursor-pointer"
+              >
+                📋 Todos (<%= allRmPlans.length %>)
+              </button>
+              <button
+                type="button"
+                onclick="window.filterRmAiPlans('instock', this)"
+                class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 font-display font-bold text-[10px] cursor-pointer"
+              >
+                🟢 Con Stock (<%= allRmPlans.filter(p => p.inStock).length %>)
+              </button>
+              <button
+                type="button"
+                onclick="window.filterRmAiPlans('outofstock', this)"
+                class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-300 font-display font-bold text-[10px] cursor-pointer"
+              >
+                🔴 Agotados (<%= allRmPlans.filter(p => !p.inStock).length %>)
+              </button>
+              <button
+                type="button"
+                onclick="window.filterRmAiPlans('expensive', this)"
+                class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 font-display font-bold text-[10px] cursor-pointer"
+              >
+                🔥 Caros / Full Access (<%= expPlans.length %>)
+              </button>
+            </div>
+            <input
+              type="text"
+              id="rm-ai-search-input"
+              oninput="window.filterRmAiPlans(window.__currentRmFilterMode || 'all')"
+              placeholder="🔎 Filtrar producto (Netflix, Spotify, Canva, YouTube, VPN...)"
+              class="px-2.5 py-1 rounded-lg bg-[#090d14] border border-white/15 text-[11px] text-white sm:w-64"
+            />
+          </div>
+
+          <div id="rm-ai-plans-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
+            <% allRmPlans.forEach(function(pl) { %>
+              <div
+                class="rm-ai-plan-card p-2.5 rounded-lg bg-[#090d14] border <%= pl.isWatchedTarget ? 'border-cyan-400/60 ring-1 ring-cyan-400/30' : pl.inStock ? 'border-emerald-500/30' : 'border-rose-500/25 opacity-80' %> flex flex-col justify-between gap-1 text-[11px]"
+                data-instock="<%= pl.inStock ? '1' : '0' %>"
+                data-expensive="<%= pl.isExpensiveOrFullAccess ? '1' : '0' %>"
+                data-search="<%= (pl.productName + ' ' + pl.variantName + ' ' + pl.slug).toLowerCase() %>"
+              >
                 <div class="flex items-center justify-between gap-1">
-                  <span class="font-display font-bold text-white truncate">
-                    <%= pl.isWatchedTarget ? '🎯 ' : '' %><%= pl.productName %> · <%= pl.variantName %>
-                  </span>
+                  <a
+                    href="<%= pl.directUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-display font-bold text-white hover:text-cyan-300 truncate"
+                    title="<%= pl.productName %> · <%= pl.variantName %>"
+                  >
+                    <%= pl.isWatchedTarget ? '🎯 ' : '' %><%= pl.productName %> · <span class="text-cyan-200"><%= pl.variantName %></span> ↗
+                  </a>
                   <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] shrink-0 <%= pl.inStock ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40' %>">
                     <%= pl.inStock ? `🟢 Stock: ${pl.stock}` : '🔴 Agotado (0)' %>
                   </span>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-gray-300 pt-1 border-t border-white/5">
-                  <span>Prov: <strong><%= Number(pl.baseEur).toFixed(2) %>€</strong> + 0.99€ = <strong class="text-amber-300"><%= Number(pl.totalEurWithCardFee).toFixed(2) %>€ (<%= Number(pl.totalCostBs).toFixed(2) %> Bs)</strong></span>
-                  <span class="text-emerald-300 font-bold">Venta sugerida: <%= Number(pl.suggestedSaleBs).toFixed(0) %> Bs (+<%= Number(pl.estimatedProfitBs).toFixed(0) %> Bs)</span>
+                  <span>
+                    Prov: <strong><%= Number(pl.baseEur).toFixed(2) %>€</strong> (<%= Number(pl.costWithoutCardFeeBs || (pl.baseEur * 13.6)).toFixed(2) %> Bs)
+                    · +Tarj: <strong class="text-amber-300"><%= Number(pl.totalCostBs).toFixed(2) %> Bs</strong>
+                  </span>
+                  <span class="text-emerald-300 font-bold">
+                    Venta: <%= Number(pl.suggestedSaleBs).toFixed(0) %> Bs (<%= pl.estimatedProfitBs >= 0 ? '+' : '' %><%= Number(pl.estimatedProfitBs).toFixed(0) %> Bs)
+                  </span>
                 </div>
               </div>
             <% }); %>
           </div>
+
+          <script>
+            window.__currentRmFilterMode = 'all';
+            window.filterRmAiPlans = function(mode, clickedBtn) {
+              window.__currentRmFilterMode = mode || 'all';
+              if (clickedBtn) {
+                var btns = document.querySelectorAll('.rm-ai-filter-btn');
+                for (var b = 0; b < btns.length; b++) {
+                  btns[b].classList.remove('bg-cyan-500', 'text-black');
+                  btns[b].classList.add('bg-white/10');
+                }
+                clickedBtn.classList.remove('bg-white/10');
+                clickedBtn.classList.add('bg-cyan-500', 'text-black');
+              }
+              var q = (document.getElementById('rm-ai-search-input')?.value || '').trim().toLowerCase();
+              var cards = document.querySelectorAll('.rm-ai-plan-card');
+              for (var i = 0; i < cards.length; i++) {
+                var card = cards[i];
+                var inStock = card.getAttribute('data-instock') === '1';
+                var isExp = card.getAttribute('data-expensive') === '1';
+                var text = card.getAttribute('data-search') || '';
+                var matchMode =
+                  window.__currentRmFilterMode === 'all' ||
+                  (window.__currentRmFilterMode === 'instock' && inStock) ||
+                  (window.__currentRmFilterMode === 'outofstock' && !inStock) ||
+                  (window.__currentRmFilterMode === 'expensive' && isExp);
+                var matchQuery = !q || text.indexOf(q) !== -1;
+                card.style.display = (matchMode && matchQuery) ? '' : 'none';
+              }
+            };
+          </script>
         <% } %>
       </div>
 
@@ -4326,6 +4580,17 @@
 
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-white/10">
         <div class="flex flex-wrap items-center gap-2 flex-1">
+          <!-- #11: SELECTOR RÁPIDO DE PROVEEDOR EN LA BÓVEDA -->
+          <select
+            name="providerName"
+            class="w-full sm:w-48 px-3 py-1.5 rounded-lg bg-[#121722] border border-indigo-400/40 text-xs text-indigo-200 font-bold"
+            title="Proveedor donde compraste la cuenta"
+          >
+            <option value="ResellMe (resellme.xyz)" selected>🌍 ResellMe (Tarjeta +0.99€)</option>
+            <option value="ResellMe (Saldo)">💶 ResellMe (Con Saldo)</option>
+            <option value="Proveedor Perú #1">🇵🇪 Proveedor Perú #1</option>
+            <option value="Cuenta Propia / Local">🇧🇴 Cuenta Propia / Local</option>
+          </select>
           <input
             type="text"
             name="accountAlias"
@@ -4334,7 +4599,7 @@
           />
           <select
             name="specificProfileNumber"
-            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-cyan-400/35 text-xs text-cyan-200 font-bold"
+            class="w-full sm:w-40 px-3 py-1.5 rounded-lg bg-[#121722] border border-cyan-400/35 text-xs text-cyan-200 font-bold"
           >
             <option value="">🎯 N° de Perfil (Opcional)</option>
             <option value="1">🎯 Perfil: 1</option>
@@ -4345,29 +4610,29 @@
           </select>
           <input
             type="number"
-            step="0.5"
+            step="0.01"
             name="costBs"
-            placeholder="💸 Costo Prov. Bs (Ej: 12)"
+            placeholder="💸 Costo Prov. Bs (Ej: 67.86)"
             class="w-full sm:w-36 px-3 py-1.5 rounded-lg bg-[#121722] border border-amber-400/35 text-xs text-amber-200 font-mono"
           />
           <input
             type="number"
-            step="0.5"
+            step="0.01"
             name="salePriceBs"
-            placeholder="💰 Precio Venta Bs (Ej: 25)"
+            placeholder="💰 Precio Venta Bs (Ej: 144)"
             class="w-full sm:w-36 px-3 py-1.5 rounded-lg bg-[#121722] border border-emerald-400/35 text-xs text-emerald-200 font-mono"
           />
           <input
             type="text"
             name="assignedUserNick"
             placeholder="👤 Cliente (Vacío = Libre)"
-            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
+            class="w-full sm:w-40 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
           />
           <input
             type="text"
             name="pin"
             placeholder="🔢 PIN"
-            class="w-full sm:w-24 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white font-mono"
+            class="w-full sm:w-20 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white font-mono"
           />
         </div>
         <button
@@ -4379,28 +4644,141 @@
       </div>
     </form>
 
-    <!-- RESUMEN DE GANANCIA REAL DE LA BÓVEDA (COSTO PROVEEDOR VS VENTA EN BS) -->
-    <% const vProfit = (typeof vaultProfitSummary !== 'undefined' && vaultProfitSummary) ? vaultProfitSummary : { totalCostBs: 0, totalRevenueBs: 0, totalNetProfitBs: 0, totalOccupied: 0, totalFree: 0, totalFallen: 0 }; %>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-3">
-        <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">💸 Costo Proveedor (Bóveda)</span>
-        <span class="font-mono font-extrabold text-base text-amber-300 mt-0.5 block"><%= Number(vProfit.totalCostBs || 0).toFixed(2) %> Bs</span>
-      </div>
-      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-3">
-        <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">💰 Total Vendido (Perfiles Activos)</span>
-        <span class="font-mono font-extrabold text-base text-cyan-300 mt-0.5 block"><%= Number(vProfit.totalRevenueBs || 0).toFixed(2) %> Bs</span>
-      </div>
-      <div class="rounded-xl bg-[#0b0e14] border <%= vProfit.totalNetProfitBs >= 0 ? 'border-emerald-500/35' : 'border-rose-500/35' %> p-3">
-        <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">📈 Ganancia Limpia Bóveda</span>
-        <span class="font-mono font-extrabold text-base <%= vProfit.totalNetProfitBs >= 0 ? 'text-emerald-400' : 'text-rose-400' %> mt-0.5 block">
-          <%= vProfit.totalNetProfitBs >= 0 ? '+' : '' %><%= Number(vProfit.totalNetProfitBs || 0).toFixed(2) %> Bs
+    <!-- RESUMEN DE GANANCIA REAL DE LA BÓVEDA (#16 INVERTIDO EN LIBRES VS VENDIDAS + #8 COMISIONES REVENDEDORES + #11 PROVEEDOR + #6 STOCK BAJO) -->
+    <% const vProfit = (typeof vaultProfitSummary !== 'undefined' && vaultProfitSummary) ? vaultProfitSummary : { totalCostBs: 0, totalRevenueBs: 0, totalNetProfitBs: 0, totalNetProfitAfterCommissionsBs: 0, investedInFreeAccountsBs: 0, recoveredCostInSoldAccountsBs: 0, totalResellerCommissionsBs: 0, paidResellerCommissionsBs: 0, pendingResellerCommissionsBs: 0, totalOccupied: 0, totalFree: 0, totalFallen: 0, providerBreakdown: [] }; %>
+
+    <% if (vProfit.lowStockAlert && vProfit.lowStockAlert.isLow) { %>
+      <!-- #6: AVISO CUANDO QUEDA 0 O SOLO 1 CUENTA LIBRE EN LA BÓVEDA -->
+      <div class="rounded-xl bg-amber-500/15 border border-amber-400/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-100">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🚨</span>
+          <span><%= vProfit.lowStockAlert.message %></span>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-200 font-mono font-bold text-[11px] shrink-0">
+          Netflix libres: <%= vProfit.freeNetflix || 0 %> · Spotify libres: <%= vProfit.freeSpotify || 0 %>
         </span>
       </div>
+    <% } %>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+      <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-3">
+        <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">💸 Costo Total Bóveda</span>
+        <span class="font-mono font-extrabold text-base text-amber-300 mt-0.5 block"><%= Number(vProfit.totalCostBs || 0).toFixed(2) %> Bs</span>
+        <span class="text-[10px] text-gray-400 block mt-0.5">Gasto total proveedor</span>
+      </div>
+
+      <!-- #16: CAPITAL INVERTIDO EN CUENTAS LIBRES -->
+      <div class="rounded-xl bg-[#0b0e14] border border-purple-500/30 p-3">
+        <span class="text-[10px] uppercase tracking-wider text-purple-300 font-bold block">📦 Invertido en Libres (#16)</span>
+        <span class="font-mono font-extrabold text-base text-purple-200 mt-0.5 block"><%= Number(vProfit.investedInFreeAccountsBs || 0).toFixed(2) %> Bs</span>
+        <span class="text-[10px] text-gray-400 block mt-0.5"><%= vProfit.totalFree %> cuenta(s) sin vender aún</span>
+      </div>
+
+      <!-- #16: RECUPERADO Y VENDIDO EN CUENTAS OCUPADAS -->
+      <div class="rounded-xl bg-[#0b0e14] border border-cyan-500/30 p-3">
+        <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">💰 Total Vendido (#16)</span>
+        <span class="font-mono font-extrabold text-base text-cyan-300 mt-0.5 block"><%= Number(vProfit.totalRevenueBs || 0).toFixed(2) %> Bs</span>
+        <span class="text-[10px] text-gray-400 block mt-0.5">Costo recup.: <%= Number(vProfit.recoveredCostInSoldAccountsBs || 0).toFixed(2) %> Bs</span>
+      </div>
+
+      <!-- #8: COMISIONES A REVENDEDORES / CAJEROS -->
+      <div class="rounded-xl bg-[#0b0e14] border border-rose-500/30 p-3">
+        <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold block">🤝 Comisiones Revend. (#8)</span>
+        <span class="font-mono font-extrabold text-base text-rose-300 mt-0.5 block">-<%= Number(vProfit.totalResellerCommissionsBs || 0).toFixed(2) %> Bs</span>
+        <span class="text-[10px] text-gray-400 block mt-0.5">Pagado: <%= Number(vProfit.paidResellerCommissionsBs || 0).toFixed(0) %> · Debe: <%= Number(vProfit.pendingResellerCommissionsBs || 0).toFixed(0) %> Bs</span>
+      </div>
+
+      <!-- #8: GANANCIA LIMPIA REAL DESCONTANDO COMISIONES A REVENDEDORES -->
+      <% const netAfterCom = vProfit.totalNetProfitAfterCommissionsBs !== undefined ? Number(vProfit.totalNetProfitAfterCommissionsBs) : Number(vProfit.totalNetProfitBs || 0); %>
+      <div class="rounded-xl bg-[#0b0e14] border <%= netAfterCom >= 0 ? 'border-emerald-500/40' : 'border-rose-500/40' %> p-3">
+        <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">📈 Ganancia Limpia Real (#8)</span>
+        <span class="font-mono font-extrabold text-base <%= netAfterCom >= 0 ? 'text-emerald-400' : 'text-rose-400' %> mt-0.5 block">
+          <%= netAfterCom >= 0 ? '+' : '' %><%= netAfterCom.toFixed(2) %> Bs
+        </span>
+        <span class="text-[10px] text-gray-400 block mt-0.5">Antes de com.: <%= vProfit.totalNetProfitBs >= 0 ? '+' : '' %><%= Number(vProfit.totalNetProfitBs || 0).toFixed(2) %> Bs</span>
+      </div>
+
       <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-3">
         <span class="text-[10px] uppercase tracking-wider text-gray-400 font-bold block">📊 Estado de Cuentas</span>
         <span class="font-mono font-bold text-xs text-white mt-1 block">
           🟢 <%= vProfit.totalFree %> libres · 👤 <%= vProfit.totalOccupied %> vendidas<%= vProfit.totalFallen > 0 ? ` · ⚠️ ${vProfit.totalFallen} caídas` : '' %>
         </span>
+        <span class="text-[10px] text-gray-400 block mt-0.5">NF: <%= vProfit.freeNetflix || 0 %> · SP: <%= vProfit.freeSpotify || 0 %> libres</span>
+      </div>
+    </div>
+
+    <!-- #11: RESUMEN DE GASTO Y GANANCIA POR PROVEEDOR -->
+    <% if (Array.isArray(vProfit.providerBreakdown) && vProfit.providerBreakdown.length > 0) { %>
+      <div class="rounded-xl bg-[#0b0e14] border border-indigo-500/30 p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] uppercase tracking-wider text-indigo-300 font-display font-black">
+            📦 #11 Resumen de Gasto, Ventas y Ganancia por Proveedor
+          </span>
+          <span class="text-[10px] text-gray-400">Calculado según el proveedor elegido en cada cuenta de la Bóveda</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <% vProfit.providerBreakdown.forEach(function(pb) { %>
+            <div class="rounded-lg bg-[#11151d] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <div>
+                <strong class="font-display font-bold text-white block"><%= pb.providerName %></strong>
+                <span class="text-[10px] text-gray-400 font-mono">
+                  <%= pb.accountsCount %> cta(s) · 🟢 <%= pb.freeSlots %> libres · 👤 <%= pb.occupiedSlots %> vendidas
+                </span>
+              </div>
+              <div class="text-right font-mono shrink-0">
+                <span class="text-[10px] text-amber-300 block">Gasto: <%= Number(pb.totalCostBs).toFixed(2) %> Bs</span>
+                <span class="text-[11px] font-bold <%= pb.netProfitBs >= 0 ? 'text-emerald-400' : 'text-rose-400' %>">
+                  <%= pb.netProfitBs >= 0 ? '+' : '' %><%= Number(pb.netProfitBs).toFixed(2) %> Bs
+                </span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- #3: BUSCADOR EN VIVO EN BÓVEDA POR NOMBRE DEL CLIENTE, CELULAR, CORREO O ETIQUETA + #17 MODO PRIVACIDAD -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#0b0e14] border border-purple-500/30 rounded-xl p-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        <span class="text-xs font-display font-bold text-purple-200 shrink-0">🔎 Buscar en Bóveda (#3):</span>
+        <input
+          type="text"
+          id="vault-live-search-input"
+          oninput="window.filterVaultAccounts()"
+          placeholder="Escribe nombre del cliente (ej: gamma, Tareck), celular, correo o etiqueta (Netflix 1)..."
+          class="flex-1 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-purple-400"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onclick="window.setVaultStatusFilter('all', this)"
+          class="vault-status-filter-btn px-2.5 py-1 rounded-lg bg-purple-500 text-black font-display font-bold text-[11px] cursor-pointer"
+        >
+          📋 Todas
+        </button>
+        <button
+          type="button"
+          onclick="window.setVaultStatusFilter('free', this)"
+          class="vault-status-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 font-display font-bold text-[11px] cursor-pointer"
+        >
+          🟢 Con Libres
+        </button>
+        <button
+          type="button"
+          onclick="window.setVaultStatusFilter('occupied', this)"
+          class="vault-status-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-cyan-300 font-display font-bold text-[11px] cursor-pointer"
+        >
+          👤 Vendidas
+        </button>
+        <!-- #17: BOTÓN MODO PRIVACIDAD PARA OCULTAR CONTRASEÑAS -->
+        <button
+          type="button"
+          onclick="window.toggleAdminPrivacyMask()"
+          class="admin-privacy-toggle-btn px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-[11px] font-display font-bold text-purple-200 cursor-pointer"
+        >
+          🙈 Ocultar Claves (Modo Captura)
+        </button>
       </div>
     </div>
 
@@ -4411,7 +4789,7 @@
         No hay cuentas cargadas en la bóveda. Selecciona arriba Spotify, YouTube, Netflix, Disney+, etc. y elige si es Cuenta Completa, 1 Perfil o varios perfiles.
       </div>
     <% } else { %>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="vault-accounts-grid">
         <% vaultAccounts.forEach(function(acc) { 
           const displayPlatform = acc.platform || acc.serviceName || 'Streaming';
           const isNetflixAcc = /netflix/i.test(displayPlatform) || Boolean(acc.adminOtpPortalUrl);
@@ -4424,9 +4802,20 @@
           const accFin = (typeof calculateVaultAccountFinancials === 'function')
             ? calculateVaultAccountFinancials(acc)
             : { costBs: acc.costBs || 12, defaultSlotPrice: acc.defaultSalePriceBs || 25, revenueBs: 0, netProfitBs: 0 };
-          const firstAssignedClient = ((acc.profiles || []).find(p => p && p.status === 'ocupado') || {}).assignedUserNick || 'Cliente';
+          const slotsArr = Array.isArray(acc.profiles) ? acc.profiles : [];
+          const firstAssignedClient = (slotsArr.find(p => p && p.status === 'ocupado') || {}).assignedUserNick || 'Cliente';
+          const hasFreeSlot = slotsArr.some(p => p && p.status === 'libre');
+          const hasOccupiedSlot = slotsArr.some(p => p && p.status === 'ocupado');
+          const clientsSearchBlob = slotsArr.map(p => `${p.assignedUserNick || ''} ${p.clientNick || ''} ${p.assignedWhatsapp || ''} ${p.fallenClientName || ''}`).join(' ');
+          const searchAttr = `${displayPlatform} ${acc.accountAlias || ''} ${acc.email || ''} ${acc.providerName || ''} ${clientsSearchBlob}`.toLowerCase();
+          const historyLogs = Array.isArray(acc.historyLogs) ? acc.historyLogs : [];
         %>
-          <div class="rounded-xl bg-[#0b0e14] border <%= isNetflixAcc ? 'border-rose-500/35' : 'border-white/10' %> p-4 space-y-3">
+          <div
+            class="vault-account-card rounded-xl bg-[#0b0e14] border <%= isNetflixAcc ? 'border-rose-500/35' : 'border-white/10' %> p-4 space-y-3"
+            data-search="<%= searchAttr %>"
+            data-has-free="<%= hasFreeSlot ? '1' : '0' %>"
+            data-has-occupied="<%= hasOccupiedSlot ? '1' : '0' %>"
+          >
             <div class="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-2.5">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -4446,8 +4835,11 @@
                   <span class="px-2 py-0.5 rounded text-[11px] font-bold <%= isFullAcc ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/35' %>">
                     <%= modeBadgeText %>
                   </span>
+                  <span class="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/30 text-[10px] font-mono text-indigo-200">
+                    📦 <%= acc.providerName || 'ResellMe' %>
+                  </span>
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-gray-300">
-                    💸 Costo: <%= Number(accFin.costBs).toFixed(0) %> Bs · 💰 Venta: <%= Number(accFin.revenueBs).toFixed(0) %> Bs · <strong class="<%= accFin.netProfitBs >= 0 ? 'text-emerald-400' : 'text-amber-300' %>"><%= accFin.netProfitBs >= 0 ? '+' : '' %><%= Number(accFin.netProfitBs).toFixed(0) %> Bs</strong>
+                    💸 Costo: <%= Number(accFin.costBs).toFixed(2) %> Bs · 💰 Venta: <%= Number(accFin.revenueBs).toFixed(2) %> Bs · <strong class="<%= accFin.netProfitBs >= 0 ? 'text-emerald-400' : 'text-amber-300' %>"><%= accFin.netProfitBs >= 0 ? '+' : '' %><%= Number(accFin.netProfitBs).toFixed(2) %> Bs</strong>
                   </span>
                   <% if (expDateVal) { %>
                     <span class="text-[10px] font-mono text-gray-400">📅 Vence: <%= expDateVal %></span>
@@ -4455,7 +4847,13 @@
                 </div>
                 <div class="text-xs flex flex-wrap items-center gap-2 pt-0.5">
                   <span>📧 <strong class="text-white font-mono select-all"><%= acc.email %></strong></span>
-                  <span class="text-gray-400 font-mono text-[11px]">🔑 Contra: <code class="text-amber-300 font-bold select-all"><%= acc.password %></code></span>
+                  <span class="text-gray-400 font-mono text-[11px]">
+                    🔑 Contra:
+                    <code
+                      class="privacy-sensitive-cred text-amber-300 font-bold select-all"
+                      data-real-text="<%= acc.password %>"
+                    ><%= acc.password %></code>
+                  </span>
                 </div>
               </div>
 
@@ -4659,20 +5057,48 @@
               <% }); %>
             </div>
 
+            <!-- #4: HISTORIAL DE CAMBIOS DE CONTRASEÑA Y REEMPLAZOS DE LA CUENTA -->
+            <% if (historyLogs.length > 0) { %>
+              <details class="pt-1 border-t border-white/5 text-[11px]">
+                <summary class="text-cyan-300 hover:text-cyan-200 cursor-pointer font-semibold select-none">
+                  📜 Historial de Cambios de Clave y Reemplazos (<%= historyLogs.length %>)
+                </summary>
+                <div class="mt-1.5 space-y-1 max-h-28 overflow-y-auto bg-[#070a0f] border border-white/10 rounded-lg p-2">
+                  <% historyLogs.forEach(function(hLog) { %>
+                    <div class="flex items-start justify-between gap-2 text-[10px] font-mono text-gray-300 border-b border-white/5 pb-1 last:border-none last:pb-0">
+                      <span>
+                        <strong class="text-cyan-300">[<%= hLog.dateDisplay || '' %>]</strong>
+                        <%= hLog.type === 'reemplazo' ? '🔄' : '🔑' %> <%= hLog.note %>
+                      </span>
+                    </div>
+                  <% }); %>
+                </div>
+              </details>
+            <% } %>
+
             <!-- Editor rápido de la cuenta en Bóveda -->
             <details class="pt-1 border-t border-white/5 text-xs">
               <summary class="text-[11px] text-purple-300 hover:text-purple-200 cursor-pointer font-semibold select-none">
-                ✏️ Editar Cuenta / Costo / Etiqueta / Perfil Específico o Modalidad (Máx. 5 Perfiles)
+                ✏️ Editar Cuenta / Proveedor / Costo / Clave o Registrar Nota en Historial (#4 y #11)
               </summary>
               <form action="/admin/boveda/actualizar-cuenta" method="POST" class="mt-2 p-2.5 rounded-lg bg-[#121722] border border-white/10 space-y-2">
                 <input type="hidden" name="vaultId" value="<%= acc.id %>" />
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                   <div>
                     <label class="block text-[10px] uppercase text-gray-400 mb-0.5">Cuenta / Plataforma</label>
                     <select name="platform" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white">
                       <% allVaultPlatformOptions.forEach(function(platName) { %>
                         <option value="<%= platName %>" <%= displayPlatform === platName ? 'selected' : '' %>><%= platName %></option>
                       <% }); %>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase text-indigo-300 mb-0.5">📦 Proveedor (#11)</label>
+                    <select name="providerName" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-indigo-400/40 text-xs text-indigo-200 font-bold">
+                      <option value="ResellMe (resellme.xyz)" <%= !acc.providerName || String(acc.providerName).includes('ResellMe') ? 'selected' : '' %>>🌍 ResellMe (Tarjeta +0.99€)</option>
+                      <option value="ResellMe (Saldo)" <%= acc.providerName === 'ResellMe (Saldo)' ? 'selected' : '' %>>💶 ResellMe (Saldo)</option>
+                      <option value="Proveedor Perú #1" <%= String(acc.providerName || '').includes('Per') ? 'selected' : '' %>>🇵🇪 Proveedor Perú #1</option>
+                      <option value="Cuenta Propia / Local" <%= String(acc.providerName || '').includes('Propia') ? 'selected' : '' %>>🇧🇴 Cuenta Propia / Local</option>
                     </select>
                   </div>
                   <div>
@@ -4702,11 +5128,17 @@
                     <option value="4" <%= Number(acc.specificProfileNumber) === 4 ? 'selected' : '' %>>🎯 Perfil: 4</option>
                     <option value="5" <%= Number(acc.specificProfileNumber) === 5 ? 'selected' : '' %>>🎯 Perfil: 5</option>
                   </select>
-                  <input type="number" step="0.5" name="costBs" value="<%= accFin.costBs %>" placeholder="Costo Bs" class="px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/35 text-xs text-amber-200 font-mono" title="Costo proveedor en Bs" />
+                  <input type="number" step="0.01" name="costBs" value="<%= accFin.costBs %>" placeholder="Costo Bs" class="px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/35 text-xs text-amber-200 font-mono" title="Costo proveedor en Bs" />
                   <input type="date" name="expiresAt" value="<%= expDateVal %>" class="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white font-mono" />
                 </div>
-                <div class="flex justify-end">
-                  <button type="submit" class="px-3 py-1 rounded bg-purple-500 hover:bg-purple-400 text-black font-bold text-xs cursor-pointer">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                  <input
+                    type="text"
+                    name="historyNote"
+                    placeholder="📝 Nota para el historial (Opcional — si cambias la clave se guarda automático)"
+                    class="flex-1 px-2.5 py-1 rounded bg-[#0b0e14] border border-white/15 text-[11px] text-white"
+                  />
+                  <button type="submit" class="px-3 py-1 rounded bg-purple-500 hover:bg-purple-400 text-black font-bold text-xs cursor-pointer shrink-0">
                     💾 Guardar Cambios de Cuenta
                   </button>
                 </div>
@@ -4716,6 +5148,104 @@
         <% }); %>
       </div>
     <% } %>
+
+    <script>
+      // #9: Filtro y buscador en vivo para Control de Vencimientos
+      window.__currentRenewalFilterMode = 'all';
+      window.filterManualRenewals = function(mode, clickedBtn) {
+        window.__currentRenewalFilterMode = mode || 'all';
+        if (clickedBtn) {
+          var btns = document.querySelectorAll('.renewal-filter-btn');
+          for (var b = 0; b < btns.length; b++) {
+            btns[b].classList.remove('bg-cyan-500', 'text-black');
+            btns[b].classList.add('bg-white/10');
+          }
+          clickedBtn.classList.remove('bg-white/10');
+          clickedBtn.classList.add('bg-cyan-500', 'text-black');
+        }
+        var q = (document.getElementById('renewal-search-input')?.value || '').trim().toLowerCase();
+        var cards = document.querySelectorAll('.manual-renewal-card');
+        for (var i = 0; i < cards.length; i++) {
+          var card = cards[i];
+          var isFree = card.getAttribute('data-free') === '1';
+          var days = parseInt(card.getAttribute('data-days') || '0', 10);
+          var cycle = card.getAttribute('data-cycle') || '';
+          var payment = card.getAttribute('data-payment') || '';
+          var searchBlob = card.getAttribute('data-search') || '';
+
+          var matchMode =
+            window.__currentRenewalFilterMode === 'all' ||
+            (window.__currentRenewalFilterMode === 'month' && !isFree && days <= 30) ||
+            (window.__currentRenewalFilterMode === 'annual' && !isFree && cycle === 'anual') ||
+            (window.__currentRenewalFilterMode === 'unpaid' && !isFree && payment === 'pendiente') ||
+            (window.__currentRenewalFilterMode === 'free' && isFree);
+          var matchQuery = !q || searchBlob.indexOf(q) !== -1;
+          card.style.display = (matchMode && matchQuery) ? '' : 'none';
+        }
+      };
+
+      // #3: Buscador en vivo y filtro en Bóveda
+      window.__currentVaultFilterMode = 'all';
+      window.setVaultStatusFilter = function(mode, clickedBtn) {
+        window.__currentVaultFilterMode = mode || 'all';
+        if (clickedBtn) {
+          var btns = document.querySelectorAll('.vault-status-filter-btn');
+          for (var b = 0; b < btns.length; b++) {
+            btns[b].classList.remove('bg-purple-500', 'text-black');
+            btns[b].classList.add('bg-white/10');
+          }
+          clickedBtn.classList.remove('bg-white/10');
+          clickedBtn.classList.add('bg-purple-500', 'text-black');
+        }
+        window.filterVaultAccounts();
+      };
+
+      window.filterVaultAccounts = function() {
+        var q = (document.getElementById('vault-live-search-input')?.value || '').trim().toLowerCase();
+        var cards = document.querySelectorAll('.vault-account-card');
+        for (var i = 0; i < cards.length; i++) {
+          var card = cards[i];
+          var hasFree = card.getAttribute('data-has-free') === '1';
+          var hasOccupied = card.getAttribute('data-has-occupied') === '1';
+          var text = card.getAttribute('data-search') || '';
+          var matchMode =
+            window.__currentVaultFilterMode === 'all' ||
+            (window.__currentVaultFilterMode === 'free' && hasFree) ||
+            (window.__currentVaultFilterMode === 'occupied' && hasOccupied);
+          var matchQuery = !q || text.indexOf(q) !== -1;
+          card.style.display = (matchMode && matchQuery) ? '' : 'none';
+        }
+      };
+
+      // #17: Modo Privacidad para ocultar/mostrar contraseñas al tomar captura
+      window.__adminPrivacyMasked = false;
+      window.toggleAdminPrivacyMask = function() {
+        window.__adminPrivacyMasked = !window.__adminPrivacyMasked;
+        var els = document.querySelectorAll('.privacy-sensitive-cred');
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          var realTxt = el.getAttribute('data-real-text') || el.textContent;
+          if (!el.getAttribute('data-real-text')) {
+            el.setAttribute('data-real-text', realTxt);
+          }
+          if (window.__adminPrivacyMasked) {
+            if (realTxt.indexOf('Contra:') !== -1) {
+              el.textContent = realTxt.replace(/Contra:\s*[^|]+/i, 'Contra: •••••••• ');
+            } else {
+              el.textContent = '••••••••';
+            }
+          } else {
+            el.textContent = realTxt;
+          }
+        }
+        var btns = document.querySelectorAll('.admin-privacy-toggle-btn');
+        for (var b = 0; b < btns.length; b++) {
+          btns[b].textContent = window.__adminPrivacyMasked
+            ? '👁️ Mostrar Claves'
+            : '🙈 Ocultar Claves (Modo Captura)';
+        }
+      };
+    </script>
 
     <!-- MODAL GENERADOR DE TARJETA / NOTA DE ENTREGA EN IMAGEN (PNG) PARA WHATSAPP Y PROOFS -->
     <div id="png-delivery-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm items-center justify-center p-4">

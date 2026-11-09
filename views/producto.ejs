@@ -246,6 +246,55 @@
             </button>
           <% }); %>
         </div>
+
+        <!-- #13: DESCUENTO AUTOMÁTICO SI LLEVAN 2 PERFILES (DÚO FAMILIAR / PAREJA) EN LA MISMA FICHA -->
+        <% if (typeof streamingDuoPlans !== 'undefined' && Array.isArray(streamingDuoPlans) && streamingDuoPlans.length > 0) { %>
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-display font-black uppercase tracking-wider text-emerald-300">
+                👥 ¿Llevas 2 Perfiles o Cuentas? Pack Dúo Familiar / Pareja con Descuento Automático:
+              </span>
+              <span class="text-[11px] text-gray-400">
+                Toca para elegir 2 perfiles de una vez con rebaja incluida
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <% streamingDuoPlans.forEach(function(duo) { %>
+                <button
+                  type="button"
+                  data-duration-tab
+                  data-duo-tab
+                  data-target-pkg-id="<%= duo.packageId %>"
+                  onclick="(function(btn){
+                    document.querySelectorAll('[data-duration-tab]').forEach(function(b){ b.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'ring-1', 'ring-cyan-400/50', 'border-emerald-400', 'bg-emerald-500/20'); });
+                    btn.classList.add('border-emerald-400', 'bg-emerald-500/20', 'ring-1', 'ring-cyan-400/50');
+                    var pkgBtn = document.querySelector('[data-package-card][data-pkg-id=&quot;' + btn.getAttribute('data-target-pkg-id') + '&quot;]');
+                    if (pkgBtn) { pkgBtn.click(); }
+                  })(this)"
+                  class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-left transition-all cursor-pointer flex items-center justify-between gap-3"
+                >
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-display font-black text-xs sm:text-sm text-white"><%= duo.label %></span>
+                      <% if (duo.savingsBs > 0) { %>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-400 text-black font-display font-extrabold text-[10px] uppercase">
+                          🔥 Ahorras <%= formatBs(duo.savingsBs) %> Bs
+                        </span>
+                      <% } %>
+                    </div>
+                    <p class="text-[11px] text-gray-300 truncate mt-0.5"><%= duo.name %></p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <% if (duo.regularTwoBs > duo.priceBs) { %>
+                      <span class="text-[10px] text-gray-400 line-through block"><%= formatBs(duo.regularTwoBs) %> Bs</span>
+                    <% } %>
+                    <span class="font-display font-black text-sm sm:text-base text-emerald-300 tabular-nums"><%= formatBs(duo.priceBs) %> Bs</span>
+                  </div>
+                </button>
+              <% }); %>
+            </div>
+          </div>
+        <% } %>
       </div>
     <% } %>
 

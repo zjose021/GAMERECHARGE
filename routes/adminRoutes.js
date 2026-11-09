@@ -97,6 +97,7 @@ router.post('/clientes-frecuentes/eliminar', adminController.deleteFrequentClien
 // Monitor Automático con IA de Stock y Costos con Tarjeta en ResellMe (13.6 Bs/EUR + 0.99 EUR)
 router.post('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
 router.get('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
+router.post('/resellme/send-stock-webhook', adminController.sendResellMeStockWebhookAction);
 
 // Bloque C (#32): Responder Preguntas Reales de Visitantes desde Caja
 router.post('/responder-pregunta', adminController.answerCustomerQuestion);
@@ -104,6 +105,7 @@ router.post('/responder-pregunta', adminController.answerCustomerQuestion);
 // Bloque F: Gestor Manual de Vencimientos para Ventas por WhatsApp / Externas (Mensual / Anual / 2 Años, Pago, Webhook 4 días antes, Pasar a Libre)
 router.post('/vencimientos/agregar', adminController.addManualRenewal);
 router.post('/vencimientos/actualizar', adminController.updateManualRenewal);
+router.post('/vencimientos/pasar-anual', adminController.upgradeManualRenewalToAnnualAction);
 router.post('/vencimientos/cancelar-liberar', adminController.cancelAndFreeManualRenewal);
 router.post('/vencimientos/reasignar', adminController.reassignFreeManualRenewal);
 router.post('/vencimientos/notificar-discord', adminController.sendManualRenewalDiscordAlert);

@@ -9,8 +9,8 @@
  *      antes de cerrar el proceso.
  * 2. AL PRENDERSE DE NUEVO (Boot / Wake-up en Render):
  *    - Descarga la última guardada desde Cloud Firestore (sin depender de relojes desfasados entre contenedores),
- *      la fusiona de forma segura para no perder ningún cambio hecho antes de hibernar, y la escribe en `database.json`
- *      y en la caché en memoria RAM antes de aceptar peticiones HTTP.
+ *      la fusiona de forma segura para no perder ningún cambio hecho en Vencimientos, Bóveda, Pedidos o Usuarios,
+ *      y la escribe en `database.json` y en la caché en memoria RAM antes de aceptar peticiones HTTP.
  */
 
 const fs = require('fs').promises;
@@ -155,7 +155,9 @@ async function doUpload(dbData, reason = 'auto') {
     console.log(
       `[CLOUD PERSISTENCE] ✅ Guardado en Firestore y database.json exitoso (Rev #${saveRevision} | ${
         dbData.users?.length || 0
-      } usuarios | ${dbData.orders?.length || 0} pedidos | motivo: ${reason}).`
+      } usuarios | ${dbData.orders?.length || 0} pedidos | ${
+        dbData.manualRenewals?.length || 0
+      } vencimientos | motivo: ${reason}).`
     );
     return true;
   } catch (error) {
@@ -244,10 +246,10 @@ async function loadDatabaseFromCloud() {
 }
 
 /**
- * Fusiona de forma inteligente el estado guardado en la nube (antes de hibernar en Render)
+ * Fusiona de forma inteligente el estado guardado en la nube (Render)
  * con las mejoras de estructura o paquetes nuevos que existan en el código local (`database.json`),
- * dando SIEMPRE prioridad absoluta a los datos vivos de `cloudData` (usuarios, pedidos, saldos,
- * bóveda editada, vencimientos, precios editados, configuraciones).
+ * dando SIEMPRE prioridad absoluta a los datos vivos de `cloudData` (vencimientos, bóveda ocupada,
+ * usuarios, pedidos, saldos, precios editados, configuraciones).
  */
 function mergeCloudWithLocalDefaults(cloudData, localData) {
   if (!cloudData) return localData;
@@ -268,16 +270,17 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
     watchedResellmeUrl:
       cloudData.settings?.watchedResellmeUrl ||
       localData.settings?.watchedResellmeUrl ||
-      'https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113',
+      'https://resellme.xyz/products',
   };
 
-  // Normalizar timestamp si estaba en el futuro por el reloj del contenedor de desarrollo
+  // Normalizar timestamp y aumentar revisión
   const nowReal = Date.now();
   merged.settings.lastUpdated = nowReal;
-  merged.settings.saveRevision = Math.max(
-    Number(cloudData.settings?.saveRevision || 0),
-    Number(localData.settings?.saveRevision || 0)
-  ) + 1;
+  merged.settings.saveRevision =
+    Math.max(
+      Number(cloudData.settings?.saveRevision || 0),
+      Number(localData.settings?.saveRevision || 0)
+    ) + 1;
 
   // 2. Productos: conservar precios y stock editados en la nube, pero asegurar que existan los paquetes
   // de duración (1M, 3M, 6M, 12M) de Netflix (144 Bs anual) y Spotify (50 Bs mensual) si faltaban
@@ -293,7 +296,6 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
     } else if (localProd.section === 'streaming' && Array.isArray(localProd.packages)) {
       const existingPkgs = Array.isArray(existing.packages) ? existing.packages : [];
       const existingPkgMap = new Map(existingPkgs.map((pk) => [pk.id, pk]));
-      // Añadir paquetes nuevos (ej. 3m, 6m, 12m) que no existían antes
       for (const lPkg of localProd.packages) {
         if (!existingPkgMap.has(lPkg.id)) {
           existingPkgs.push(structuredClone(lPkg));
@@ -303,7 +305,6 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
             cPkg.durationMonths = lPkg.durationMonths;
             cPkg.durationLabel = lPkg.durationLabel;
           }
-          // Actualizar el precio base antiguo (35 Bs Spotify -> 50 Bs, 155 Bs Netflix -> 144 Bs) si tenía el valor viejo de plantilla
           if (lPkg.id === 'sp-1m' && Number(cPkg.priceBs) === 35) {
             cPkg.priceBs = Number(lPkg.priceBs);
             cPkg.providerCostBs = Number(lPkg.providerCostBs);
@@ -320,44 +321,20 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
   }
   merged.products = cloudProducts;
 
-  // 3. Bóveda de Streaming: conservar todas las cuentas y perfiles de la nube, rellenando costBs y salePriceBs por defecto si no estaban definidos
-  const cloudVault = Array.isArray(cloudData.streamingVault) ? cloudData.streamingVault : [];
-  const localVault = Array.isArray(localData.streamingVault) ? localData.streamingVault : [];
-  const localVaultMap = new Map(localVault.map((v) => [v.id, v]));
+  // 3. Control de Vencimientos (manualRenewals): unir los de la nube + locales sin perder ninguno,
+  // dando prioridad a la versión de la nube (Render) cuando coincida el id
+  const cloudRenewals = Array.isArray(cloudData.manualRenewals) ? cloudData.manualRenewals : [];
+  const localRenewals = Array.isArray(localData.manualRenewals) ? localData.manualRenewals : [];
+  const renewalMap = new Map();
 
-  merged.streamingVault = cloudVault.map((acc) => {
-    const localAcc = localVaultMap.get(acc.id);
-    const isNetflix = /netflix/i.test(String(acc.serviceName || ''));
-    const defaultCost = localAcc?.costBs ?? (isNetflix ? 67.86 : 47.46);
-    const defaultSale = localAcc?.salePriceBs ?? (isNetflix ? 144 : 50);
-    const accCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
-    const accSale =
-      acc.salePriceBs !== undefined && acc.salePriceBs !== null ? Number(acc.salePriceBs) : defaultSale;
-
-    return {
-      ...acc,
-      costBs: accCost,
-      salePriceBs: accSale,
-      slots: Array.isArray(acc.slots)
-        ? acc.slots.map((s) => ({
-            ...s,
-            costBs: s.costBs !== undefined && s.costBs !== null ? Number(s.costBs) : accCost,
-            salePriceBs:
-              s.salePriceBs !== undefined && s.salePriceBs !== null ? Number(s.salePriceBs) : accSale,
-          }))
-        : [],
-    };
-  });
-
-  for (const lAcc of localVault) {
-    if (!merged.streamingVault.some((v) => v.id === lAcc.id)) {
-      merged.streamingVault.push(structuredClone(lAcc));
-    }
+  for (const r of localRenewals) {
+    if (r && r.id) renewalMap.set(r.id, structuredClone(r));
+  }
+  for (const r of cloudRenewals) {
+    if (r && r.id) renewalMap.set(r.id, structuredClone(r));
   }
 
-  // 4. Control de Vencimientos (manualRenewals): conservar los de la nube y asegurar salePriceBs / costBs
-  const cloudRenewals = Array.isArray(cloudData.manualRenewals) ? cloudData.manualRenewals : [];
-  merged.manualRenewals = cloudRenewals.map((r) => {
+  merged.manualRenewals = Array.from(renewalMap.values()).map((r) => {
     const isNf = /netflix/i.test(String(r.productName || ''));
     return {
       ...r,
@@ -372,16 +349,139 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
     };
   });
 
-  // 5. Agenda de Clientes Frecuentes (frequentClients): conservar los de la nube + añadir iniciales locales si faltan
+  // Ordenar vencimientos: los más recientes primero
+  merged.manualRenewals.sort((a, b) => {
+    const tA = new Date(a.createdAt || 0).getTime() || 0;
+    const tB = new Date(b.createdAt || 0).getTime() || 0;
+    return tB - tA;
+  });
+
+  // 4. Bóveda de Streaming: conservar todas las cuentas y perfiles de la nube (`profiles` y `slots`),
+  // asegurando que si un perfil está ocupado en `cloudData` o en `manualRenewals`, NUNCA vuelva a "libre"
+  const cloudVault = Array.isArray(cloudData.streamingVault) ? cloudData.streamingVault : [];
+  const localVault = Array.isArray(localData.streamingVault) ? localData.streamingVault : [];
+  const localVaultMap = new Map(localVault.map((v) => [v.id, v]));
+
+  merged.streamingVault = cloudVault.map((acc) => {
+    const localAcc = localVaultMap.get(acc.id);
+    const isNetflix = /netflix/i.test(String(acc.serviceName || acc.platform || ''));
+    const defaultCost = localAcc?.costBs ?? (isNetflix ? 67.86 : 47.46);
+    const defaultSale =
+      localAcc?.defaultSalePriceBs ?? localAcc?.salePriceBs ?? (isNetflix ? 144 : 50);
+    const accCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
+    const accSale =
+      acc.salePriceBs !== undefined && acc.salePriceBs !== null ? Number(acc.salePriceBs) : defaultSale;
+
+    const rawProfiles =
+      Array.isArray(acc.profiles) && acc.profiles.length > 0
+        ? acc.profiles
+        : Array.isArray(acc.slots) && acc.slots.length > 0
+        ? acc.slots
+        : Array.isArray(localAcc?.profiles)
+        ? localAcc.profiles
+        : [];
+
+    const normalizedProfiles = rawProfiles.map((p) => {
+      const slotNum = Number(p.slotNumber || p.profileNumber || 1);
+      // Verificar si hay un vencimiento activo en Render para esta cuenta/perfil
+      const activeRenewal = merged.manualRenewals.find(
+        (r) =>
+          r.vaultId === acc.id &&
+          Number(r.slotNumber || 1) === slotNum &&
+          r.status !== 'libre' &&
+          r.status !== 'cancelado'
+      );
+
+      const isOccupied =
+        p.status === 'ocupado' ||
+        p.status === 'vendido' ||
+        Boolean(activeRenewal);
+
+      const saleVal =
+        p.salePriceBs !== undefined && p.salePriceBs !== null
+          ? Number(p.salePriceBs)
+          : activeRenewal?.salePriceBs !== undefined
+          ? Number(activeRenewal.salePriceBs)
+          : accSale;
+
+      const costVal =
+        p.costBs !== undefined && p.costBs !== null
+          ? Number(p.costBs)
+          : activeRenewal?.costBs !== undefined
+          ? Number(activeRenewal.costBs)
+          : accCost;
+
+      return {
+        ...p,
+        slotNumber: slotNum,
+        status: isOccupied ? 'ocupado' : p.status || 'libre',
+        assignedUserNick:
+          p.assignedUserNick || p.buyerName || activeRenewal?.customerName || null,
+        assignedWhatsapp:
+          p.assignedWhatsapp || p.buyerWhatsapp || activeRenewal?.whatsapp || '',
+        assignedAt: p.assignedAt || activeRenewal?.createdAt || null,
+        salePriceBs: saleVal,
+        costBs: costVal,
+      };
+    });
+
+    return {
+      ...acc,
+      costBs: accCost,
+      defaultSalePriceBs: acc.defaultSalePriceBs ?? accSale,
+      salePriceBs: accSale,
+      profiles: normalizedProfiles,
+      slots: normalizedProfiles,
+    };
+  });
+
+  for (const lAcc of localVault) {
+    if (!merged.streamingVault.some((v) => v.id === lAcc.id)) {
+      merged.streamingVault.push(structuredClone(lAcc));
+    }
+  }
+
+  // 5. Agenda de Clientes Frecuentes (frequentClients): conservar los de la nube + locales + extraer automáticamente de manualRenewals
   const cloudFreq = Array.isArray(cloudData.frequentClients) ? cloudData.frequentClients : [];
   const localFreq = Array.isArray(localData.frequentClients) ? localData.frequentClients : [];
   const freqMap = new Map();
+
   for (const c of [...localFreq, ...cloudFreq]) {
-    if (c && (c.whatsapp || c.customerName)) {
-      const key = `${String(c.customerName || '').toLowerCase()}|${String(c.whatsapp || '')}`;
-      freqMap.set(key, c);
+    const name = String(c?.customerName || c?.name || '').trim();
+    const wa = String(c?.whatsapp || '').replace(/[^\d]/g, '');
+    if (name || wa) {
+      const key = `${name.toLowerCase()}|${wa}`;
+      freqMap.set(key, {
+        id: c.id || `fc-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        name: name || 'Cliente',
+        customerName: name || 'Cliente',
+        whatsapp: wa,
+        favoriteProduct: c.favoriteProduct || c.lastProduct || '',
+        lastProduct: c.lastProduct || c.favoriteProduct || '',
+        note: c.note || 'Cliente guardado en Caja',
+      });
     }
   }
+
+  for (const r of merged.manualRenewals) {
+    const name = String(r?.customerName || '').trim();
+    const wa = String(r?.whatsapp || '').replace(/[^\d]/g, '');
+    if (name && wa) {
+      const key = `${name.toLowerCase()}|${wa}`;
+      if (!freqMap.has(key)) {
+        freqMap.set(key, {
+          id: `fc-${wa}`,
+          name,
+          customerName: name,
+          whatsapp: wa,
+          favoriteProduct: r.productName || 'Streaming',
+          lastProduct: r.productName || 'Streaming',
+          note: 'Cliente de Vencimientos WhatsApp',
+        });
+      }
+    }
+  }
+
   merged.frequentClients = Array.from(freqMap.values());
 
   return merged;
@@ -436,10 +536,9 @@ async function syncOnStartup(onRestoredCallback) {
         `[CLOUD PERSISTENCE] ⚡ Estado restaurado desde la última guardada en Firestore y aplicado a database.json (${
           restored.users?.length || 0
         } usuarios | ${restored.orders?.length || 0} pedidos | ${
-          restored.streamingVault?.length || 0
-        } cuentas en bóveda).`
+          restored.manualRenewals?.length || 0
+        } vencimientos | ${restored.streamingVault?.length || 0} cuentas en bóveda).`
       );
-      // Subir la versión fusionada para mantener Firestore sincronizado
       await saveDatabaseToCloud(restored, 'startup_restore_sync');
       return restored;
     } else if (localData) {
@@ -461,7 +560,8 @@ async function syncOnStartup(onRestoredCallback) {
 }
 
 /**
- * Fuerza un guardado inmediato tanto en `database.json` como en Cloud Firestore.
+ * Fuerza un guardado inmediato tanto en `database.json` como en Cloud Firestore,
+ * verificando primero si en Firestore hay vencimientos nuevos creados desde Render para no pisarlos jamás.
  */
 async function forceFlushAllPersistence(getLatestDataFn, reason = 'manual_flush') {
   try {
@@ -470,6 +570,22 @@ async function forceFlushAllPersistence(getLatestDataFn, reason = 'manual_flush'
       const raw = fsSync.readFileSync(DB_PATH, 'utf-8');
       data = JSON.parse(raw);
     }
+
+    // Si hay datos más recientes en la nube (por ejemplo, cambios hechos en Render mientras otro contenedor estaba abierto),
+    // unir los vencimientos antes de guardar para no perder ninguno
+    try {
+      const cloudLatest = await loadDatabaseFromCloud();
+      if (
+        cloudLatest &&
+        Array.isArray(cloudLatest.manualRenewals) &&
+        cloudLatest.manualRenewals.length > (data.manualRenewals?.length || 0)
+      ) {
+        data = mergeCloudWithLocalDefaults(cloudLatest, data);
+      }
+    } catch {
+      // ignore
+    }
+
     if (!data.settings) data.settings = {};
     data.settings.lastUpdated = Date.now();
     data.settings.saveRevision = Number(data.settings.saveRevision || 0) + 1;

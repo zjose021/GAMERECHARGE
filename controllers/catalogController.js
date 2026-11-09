@@ -55,6 +55,7 @@ const {
   countPlayerIdRecharges,
   syncPublicProductsStockWithVault,
   buildStreamingDurationPlans,
+  buildStreamingDuoProfilePlans,
 } = require('../models/operationsHub');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -409,6 +410,36 @@ async function renderProductDetail(req, res) {
       };
     });
 
+    const streamingDuoPlans = buildStreamingDuoProfilePlans(
+      { ...game, packages: enrichedPackages },
+      usdRateNow
+    );
+
+    // #13: Asegurar que los planes Dúo (2 Perfiles con descuento) también estén como tarjetas seleccionables
+    for (const duo of streamingDuoPlans) {
+      if (!enrichedPackages.some((pk) => pk.id === duo.packageId)) {
+        enrichedPackages.push({
+          id: duo.packageId,
+          name: duo.name,
+          bonus: duo.badge || 'Oferta 2 Perfiles Dúo',
+          type: 'currency',
+          originalPriceBs: duo.regularTwoBs || duo.priceBs,
+          publicPriceBs: duo.priceBs,
+          priceBs: duo.priceBs,
+          usdPrice: duo.priceUsd,
+          priceUsd: duo.priceUsd,
+          resellerPriceBs: duo.priceBs,
+          resellerPriceUsd: duo.priceUsd,
+          resellerDiscountBs: 0,
+          flashDiscountPct: 0,
+          creditsCost: duo.priceBs,
+          gamerPointsEarned: calculateGamerPoints(duo.priceBs),
+          deliveryTypeLabel: '👥 Pack Dúo (2 Perfiles / Cuentas)',
+          isDuoPlan: true,
+        });
+      }
+    }
+
     const currencyPackages = enrichedPackages.filter((p) => p.type !== 'pass');
     const passPackages = enrichedPackages.filter((p) => p.type === 'pass');
     const streamingDurationPlans = buildStreamingDurationPlans(
@@ -458,6 +489,7 @@ async function renderProductDetail(req, res) {
       currencyPackages,
       passPackages,
       streamingDurationPlans,
+      streamingDuoPlans,
       allGames: syncedAllProducts,
       savedGamePlayerIds,
       gameProofs,
@@ -550,7 +582,24 @@ async function createOrder(req, res) {
       );
     }
 
-    const pkg = (game.packages || []).find((p) => p.id === packageId) || game.packages[0];
+    const duoCandidates = buildStreamingDuoProfilePlans(
+      game,
+      Number((db.settings && db.settings.usdExchangeRate) || 12.3)
+    );
+    const matchedDuo = duoCandidates.find((d) => d.packageId === packageId);
+    const pkg =
+      (game.packages || []).find((p) => p.id === packageId) ||
+      (matchedDuo
+        ? {
+            id: matchedDuo.packageId,
+            name: matchedDuo.name,
+            bonus: matchedDuo.badge,
+            type: 'currency',
+            priceBs: matchedDuo.priceBs,
+            usdPrice: matchedDuo.priceUsd,
+          }
+        : null) ||
+      game.packages[0];
     if (!pkg) {
       return res.redirect(`/juego/${game.slug}?orderError=Paquete+no+v%C3%A1lido`);
     }

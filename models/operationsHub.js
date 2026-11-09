@@ -1366,14 +1366,116 @@ function calculateVaultAccountFinancials(acc = {}) {
 }
 
 /**
- * Calcula el resumen global de costos, ventas y ganancia limpia de toda la Bóveda de Streaming.
+ * #4: Registra un evento en el historial interno de una cuenta de Bóveda
+ * (cambio de contraseña, reemplazo por caída o nota de seguimiento).
  */
-function calculateVaultGlobalProfitSummary(streamingVault = []) {
+function appendVaultAccountHistoryLog(acc = {}, logPayload = {}, nowMs = Date.now()) {
+  if (!acc || typeof acc !== 'object') return null;
+  if (!Array.isArray(acc.historyLogs)) acc.historyLogs = [];
+
+  const entry = {
+    id: `vhist-${nowMs}-${Math.floor(Math.random() * 1000)}`,
+    dateIso: new Date(nowMs).toISOString(),
+    dateDisplay: formatDateDmy(new Date(nowMs).toISOString()),
+    type: logPayload.type || 'cambio_clave', // 'cambio_clave' | 'reemplazo' | 'nota'
+    previousPassword: logPayload.previousPassword || null,
+    newPassword: logPayload.newPassword || null,
+    note: String(logPayload.note || '').trim(),
+  };
+
+  acc.historyLogs.unshift(entry);
+  if (acc.historyLogs.length > 25) {
+    acc.historyLogs = acc.historyLogs.slice(0, 25);
+  }
+  return entry;
+}
+
+/**
+ * #5: Pasa un registro de Control de Vencimientos de 1 Mes (mensual) a 1 Año (anual · 12 meses),
+ * sumando 11 meses (335 días) a su vencimiento actual, actualizando su precio de venta (ej. 144 Bs)
+ * y sincronizando el perfil correspondiente en la Bóveda.
+ */
+function upgradeManualRenewalToAnnual(
+  manualRenewals = [],
+  streamingVault = [],
+  payload = {},
+  nowMs = Date.now()
+) {
+  const { renewalId, newSalePriceBs } = payload || {};
+  const item = (manualRenewals || []).find((r) => r && r.id === renewalId);
+  if (!item) {
+    return { ok: false, error: 'Registro de vencimiento no encontrado.' };
+  }
+
+  const isNf = /netflix/i.test(String(item.productName || ''));
+  const parsedPrice =
+    newSalePriceBs !== undefined && newSalePriceBs !== null && String(newSalePriceBs).trim() !== ''
+      ? Number(String(newSalePriceBs).replace(',', '.'))
+      : isNf
+      ? 144
+      : Number(item.salePriceBs || 50) * 9;
+
+  const finalSaleBs = Number.isFinite(parsedPrice) && parsedPrice > 0 ? Number(parsedPrice.toFixed(2)) : 144;
+
+  // Si estaba en mensual, sumar 335 días (11 meses adicionales) a su fecha de vencimiento actual
+  const baseExpMs = item.expiresAt ? new Date(item.expiresAt).getTime() : nowMs;
+  const safeBaseMs = Number.isFinite(baseExpMs) && baseExpMs > nowMs - 30 * 86400000 ? baseExpMs : nowMs;
+  const daysToAdd = item.billingCycle === 'mensual' ? 335 : 365;
+  const newExpDate = new Date(safeBaseMs + daysToAdd * 86400000);
+
+  item.billingCycle = 'anual';
+  item.billingCycleLabel = 'Anual (1 Año)';
+  item.durationDays = 365;
+  item.salePriceBs = finalSaleBs;
+  item.expiresAt = newExpDate.toISOString();
+  item.status = 'activo';
+  item.upgradedToAnnualAt = new Date(nowMs).toISOString();
+
+  // Sincronizar con la Bóveda si está vinculado
+  if (Array.isArray(streamingVault)) {
+    const vaultAcc = streamingVault.find(
+      (v) =>
+        v &&
+        (v.id === item.vaultId ||
+          (v.email && String(item.accountDetails || '').toLowerCase().includes(String(v.email).toLowerCase())))
+    );
+    if (vaultAcc) {
+      vaultAcc.durationDays = 365;
+      vaultAcc.salePriceBs = finalSaleBs;
+      vaultAcc.defaultSalePriceBs = finalSaleBs;
+      const slots = vaultAcc.profiles || vaultAcc.slots || [];
+      const targetSlot =
+        slots.find((s) => Number(s.slotNumber) === Number(item.slotNumber || 1)) || slots[0];
+      if (targetSlot) {
+        targetSlot.salePriceBs = finalSaleBs;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    item,
+    finalSaleBs,
+    newExpiresAt: item.expiresAt,
+  };
+}
+
+/**
+ * Calcula el resumen global de costos, ventas, capital invertido en cuentas libres (#16),
+ * descuento de comisiones a revendedores (#8), gasto por proveedor (#11) y alerta de poco stock (#6).
+ */
+function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommissions = []) {
   let totalCostBs = 0;
   let totalRevenueBs = 0;
+  let investedInFreeAccountsBs = 0;
+  let recoveredCostInSoldAccountsBs = 0;
   let totalOccupied = 0;
   let totalFree = 0;
   let totalFallen = 0;
+  let freeNetflix = 0;
+  let freeSpotify = 0;
+
+  const providerMap = new Map();
 
   for (const acc of streamingVault || []) {
     if (!acc) continue;
@@ -1382,22 +1484,124 @@ function calculateVaultGlobalProfitSummary(streamingVault = []) {
     totalRevenueBs += fin.revenueBs;
     totalOccupied += fin.occupiedCount;
     totalFallen += fin.fallenCount;
-    for (const s of acc.profiles || []) {
-      if (s && s.status === 'libre') totalFree += 1;
+
+    const slots = acc.profiles || acc.slots || [];
+    const totalSlotsCount = Math.max(1, slots.length);
+    const unitSlotCost = fin.costBs / totalSlotsCount;
+    const platLower = String(acc.platform || acc.serviceName || '').toLowerCase();
+
+    let accFreeSlots = 0;
+    let accOccupiedSlots = 0;
+
+    for (const s of slots) {
+      if (!s) continue;
+      if (s.status === 'libre') {
+        totalFree += 1;
+        accFreeSlots += 1;
+        investedInFreeAccountsBs += unitSlotCost;
+        if (platLower.includes('netflix')) freeNetflix += 1;
+        else if (platLower.includes('spotify')) freeSpotify += 1;
+      } else if (s.status === 'ocupado') {
+        accOccupiedSlots += 1;
+        recoveredCostInSoldAccountsBs += unitSlotCost;
+      }
+    }
+
+    // #11: Agrupar por Proveedor
+    const rawProv = String(acc.providerName || 'ResellMe').trim() || 'ResellMe';
+    const provCategory = rawProv.toLowerCase().includes('resellme')
+      ? 'ResellMe (resellme.xyz)'
+      : rawProv.toLowerCase().includes('per')
+      ? 'Proveedor Perú #1'
+      : rawProv.toLowerCase().includes('propia') || rawProv.toLowerCase().includes('local')
+      ? 'Cuenta Propia / Local'
+      : rawProv;
+
+    if (!providerMap.has(provCategory)) {
+      providerMap.set(provCategory, {
+        providerName: provCategory,
+        accountsCount: 0,
+        freeSlots: 0,
+        occupiedSlots: 0,
+        totalCostBs: 0,
+        totalRevenueBs: 0,
+        netProfitBs: 0,
+      });
+    }
+    const pStat = providerMap.get(provCategory);
+    pStat.accountsCount += 1;
+    pStat.freeSlots += accFreeSlots;
+    pStat.occupiedSlots += accOccupiedSlots;
+    pStat.totalCostBs = Number((pStat.totalCostBs + fin.costBs).toFixed(2));
+    pStat.totalRevenueBs = Number((pStat.totalRevenueBs + fin.revenueBs).toFixed(2));
+    pStat.netProfitBs = Number((pStat.totalRevenueBs - pStat.totalCostBs).toFixed(2));
+  }
+
+  // #8: Comisiones a Revendedores y Cajeros (manualCommissions)
+  let totalResellerCommissionsBs = 0;
+  let paidResellerCommissionsBs = 0;
+  let pendingResellerCommissionsBs = 0;
+
+  for (const com of manualCommissions || []) {
+    if (!com) continue;
+    const amt = Math.max(0, Number(com.amountBs || 0));
+    totalResellerCommissionsBs += amt;
+    if (com.status === 'pagado') {
+      paidResellerCommissionsBs += amt;
+    } else {
+      pendingResellerCommissionsBs += amt;
     }
   }
 
   totalCostBs = Number(totalCostBs.toFixed(2));
   totalRevenueBs = Number(totalRevenueBs.toFixed(2));
-  const totalNetProfitBs = Number((totalRevenueBs - totalCostBs).toFixed(2));
+  investedInFreeAccountsBs = Number(investedInFreeAccountsBs.toFixed(2));
+  recoveredCostInSoldAccountsBs = Number(recoveredCostInSoldAccountsBs.toFixed(2));
+  totalResellerCommissionsBs = Number(totalResellerCommissionsBs.toFixed(2));
+  paidResellerCommissionsBs = Number(paidResellerCommissionsBs.toFixed(2));
+  pendingResellerCommissionsBs = Number(pendingResellerCommissionsBs.toFixed(2));
+
+  const totalNetProfitBeforeCommissionsBs = Number((totalRevenueBs - totalCostBs).toFixed(2));
+  const totalNetProfitAfterCommissionsBs = Number(
+    (totalNetProfitBeforeCommissionsBs - totalResellerCommissionsBs).toFixed(2)
+  );
+
+  // #6: Alerta cuando queda 0 o solo 1 cuenta libre en la Bóveda
+  const isLowStock = totalFree <= 1 || freeNetflix <= 1 || freeSpotify <= 1;
+  let lowStockMessage = '';
+  if (totalFree === 0) {
+    lowStockMessage = `⚠️ Ojo Jhoel: Ahorita tienes 0 cuentas/perfiles libres en tu Bóveda (0 de Netflix y 0 de Spotify). Todas tus cuentas cargadas ya están vendidas.`;
+  } else if (totalFree === 1) {
+    lowStockMessage = `⚠️ Ojo Jhoel: Solo te queda 1 cuenta/perfil libre en toda la Bóveda (${freeNetflix} Netflix · ${freeSpotify} Spotify).`;
+  } else if (freeNetflix <= 1 || freeSpotify <= 1) {
+    lowStockMessage = `⚠️ Stock bajo en Bóveda: te quedan ${freeNetflix} perfil(es) libre(s) de Netflix y ${freeSpotify} cuenta(s) libre(s) de Spotify.`;
+  }
 
   return {
     totalCostBs,
     totalRevenueBs,
-    totalNetProfitBs,
+    totalNetProfitBs: totalNetProfitBeforeCommissionsBs,
+    totalNetProfitBeforeCommissionsBs,
+    totalNetProfitAfterCommissionsBs,
+    investedInFreeAccountsBs,
+    recoveredCostInSoldAccountsBs,
+    totalResellerCommissionsBs,
+    paidResellerCommissionsBs,
+    pendingResellerCommissionsBs,
     totalOccupied,
     totalFree,
     totalFallen,
+    freeNetflix,
+    freeSpotify,
+    lowStockAlert: {
+      isLow: isLowStock,
+      isZero: totalFree === 0,
+      totalFree,
+      freeNetflix,
+      freeSpotify,
+      message: lowStockMessage,
+    },
+    providerBreakdown: Array.from(providerMap.values()),
   };
 }
 
@@ -1495,7 +1699,7 @@ function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = []
 
 /**
  * Reemplazo por Garantía en 1 Clic cuando se cae una cuenta en la Bóveda:
- * 1) Marca la cuenta/perfil anterior como 'caida' (⚠️ Caída / En revisión),
+ * 1) Marca la cuenta/perfil anterior como 'caida' (⚠️ Caída / En revisión) y guarda en su historial (#4),
  * 2) Asigna al mismo cliente en la nueva cuenta libre seleccionada conservando su precio y fecha de vencimiento original,
  * 3) Actualiza su ficha en Control de Vencimientos y devuelve el enlace de WhatsApp listo para enviarle sus nuevos datos.
  */
@@ -1524,18 +1728,34 @@ function executeVaultWarrantyReplacement(streamingVault = [], manualRenewals = [
   const clientWa = oldSlot.assignedWhatsapp || '';
   const prevPrice = oldSlot.salePriceBs || undefined;
 
-  // 1. Marcar el anterior como caído
+  // 1. Marcar el anterior como caído y registrar en el historial (#4)
   oldSlot.status = 'caida';
   oldSlot.fallenAt = new Date(nowMs).toISOString();
   oldSlot.fallenClientName = clientName;
+  appendVaultAccountHistoryLog(
+    oldAcc,
+    {
+      type: 'reemplazo',
+      note: `Se cayó el perfil de ${clientName}. Reemplazado por ${newAcc.email}`,
+    },
+    nowMs
+  );
 
-  // 2. Asignar al cliente en el nuevo perfil libre
+  // 2. Asignar al cliente en el nuevo perfil libre y registrar en su historial (#4)
   newSlot.status = 'ocupado';
   newSlot.assignedUserNick = clientName;
   newSlot.clientNick = clientName;
   newSlot.assignedWhatsapp = clientWa || null;
   if (prevPrice) newSlot.salePriceBs = prevPrice;
   newSlot.assignedAt = new Date(nowMs).toISOString();
+  appendVaultAccountHistoryLog(
+    newAcc,
+    {
+      type: 'reemplazo',
+      note: `Asignada como reemplazo de garantía para ${clientName} (venía de ${oldAcc.email})`,
+    },
+    nowMs
+  );
 
   const isFullNew =
     newAcc.accountMode === 'cuenta_completa' ||
@@ -2097,6 +2317,75 @@ function syncPublicProductsStockWithVault(products = [], streamingVault = []) {
   });
 }
 
+/**
+ * #13 Descuento automático si llevan "2 Perfiles (Dúo Familiar / Pareja)" en la misma Ficha de Streaming:
+ * Devuelve los planes de 2 Perfiles Dúo con ahorro frente a comprar 2 perfiles por separado.
+ */
+function buildStreamingDuoProfilePlans(product = {}, exchangeRate = 12.3) {
+  const section = String(product.section || '').toLowerCase();
+  const slug = String(product.slug || '').toLowerCase();
+  if (section !== 'streaming') return [];
+
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const toUsd = (bs) => Number((bs / rate).toFixed(2));
+  const pkgs = Array.isArray(product.packages) ? product.packages : [];
+
+  const findDuoPkg = (months, fallbackId, fallbackName, fallbackPriceBs, singlePriceBs) => {
+    const matched = pkgs.find((pk) => {
+      const n = String(pk.name || '').toLowerCase();
+      const isDuo = n.includes('2 perfil') || n.includes('2 cuenta') || n.includes('dúo') || n.includes('duo');
+      if (!isDuo) return false;
+      if (months === 12) return n.includes('anual') || n.includes('12 meses') || n.includes('1 año');
+      if (months === 1) return n.includes('1 mes') || n.includes('mensual') || n.includes('30 días');
+      return false;
+    });
+
+    const priceBs = matched ? Number(matched.priceBs ?? matched.price ?? fallbackPriceBs) : fallbackPriceBs;
+    const regularTwoBs = Number((singlePriceBs * 2).toFixed(2));
+    const savingsBs = Math.max(0, Number((regularTwoBs - priceBs).toFixed(2)));
+
+    return {
+      duoKey: `duo-${months}m`,
+      months,
+      profilesCount: 2,
+      label: months === 12 ? '👥 2 Perfiles · 1 Año (Dúo)' : '👥 2 Perfiles · 1 Mes (Dúo)',
+      packageId: matched ? matched.id : fallbackId,
+      name: matched ? matched.name : fallbackName,
+      priceBs,
+      priceUsd: toUsd(priceBs),
+      regularTwoBs,
+      savingsBs,
+      badge: savingsBs > 0 ? `Ahorras ${savingsBs} Bs` : 'Oferta Dúo',
+    };
+  };
+
+  if (slug.includes('netflix')) {
+    return [
+      findDuoPkg(1, 'nf-1m-2p', '2 Perfiles Netflix 4K (Dúo Familiar) · 1 Mes', 69, 39),
+      findDuoPkg(12, 'nf-12m-2p', '2 Perfiles Netflix 4K (Dúo Familiar) · Plan Anual (12 Meses)', 260, 144),
+    ];
+  }
+
+  if (slug.includes('spotify')) {
+    return [
+      findDuoPkg(1, 'sp-1m-2p', '2 Cuentas Spotify Premium Individual (Pack Pareja) · 1 Mes', 92, 50),
+    ];
+  }
+
+  const firstPkg = pkgs[0] || {};
+  const baseSingle = Number(firstPkg.priceBs || 35);
+  const duoMonthly = Math.max(20, Math.round(baseSingle * 2 * 0.88));
+  return [
+    findDuoPkg(
+      1,
+      firstPkg.id || 'p-duo-1m',
+      `2 Perfiles ${product.name || 'Streaming'} (Dúo Familiar) · 1 Mes`,
+      duoMonthly,
+      baseSingle
+    ),
+  ];
+}
+
 module.exports = {
   RESELLER_MIN_TOPUP_BS,
   RESELLER_TIERS,
@@ -2132,6 +2421,8 @@ module.exports = {
   createManualCommissionEntry,
   enrichManualCommissionItem,
   calculateVaultAccountFinancials,
+  appendVaultAccountHistoryLog,
+  upgradeManualRenewalToAnnual,
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
@@ -2141,6 +2432,8 @@ module.exports = {
   upsertFrequentClient,
   buildQuickWhatsappDailyCatalogText,
   buildStreamingDurationPlans,
+  buildStreamingDuoProfilePlans,
   syncPublicProductsStockWithVault,
 };
+
 

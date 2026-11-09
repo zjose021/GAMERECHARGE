@@ -530,5 +530,130 @@ test('Bloque H: Edición de Precios de Venta y Compra en Productos Ya Vendidos, 
   assert.equal(merged.streamingVault[0].salePriceBs, 50);
 });
 
+test('Nuevas Mejoras (#4 Historial Bóveda, #5 Pasar a 1 Año, #6 Stock Bajo, #8 Comisiones Revendedores, #11 Proveedor, #13 Pack Dúo, #16 Invertido Libres vs Vendidas, #18 Stock ResellMe a Discord)', async () => {
+  const {
+    appendVaultAccountHistoryLog,
+    upgradeManualRenewalToAnnual,
+    calculateVaultGlobalProfitSummary,
+    buildStreamingDuoProfilePlans,
+  } = await import('./operationsHub.js');
+  const {
+    inspectResellMeExpensivePlans,
+    formatResellMeStockDiscordMessages,
+  } = await import('./resellme.js');
+
+  // #4: Historial de cambios de contraseña y reemplazos en Bóveda
+  const sampleVaultAcc: any = {
+    id: 'vault-nf-1',
+    platform: 'Netflix 4K Ultra HD',
+    email: 'netsubpro0+11@gmail.com',
+    password: '1tinhyeu',
+    providerName: 'ResellMe (resellme.xyz)',
+    costBs: 67.86,
+    profiles: [
+      { slotNumber: 1, status: 'ocupado', assignedUserNick: 'tia sebas', salePriceBs: 144 },
+    ],
+  };
+  const logEntry = appendVaultAccountHistoryLog(sampleVaultAcc, {
+    type: 'cambio_clave',
+    previousPassword: 'oldpass',
+    newPassword: '1tinhyeu',
+    note: 'Cambio de clave mensual',
+  });
+  assert.ok(logEntry);
+  assert.equal(sampleVaultAcc.historyLogs.length, 1);
+  assert.equal(sampleVaultAcc.historyLogs[0].newPassword, '1tinhyeu');
+
+  // #5: Pasar de 1 Mes a 1 Año (144 Bs) en Control de Vencimientos
+  const sampleRenewals: any[] = [
+    {
+      id: 'ren-sp-1',
+      customerName: 'Tareck',
+      productName: 'Netflix 4K Ultra HD',
+      billingCycle: 'mensual',
+      salePriceBs: 39,
+      costBs: 67.86,
+      expiresAt: new Date(Date.now() + 25 * 86400000).toISOString(),
+      vaultId: 'vault-nf-1',
+      slotNumber: 1,
+    },
+  ];
+  const upg = upgradeManualRenewalToAnnual(sampleRenewals, [sampleVaultAcc], {
+    renewalId: 'ren-sp-1',
+    newSalePriceBs: 144,
+  });
+  assert.equal(upg.ok, true);
+  assert.equal(sampleRenewals[0].billingCycle, 'anual');
+  assert.equal(sampleRenewals[0].salePriceBs, 144);
+
+  // #6, #8, #11, #16: Resumen Global de Bóveda con Comisiones a Revendedores, Proveedor e Invertido en Libres
+  const sampleVaultList = [
+    sampleVaultAcc,
+    {
+      id: 'vault-sp-free',
+      platform: 'Spotify Premium',
+      providerName: 'Proveedor Perú #1',
+      costBs: 47.46,
+      profiles: [{ slotNumber: 1, status: 'libre', salePriceBs: 50 }],
+    },
+  ];
+  const sampleCommissions = [
+    { id: 'com-1', recipientName: 'Revendedor Juan', amountBs: 15, status: 'pendiente' },
+    { id: 'com-2', recipientName: 'Cajero Pedro', amountBs: 10, status: 'pagado' },
+  ];
+  const summary = calculateVaultGlobalProfitSummary(sampleVaultList, sampleCommissions);
+  assert.equal(summary.totalCostBs, Number((67.86 + 47.46).toFixed(2)));
+  assert.equal(summary.totalRevenueBs, 144);
+  assert.equal(summary.investedInFreeAccountsBs, 47.46); // #16
+  assert.equal(summary.recoveredCostInSoldAccountsBs, 67.86); // #16
+  assert.equal(summary.totalResellerCommissionsBs, 25); // #8 (15 + 10)
+  assert.equal(
+    summary.totalNetProfitAfterCommissionsBs,
+    Number((summary.totalNetProfitBeforeCommissionsBs - 25).toFixed(2))
+  );
+  assert.equal(summary.lowStockAlert.isLow, true); // #6 (solo 1 libre)
+  assert.equal(summary.providerBreakdown.length, 2); // #11
+
+  // #13: Planes de 2 Perfiles (Pack Dúo con descuento automático)
+  const duoPlans = buildStreamingDuoProfilePlans(
+    { slug: 'netflix-premium', name: 'Netflix 4K', section: 'streaming', packages: [] },
+    12.3
+  );
+  assert.equal(duoPlans.length, 2);
+  assert.ok(duoPlans[0].savingsBs > 0);
+  assert.equal(duoPlans[1].months, 12);
+
+  // #18: Formatear TODO el stock de ResellMe (en Bs y Euros + 0.99€ comisión) para enviar al Webhook de Discord
+  const inspected = inspectResellMeExpensivePlans(
+    [
+      {
+        slug: 'netflix',
+        name: 'Netflix',
+        variants: [
+          { id: 'pv_aeccff8225e0a3c4a113', name: '4K Private Slot', priceEur: 4.0, stock: 5 },
+          { id: 'pv_nf_full', name: '4K Full Access', priceEur: 6.5, stock: 0 },
+        ],
+      },
+      {
+        slug: 'spotify-individual',
+        name: 'Spotify Individual',
+        variants: [{ id: 'pv_sp_1', name: '1 Month', priceEur: 2.5, stock: 12 }],
+      },
+    ],
+    { euroRateBs: 13.6, cardFeeEur: 0.99 }
+  );
+  const discordPayloads = formatResellMeStockDiscordMessages({
+    ...inspected,
+    euroRateBs: 13.6,
+    cardFeeEur: 0.99,
+  });
+  assert.ok(discordPayloads.length >= 1);
+  const desc = discordPayloads[0].embeds[0].description;
+  assert.ok(desc.includes('Netflix'));
+  assert.ok(desc.includes('67.86 Bs'));
+  assert.ok(desc.includes('0.99€'));
+});
+
+
 
 

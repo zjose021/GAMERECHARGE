@@ -39,6 +39,8 @@ const {
   createManualCommissionEntry,
   enrichManualCommissionItem,
   calculateVaultAccountFinancials,
+  appendVaultAccountHistoryLog,
+  upgradeManualRenewalToAnnual,
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
@@ -70,6 +72,8 @@ const {
   calculateProviderCardCostBs,
   inspectResellMeExpensivePlans,
   runAiResellMeStockMonitor,
+  formatResellMeStockDiscordMessages,
+  sendFullResellMeStockToDiscordWebhook,
 } = require('../models/resellme');
 
 /**
@@ -539,24 +543,58 @@ async function renderDashboard(req, res) {
       euroRateBs,
       cardFeeEur,
     });
-    const resellmeMonitor = aiMonCache.result || {
+    const baseMonitor = aiMonCache.result || {
       ok: Boolean(resellmeData.connected),
       checkedAt: new Date().toISOString(),
+      catalogUrl: 'https://resellme.xyz/products',
       watchedUrl: WATCHED_NETFLIX_URL,
       watchedPlanId: WATCHED_NETFLIX_PLAN_ID,
       euroRateBs,
       cardFeeEur,
       watchedNetflixPlan: inspectedExpensive.watchedNetflixPlan,
+      allPlans: inspectedExpensive.allPlans,
       expensivePlans: inspectedExpensive.expensivePlans,
-      inStockCount: inspectedExpensive.expensivePlans.filter((p) => p.inStock).length,
+      totalProductsCount: inspectedExpensive.totalProductsCount,
+      totalPlansCount: inspectedExpensive.totalPlansCount,
+      inStockCount: inspectedExpensive.inStockPlansCount,
+      inStockPlansCount: inspectedExpensive.inStockPlansCount,
+      outOfStockPlansCount: inspectedExpensive.outOfStockPlansCount,
+      totalUnitsInStock: inspectedExpensive.totalUnitsInStock,
       aiSummary: inspectedExpensive.watchedNetflixPlan
-        ? inspectedExpensive.watchedNetflixPlan.inStock
-          ? `✅ Hay stock ahora mismo en Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.stock} disponibles a ${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)} € + ${cardFeeEur.toFixed(2)} € comisión tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs al cambio de ${euroRateBs} Bs/€). Vendiéndolo a 144 Bs anual ganas +${inspectedExpensive.watchedNetflixPlan.estimatedProfitBs.toFixed(2)} Bs.`
-          : `⚠️ Sin stock ahorita en Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)} € + ${cardFeeEur.toFixed(2)} € tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs).`
-        : 'Haz clic en "Revisar Stock Ahora con IA" para consultar en vivo https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113.',
+        ? `📦 Revisados los ${inspectedExpensive.totalProductsCount} productos (${inspectedExpensive.totalPlansCount} planes) de https://resellme.xyz/products: hay ${inspectedExpensive.inStockPlansCount} planes con stock activo (${inspectedExpensive.totalUnitsInStock} cuentas disponibles) y ${inspectedExpensive.outOfStockPlansCount} agotados. En Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)}€ + ${cardFeeEur.toFixed(2)}€ tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs) quedan ${inspectedExpensive.watchedNetflixPlan.stock} unidades para vender a 144 Bs anual (+${inspectedExpensive.watchedNetflixPlan.estimatedProfitBs.toFixed(2)} Bs).`
+        : 'Haz clic en "Revisar Todo el Catálogo con IA" para consultar en vivo https://resellme.xyz/products.',
+    };
+    const resellmeMonitor = {
+      ...baseMonitor,
+      allPlans:
+        Array.isArray(baseMonitor.allPlans) && baseMonitor.allPlans.length > 0
+          ? baseMonitor.allPlans
+          : inspectedExpensive.allPlans,
+      expensivePlans:
+        Array.isArray(baseMonitor.expensivePlans) && baseMonitor.expensivePlans.length > 0
+          ? baseMonitor.expensivePlans
+          : inspectedExpensive.expensivePlans,
+      totalProductsCount: baseMonitor.totalProductsCount || inspectedExpensive.totalProductsCount,
+      totalPlansCount: baseMonitor.totalPlansCount || inspectedExpensive.totalPlansCount,
+      inStockPlansCount:
+        baseMonitor.inStockPlansCount !== undefined
+          ? baseMonitor.inStockPlansCount
+          : inspectedExpensive.inStockPlansCount,
+      outOfStockPlansCount:
+        baseMonitor.outOfStockPlansCount !== undefined
+          ? baseMonitor.outOfStockPlansCount
+          : inspectedExpensive.outOfStockPlansCount,
+      totalUnitsInStock:
+        baseMonitor.totalUnitsInStock !== undefined
+          ? baseMonitor.totalUnitsInStock
+          : inspectedExpensive.totalUnitsInStock,
     };
 
     const syncedProducts = syncPublicProductsStockWithVault(db.products || [], streamingVault);
+    const vaultProfitSummary = calculateVaultGlobalProfitSummary(streamingVault, db.manualCommissions || []);
+    const netProfitAfterResellerCommissionsBs = Number(
+      (netProfitBs - vaultProfitSummary.totalResellerCommissionsBs).toFixed(2)
+    );
 
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
@@ -584,7 +622,7 @@ async function renderDashboard(req, res) {
       shiftAndCommissionSummary,
       streamingVault,
       availableVaultProfiles,
-      vaultProfitSummary: calculateVaultGlobalProfitSummary(streamingVault),
+      vaultProfitSummary,
       calculateVaultAccountFinancials,
       adminAuditLogs: (db.adminAuditLogs || []).slice(0, 40),
       customerQuestions: db.customerQuestions || [],
@@ -595,6 +633,8 @@ async function renderDashboard(req, res) {
         totalRevenueBs,
         totalProviderCostBs,
         netProfitBs,
+        totalResellerCommissionsBs: vaultProfitSummary.totalResellerCommissionsBs,
+        netProfitAfterResellerCommissionsBs,
         totalOrders: db.orders.length,
         pendingOrders: db.orders.filter((o) => o.status !== 'entregado').length,
         totalUsers: db.users.length,
@@ -1287,6 +1327,9 @@ async function updateAdminConfig(req, res) {
       data.settings.discordWebhookUrl = discordWebhookUrl || DEFAULT_DISCORD_WEBHOOK_URL;
       data.settings.discordProofWebhookUrl =
         discordProofWebhookUrl || DEFAULT_DISCORD_PROOF_WEBHOOK_URL;
+      if (req.body.discordStockWebhookUrl !== undefined) {
+        data.settings.discordStockWebhookUrl = String(req.body.discordStockWebhookUrl || '').trim();
+      }
       if (req.body.binancePayId !== undefined) {
         data.settings.binancePayId = String(req.body.binancePayId).trim();
       }
@@ -2994,17 +3037,19 @@ async function addStreamingVaultAccount(req, res) {
  */
 async function updateStreamingVaultAccount(req, res) {
   try {
-    const {
+      const {
       vaultId,
       platform,
       customPlatform,
       accountAlias,
+      providerName,
       specificProfileNumber,
       adminOtpPortalUrl,
       costBs,
       salePriceBs,
       email,
       password,
+      historyNote,
       expiresAt,
       totalProfiles,
     } = req.body || {};
@@ -3018,6 +3063,8 @@ async function updateStreamingVaultAccount(req, res) {
       if (idx === -1) return data;
 
       const current = data.streamingVault[idx];
+      const prevEmail = current.email || '';
+      const prevPassword = current.password || '';
       const nextPlatformRaw =
         platform === 'otra' && customPlatform
           ? customPlatform
@@ -3027,6 +3074,9 @@ async function updateStreamingVaultAccount(req, res) {
       current.platform = nextPlatform;
       current.serviceName = nextPlatform;
       if (accountAlias !== undefined) current.accountAlias = String(accountAlias || '').trim();
+      if (providerName !== undefined && String(providerName).trim() !== '') {
+        current.providerName = String(providerName).trim();
+      }
       if (costBs !== undefined && String(costBs).trim() !== '') {
         const parsedCost = Number(String(costBs).replace(',', '.'));
         if (Number.isFinite(parsedCost) && parsedCost >= 0) current.costBs = Number(parsedCost.toFixed(2));
@@ -3046,6 +3096,24 @@ async function updateStreamingVaultAccount(req, res) {
       }
       if (email && String(email).trim()) current.email = String(email).trim();
       if (password && String(password).trim()) current.password = String(password).trim();
+
+      // #4: Registrar cambio de contraseña / correo o nota en el historial interno de la cuenta
+      const passwordChanged = prevPassword && current.password && prevPassword !== current.password;
+      const emailChanged = prevEmail && current.email && prevEmail !== current.email;
+      const cleanNote = String(historyNote || '').trim();
+      if (passwordChanged || emailChanged || cleanNote) {
+        const autoNoteParts = [];
+        if (passwordChanged) autoNoteParts.push(`Clave cambiada (${prevPassword} → ${current.password})`);
+        if (emailChanged) autoNoteParts.push(`Correo cambiado (${prevEmail} → ${current.email})`);
+        if (cleanNote) autoNoteParts.push(cleanNote);
+        appendVaultAccountHistoryLog(current, {
+          type: passwordChanged || emailChanged ? 'cambio_clave' : 'nota',
+          previousPassword: passwordChanged ? prevPassword : null,
+          newPassword: passwordChanged ? current.password : null,
+          note: autoNoteParts.join(' · '),
+        });
+      }
+
       if (expiresAt && String(expiresAt).trim()) {
         const parsedExp = new Date(String(expiresAt).trim());
         if (!Number.isNaN(parsedExp.getTime())) {
@@ -4076,6 +4144,131 @@ async function checkResellMeAiStockNow(req, res) {
   }
 }
 
+/**
+ * #5: Pasa un registro de Vencimientos de 1 Mes (mensual) a 1 Año (anual · 144 Bs) en 1 clic
+ * (`POST /admin/vencimientos/pasar-anual`)
+ */
+async function upgradeManualRenewalToAnnualAction(req, res) {
+  try {
+    const { renewalId, newSalePriceBs } = req.body || {};
+    let upgResult = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+
+      upgResult = upgradeManualRenewalToAnnual(data.manualRenewals, data.streamingVault, {
+        renewalId,
+        newSalePriceBs,
+      });
+
+      if (upgResult && upgResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'VENCIMIENTO_PASAR_ANUAL',
+            `Pasó a Plan Anual (1 Año · ${upgResult.finalSaleBs} Bs) la cuenta de ${upgResult.item.customerName} (${upgResult.item.productName})`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!upgResult || !upgResult.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (upgResult && upgResult.error) || 'No se pudo pasar a Plan Anual.'
+        )}#control-renovaciones`
+      );
+    }
+
+    const enriched = enrichManualRenewalItem(upgResult.item, Date.now());
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `⬆️ ${enriched.customerName} (${enriched.productName}) ahora está en Plan Anual (1 Año · ${upgResult.finalSaleBs.toFixed(2)} Bs) con vencimiento el ${enriched.expiresAtDisplay}.`
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN upgradeManualRenewalToAnnualAction ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * #18: Envía TODO el Stock y Precios en Bs y Euros (+0.99€ comisión tarjeta) de todos los productos de ResellMe
+ * al Webhook de Discord (`POST /admin/resellme/send-stock-webhook`).
+ * Por defecto usa `settings.discordStockWebhookUrl` y si está vacío lo manda al Webhook de Pedidos (`settings.discordWebhookUrl`).
+ */
+async function sendResellMeStockWebhookAction(req, res) {
+  try {
+    const customWebhookInput =
+      req.body && req.body.discordStockWebhookUrl !== undefined
+        ? String(req.body.discordStockWebhookUrl || '').trim()
+        : null;
+
+    let currentSettings = {};
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      if (customWebhookInput !== null && customWebhookInput.startsWith('http')) {
+        data.settings.discordStockWebhookUrl = customWebhookInput;
+      }
+      currentSettings = { ...data.settings };
+      return data;
+    });
+
+    const apiKey = currentSettings.resellmeApiKey || DEFAULT_API_KEY;
+    const monitorResult = await runAiResellMeStockMonitor(apiKey, currentSettings);
+
+    global.__RESELLME_AI_MONITOR__ = {
+      updatedAt: Date.now(),
+      fetching: false,
+      result: monitorResult,
+    };
+
+    const targetWebhookUrl =
+      (currentSettings.discordStockWebhookUrl && currentSettings.discordStockWebhookUrl.startsWith('http')
+        ? currentSettings.discordStockWebhookUrl
+        : null) ||
+      currentSettings.discordWebhookUrl ||
+      DEFAULT_DISCORD_WEBHOOK_URL;
+
+    const sendRes = await sendFullResellMeStockToDiscordWebhook(targetWebhookUrl, monitorResult);
+
+    if (req.query && req.query.raw === '1') {
+      return res.status(200).json({
+        ok: Boolean(sendRes && sendRes.ok),
+        sentMessages: sendRes ? sendRes.sentMessages : 0,
+        totalPlansSent: sendRes ? sendRes.totalPlansSent : 0,
+        targetChannel: currentSettings.discordStockWebhookUrl ? 'Webhook Stock Dedicado' : 'Webhook de Pedidos',
+        monitorResult,
+      });
+    }
+
+    if (!sendRes || !sendRes.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (sendRes && sendRes.error) || 'No se pudo enviar el stock completo de ResellMe a Discord.'
+        )}#monitor-resellme-ia`
+      );
+    }
+
+    const channelLabel =
+      currentSettings.discordStockWebhookUrl && currentSettings.discordStockWebhookUrl.startsWith('http')
+        ? 'Webhook de Stock'
+        : 'Webhook de Pedidos';
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `📢 ¡Stock completo de ResellMe enviado al ${channelLabel} en Discord! Se enviaron los ${sendRes.totalPlansSent} planes (${monitorResult.totalProductsCount} productos) con cantidad, precio en Euros, +0.99€ comisión y total en Bs.`
+      )}#monitor-resellme-ia`
+    );
+  } catch (error) {
+    console.error('[ADMIN sendResellMeStockWebhookAction ERROR]:', error);
+    return res.redirect('/admin#monitor-resellme-ia');
+  }
+}
+
 module.exports = {
   requireAdmin,
   renderDashboard,
@@ -4136,9 +4329,11 @@ module.exports = {
   saveFrequentClient,
   deleteFrequentClient,
   checkResellMeAiStockNow,
+  sendResellMeStockWebhookAction,
   answerCustomerQuestion,
   addManualRenewal,
   updateManualRenewal,
+  upgradeManualRenewalToAnnualAction,
   cancelAndFreeManualRenewal,
   reassignFreeManualRenewal,
   sendManualRenewalDiscordAlert,

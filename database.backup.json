@@ -9,7 +9,8 @@
     "cashierAvgTime": "4 min",
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
-    "lastBackupAt": "2026-11-09T00:50:49.005Z",
+    "discordStockWebhookUrl": "",
+    "lastBackupAt": "2026-11-09T00:08:30.355Z",
     "doubleGpEvent": {
       "active": false,
       "expiresAt": null,
@@ -37,13 +38,13 @@
     "storeShiftStatus": "open",
     "resellmeApiKey": "sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7",
     "resellmeProviderName": "ResellMe (Proveedor #1)",
-    "lastUpdated": 1794185448998,
+    "lastUpdated": 1794223178951,
     "binancePayEnabled": true,
     "binanceAlias": "xzjhoel",
     "binanceQrImage": "/assets/aistudio/image_5bd10551.png",
     "discordInviteUrl": "https://discord.gg/ujcudhKPpb",
-    "saveRevision": 3,
-    "lastSavedIso": "2026-11-09T00:50:48.998Z"
+    "saveRevision": 28,
+    "lastSavedIso": "2026-11-09T11:19:38.951Z"
   },
   "users": [
     {
@@ -60,7 +61,7 @@
       "lastWheelSpin": "2026-10-28",
       "blocked": false,
       "createdAt": "2026-10-25T13:51:16.482Z",
-      "lastLoginDate": "2026-11-07",
+      "lastLoginDate": "2026-11-09",
       "dailyWheelCount": 1,
       "wheelHistory": [
         {
@@ -2860,6 +2861,60 @@
   "quoteAppointments": [],
   "adminAuditLogs": [
     {
+      "id": "audit-1794192287908-3",
+      "timestamp": "2026-11-09T02:44:47.908Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: tia sebas -> Netflix Ultra HD 4K (Anual (1 Año), Ya pagó)"
+    },
+    {
+      "id": "audit-1794192201789-19",
+      "timestamp": "2026-11-09T02:43:21.789Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: gamma -> Netflix 4K (Anual (1 Año), Ya pagó)"
+    },
+    {
+      "id": "audit-1794192027226-308",
+      "timestamp": "2026-11-09T02:40:27.226Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: Tia de kennet -> Spotify Premium (Mensual (1 Mes), Ya pagó)"
+    },
+    {
+      "id": "audit-1794191984934-670",
+      "timestamp": "2026-11-09T02:39:44.934Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "BOTON_PANICO_SUBADMINS",
+      "detail": "Desbloqueó el acceso de Admins Secundarios"
+    },
+    {
+      "id": "audit-1794191979902-109",
+      "timestamp": "2026-11-09T02:39:39.902Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "BOTON_PANICO_SUBADMINS",
+      "detail": "Activó bloqueo inmediato de todos los Admins Secundarios"
+    },
+    {
+      "id": "audit-1794191978064-444",
+      "timestamp": "2026-11-09T02:39:38.064Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_AGREGAR",
+      "detail": "Agregó a vencimientos: Tia de kennet -> Spotify Premium (Mensual (1 Mes), Ya pagó)"
+    },
+    {
       "id": "audit-1794095283760-693",
       "timestamp": "2026-11-07T23:48:03.760Z",
       "actorNick": "JoseJhoelAdmin",
@@ -2977,7 +3032,21 @@
         }
       ],
       "salePriceBs": 50,
-      "slots": []
+      "slots": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "salePriceBs": 50,
+          "costBs": 47.46,
+          "assignedOrderCode": null,
+          "assignedUserNick": "Tareck",
+          "assignedWhatsapp": "59172148939",
+          "assignedAt": "2026-11-08T22:50:20.465Z"
+        }
+      ]
     },
     {
       "id": "vault-netflix-1",
@@ -3003,15 +3072,31 @@
           "profileName": "Perfil 5",
           "pin": "Sin PIN",
           "isFullAccount": false,
-          "status": "libre",
-          "assignedOrderCode": null,
-          "assignedUserNick": null,
-          "assignedWhatsapp": null,
-          "assignedAt": null
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "tia sebas",
+          "assignedWhatsapp": "56979235547",
+          "assignedAt": "2026-11-09T02:44:47.908Z",
+          "salePriceBs": 144,
+          "costBs": 67.86
         }
       ],
       "salePriceBs": 144,
-      "slots": []
+      "slots": [
+        {
+          "slotNumber": 5,
+          "profileName": "Perfil 5",
+          "pin": "Sin PIN",
+          "isFullAccount": false,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "tia sebas",
+          "assignedWhatsapp": "56979235547",
+          "assignedAt": "2026-11-09T02:44:47.908Z",
+          "salePriceBs": 144,
+          "costBs": 67.86
+        }
+      ]
     },
     {
       "id": "vault-spotify-2",
@@ -3037,15 +3122,31 @@
           "profileName": "Cuenta Completa",
           "pin": "Sin PIN",
           "isFullAccount": true,
-          "status": "libre",
-          "assignedOrderCode": null,
-          "assignedUserNick": null,
-          "assignedWhatsapp": null,
-          "assignedAt": null
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Tia de kennet",
+          "assignedWhatsapp": "59167886258",
+          "assignedAt": "2026-11-09T02:40:27.226Z",
+          "salePriceBs": 50,
+          "costBs": 47.46
         }
       ],
       "salePriceBs": 50,
-      "slots": []
+      "slots": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Tia de kennet",
+          "assignedWhatsapp": "59167886258",
+          "assignedAt": "2026-11-09T02:40:27.226Z",
+          "salePriceBs": 50,
+          "costBs": 47.46
+        }
+      ]
     },
     {
       "id": "vault-netflix-2",
@@ -3071,18 +3172,92 @@
           "profileName": "Perfil 4",
           "pin": "Sin PIN",
           "isFullAccount": false,
-          "status": "libre",
-          "assignedOrderCode": null,
-          "assignedUserNick": null,
-          "assignedWhatsapp": null,
-          "assignedAt": null
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "gamma",
+          "assignedWhatsapp": "59177378773",
+          "assignedAt": "2026-11-09T02:43:21.789Z",
+          "salePriceBs": 144,
+          "costBs": 67.86
         }
       ],
       "salePriceBs": 144,
-      "slots": []
+      "slots": [
+        {
+          "slotNumber": 4,
+          "profileName": "Perfil 4",
+          "pin": "Sin PIN",
+          "isFullAccount": false,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "gamma",
+          "assignedWhatsapp": "59177378773",
+          "assignedAt": "2026-11-09T02:43:21.789Z",
+          "salePriceBs": 144,
+          "costBs": 67.86
+        }
+      ]
     }
   ],
   "manualRenewals": [
+    {
+      "id": "ren-1794192287908-107",
+      "customerName": "tia sebas",
+      "whatsapp": "56979235547",
+      "productName": "Netflix Ultra HD 4K",
+      "accountDetails": "Correo: netsubpro0+11@gmail.com | Contraseña: 1tinhyeu | Perfil: Perfil 5",
+      "vaultId": "vault-netflix-1",
+      "slotNumber": 5,
+      "salePriceBs": 144,
+      "costBs": 67.86,
+      "billingCycle": "anual",
+      "billingCycleLabel": "Anual (1 Año)",
+      "durationDays": 365,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-09T02:44:47.908Z",
+      "expiresAt": "2027-11-08T12:00:00.000Z",
+      "lastDiscordAlertExpiry": "2027-11-08T12:00:00.000Z",
+      "lastDiscordAlertSentAt": "2026-11-09T11:10:35.323Z"
+    },
+    {
+      "id": "ren-1794192201789-219",
+      "customerName": "gamma",
+      "whatsapp": "59177378773",
+      "productName": "Netflix 4K",
+      "accountDetails": "Correo: netsubpro0+14@gmail.com | Contraseña: loveyoumore | Perfil: Perfil 4",
+      "vaultId": "vault-netflix-2",
+      "slotNumber": 4,
+      "salePriceBs": 144,
+      "costBs": 67.86,
+      "billingCycle": "anual",
+      "billingCycleLabel": "Anual (1 Año)",
+      "durationDays": 365,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-09T02:43:21.789Z",
+      "expiresAt": "2027-11-08T12:00:00.000Z",
+      "lastDiscordAlertExpiry": null
+    },
+    {
+      "id": "ren-1794192027226-640",
+      "customerName": "Tia de kennet",
+      "whatsapp": "59167886258",
+      "productName": "Spotify Premium",
+      "accountDetails": "Correo: spotify21016230@cheapestprices.xyz | Contraseña: Aryaaaholiccc06 | Modalidad: Cuenta Completa (Spotify Premium)",
+      "vaultId": "vault-spotify-2",
+      "slotNumber": 1,
+      "salePriceBs": 50,
+      "costBs": 47.46,
+      "billingCycle": "mensual",
+      "billingCycleLabel": "Mensual (1 Mes)",
+      "durationDays": 30,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-09T02:40:27.226Z",
+      "expiresAt": "2026-12-07T12:00:00.000Z",
+      "lastDiscordAlertExpiry": null
+    },
     {
       "id": "ren-1794090755101-596",
       "customerName": "Tareck",
@@ -3109,9 +3284,38 @@
     {
       "id": "fc-tareck",
       "name": "Tareck",
+      "customerName": "Tareck",
       "whatsapp": "59172148939",
+      "favoriteProduct": "Spotify Premium (50 Bs Mensual)",
       "lastProduct": "Spotify Premium (50 Bs Mensual)",
       "note": "Cliente frecuente WhatsApp"
+    },
+    {
+      "id": "fc-56979235547",
+      "name": "tia sebas",
+      "customerName": "tia sebas",
+      "whatsapp": "56979235547",
+      "favoriteProduct": "Netflix Ultra HD 4K",
+      "lastProduct": "Netflix Ultra HD 4K",
+      "note": "Cliente de Vencimientos WhatsApp"
+    },
+    {
+      "id": "fc-59177378773",
+      "name": "gamma",
+      "customerName": "gamma",
+      "whatsapp": "59177378773",
+      "favoriteProduct": "Netflix 4K",
+      "lastProduct": "Netflix 4K",
+      "note": "Cliente de Vencimientos WhatsApp"
+    },
+    {
+      "id": "fc-59167886258",
+      "name": "Tia de kennet",
+      "customerName": "Tia de kennet",
+      "whatsapp": "59167886258",
+      "favoriteProduct": "Spotify Premium",
+      "lastProduct": "Spotify Premium",
+      "note": "Cliente de Vencimientos WhatsApp"
     }
   ]
 }
