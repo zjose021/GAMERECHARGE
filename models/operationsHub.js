@@ -600,6 +600,15 @@ function createStreamingVaultAccount(payload = {}) {
     }
   }
 
+  const rawProviderWarrantyDays = parseInt(payload.providerWarrantyDays, 10);
+  const providerWarrantyDays =
+    Number.isFinite(rawProviderWarrantyDays) && rawProviderWarrantyDays > 0
+      ? rawProviderWarrantyDays
+      : durationDays >= 300
+      ? 365
+      : 30;
+  const purchasedFromProviderAt = payload.purchasedFromProviderAt || payload.createdAt || nowIso;
+
   return {
     id: payload.id || `vault-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     platform,
@@ -612,6 +621,8 @@ function createStreamingVaultAccount(payload = {}) {
     email,
     password,
     providerName,
+    providerWarrantyDays,
+    purchasedFromProviderAt,
     accountMode,
     accountModeLabel,
     totalProfiles,
@@ -1223,8 +1234,22 @@ function reassignManualRenewalItem(item = {}, payload = {}, nowMs = Date.now()) 
   };
 }
 
+function resolveCommissionPaymentMethod(rawMethod = '') {
+  const clean = String(rawMethod || '').trim().toLowerCase();
+  if (clean === 'efectivo' || clean === 'cash' || clean.includes('efectivo')) {
+    return { key: 'efectivo', label: '💵 En Efectivo' };
+  }
+  if (clean === 'binance_usdt' || clean === 'binance' || clean.includes('usdt')) {
+    return { key: 'binance_usdt', label: '🪙 Binance / USDT' };
+  }
+  if (clean === 'saldo_web' || clean === 'billetera' || clean.includes('saldo')) {
+    return { key: 'saldo_web', label: '💳 Saldo Billetera Web' };
+  }
+  return { key: 'qr_yape', label: '📱 QR / Yape Bolivia' };
+}
+
 /**
- * Crea un registro manual de comisión adeudada a un Cajero o Revendedor (de WhatsApp no registrado o de la web).
+ * Crea un registro manual de comisión adeudada o pagada a un Cajero o Revendedor (de WhatsApp no registrado o de la web).
  */
 function createManualCommissionEntry(payload = {}, nowMs = Date.now()) {
   const recipientName =
@@ -1240,8 +1265,14 @@ function createManualCommissionEntry(payload = {}, nowMs = Date.now()) {
   const whatsapp = String(payload.whatsapp || '').replace(/[^\d+]/g, '').trim();
   const rawAmount = Number(String(payload.amountBs ?? '0').replace(',', '.'));
   const amountBs = Number(Math.max(0.5, Number.isFinite(rawAmount) ? rawAmount : 0).toFixed(2));
+  const payMethod = resolveCommissionPaymentMethod(
+    payload.paymentMethod || (String(payload.concept || '').toLowerCase().includes('efectivo') ? 'efectivo' : 'qr_yape')
+  );
   const concept =
-    String(payload.concept || '').trim() || 'Comisión por turno / ventas de WhatsApp';
+    String(payload.concept || '').trim() ||
+    (payMethod.key === 'efectivo'
+      ? 'Comisión revendedor de WhatsApp (En Efectivo)'
+      : 'Comisión por turno / ventas de WhatsApp');
   const status =
     String(payload.status || 'pendiente').trim().toLowerCase() === 'pagado'
       ? 'pagado'
@@ -1253,6 +1284,8 @@ function createManualCommissionEntry(payload = {}, nowMs = Date.now()) {
     recipientType,
     whatsapp,
     amountBs,
+    paymentMethod: payMethod.key,
+    paymentMethodLabel: payMethod.label,
     concept,
     status, // 'pendiente' | 'pagado'
     createdAt: new Date(nowMs).toISOString(),
@@ -1262,7 +1295,7 @@ function createManualCommissionEntry(payload = {}, nowMs = Date.now()) {
 
 /**
  * Enriquece un registro de comisión manual con etiquetas y link directo de WhatsApp
- * pidiéndole su QR bancario / Yape para pasarle la comisión en Bs.
+ * (adaptando el mensaje si es en Efectivo o por QR bancario / Yape).
  */
 function enrichManualCommissionItem(item = {}) {
   const amountBs = Number(Number(item.amountBs || 0).toFixed(2));
@@ -1274,6 +1307,10 @@ function enrichManualCommissionItem(item = {}) {
       : recipientType === 'revendedor_web'
       ? '🤝 Revendedor Web'
       : '🧑‍💻 Cajero de Turno';
+
+  const payMethod = resolveCommissionPaymentMethod(
+    item.paymentMethod || (String(item.concept || '').toLowerCase().includes('efectivo') ? 'efectivo' : 'qr_yape')
+  );
 
   const status = item.status === 'pagado' ? 'pagado' : 'pendiente';
   const isPaid = status === 'pagado';
@@ -1288,7 +1325,10 @@ function enrichManualCommissionItem(item = {}) {
     : '';
 
   const conceptText = item.concept ? ` (${item.concept})` : '';
-  const waRequestQrMsg = `¡Hola *${item.recipientName || 'bro'}*! 👋 Te escribe *Jhoel de GAMERECHARGES*.\n\nTienes a tu favor una comisión acumulada de *${amountFormatted} Bs*${conceptText}.\n\n📲 *Por favor pásame tu QR bancario / Yape por aquí para pasarte tu comisión ahora mismo.* 💸`;
+  const waRequestQrMsg =
+    payMethod.key === 'efectivo'
+      ? `¡Hola *${item.recipientName || 'bro'}*! 👋 Te escribe *Jhoel de GAMERECHARGES*.\n\nTienes registrada tu comisión de *${amountFormatted} Bs en efectivo* 💵${conceptText}.\n\nAvísame para entregarte los *${amountFormatted} Bs en efectivo* o si prefieres que te los pase por QR. 🤝`
+      : `¡Hola *${item.recipientName || 'bro'}*! 👋 Te escribe *Jhoel de GAMERECHARGES*.\n\nTienes a tu favor una comisión acumulada de *${amountFormatted} Bs*${conceptText}.\n\n📲 *Por favor pásame tu QR bancario / Yape por aquí para pasarte tu comisión ahora mismo.* 💸`;
 
   const whatsappRequestQrUrl = waPhone
     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waRequestQrMsg)}`
@@ -1300,6 +1340,8 @@ function enrichManualCommissionItem(item = {}) {
     amountFormatted,
     recipientType,
     recipientTypeLabel,
+    paymentMethod: payMethod.key,
+    paymentMethodLabel: payMethod.label,
     status,
     isPaid,
     statusLabel,
@@ -1313,7 +1355,7 @@ function enrichManualCommissionItem(item = {}) {
 /**
  * Calcula el costo del proveedor, ventas acumuladas y ganancia neta real (en Bs) de una cuenta en la Bóveda.
  */
-function calculateVaultAccountFinancials(acc = {}) {
+function calculateVaultAccountFinancials(acc = {}, nowMs = Date.now()) {
   const platLower = String(acc.platform || acc.serviceName || '').toLowerCase();
   const defaultCost =
     acc.costBs !== undefined && acc.costBs !== null && String(acc.costBs).trim() !== ''
@@ -1354,6 +1396,25 @@ function calculateVaultAccountFinancials(acc = {}) {
   revenueBs = Number(revenueBs.toFixed(2));
   const netProfitBs = Number((revenueBs - costBs).toFixed(2));
 
+  // #14: Contador de cuántos días le quedan de garantía a la cuenta con el proveedor
+  const rawWarrantyDays = parseInt(acc.providerWarrantyDays, 10);
+  const providerWarrantyDays =
+    Number.isFinite(rawWarrantyDays) && rawWarrantyDays > 0
+      ? rawWarrantyDays
+      : Number(acc.durationDays) >= 300
+      ? 365
+      : 30;
+  const purchaseBaseIso = acc.purchasedFromProviderAt || acc.createdAt || new Date(nowMs).toISOString();
+  const purchaseBaseMs = new Date(purchaseBaseIso).getTime();
+  const safePurchaseMs = Number.isFinite(purchaseBaseMs) ? purchaseBaseMs : nowMs;
+  const warrantyExpiresAtMs = safePurchaseMs + providerWarrantyDays * 86400000;
+  const providerWarrantyRemainingDays = Math.max(0, Math.ceil((warrantyExpiresAtMs - nowMs) / 86400000));
+  const providerWarrantyExpired = warrantyExpiresAtMs <= nowMs;
+  const providerWarrantyExpiresAtDisplay = formatDateDmy(new Date(warrantyExpiresAtMs).toISOString());
+  const providerWarrantyLabel = !providerWarrantyExpired
+    ? `🛡️ Garantía Proveedor: Quedan ${providerWarrantyRemainingDays}d (de ${providerWarrantyDays}d)`
+    : `⚠️ Garantía Proveedor vencida (${providerWarrantyDays}d)`;
+
   return {
     costBs,
     defaultSlotPrice,
@@ -1362,6 +1423,11 @@ function calculateVaultAccountFinancials(acc = {}) {
     occupiedCount,
     fallenCount,
     isProfitable: netProfitBs >= 0,
+    providerWarrantyDays,
+    providerWarrantyRemainingDays,
+    providerWarrantyExpired,
+    providerWarrantyExpiresAtDisplay,
+    providerWarrantyLabel,
   };
 }
 
@@ -1541,16 +1607,33 @@ function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommission
   let totalResellerCommissionsBs = 0;
   let paidResellerCommissionsBs = 0;
   let pendingResellerCommissionsBs = 0;
+  let cashResellerCommissionsBs = 0;
+  const commissionsSummaryList = [];
 
   for (const com of manualCommissions || []) {
     if (!com) continue;
-    const amt = Math.max(0, Number(com.amountBs || 0));
+    const enrichedCom = enrichManualCommissionItem(com);
+    const amt = Math.max(0, Number(enrichedCom.amountBs || 0));
     totalResellerCommissionsBs += amt;
-    if (com.status === 'pagado') {
+    if (enrichedCom.paymentMethod === 'efectivo') {
+      cashResellerCommissionsBs += amt;
+    }
+    if (enrichedCom.status === 'pagado') {
       paidResellerCommissionsBs += amt;
     } else {
       pendingResellerCommissionsBs += amt;
     }
+    commissionsSummaryList.push({
+      id: enrichedCom.id,
+      recipientName: enrichedCom.recipientName,
+      recipientTypeLabel: enrichedCom.recipientTypeLabel,
+      amountBs: amt,
+      paymentMethod: enrichedCom.paymentMethod,
+      paymentMethodLabel: enrichedCom.paymentMethodLabel,
+      status: enrichedCom.status,
+      isPaid: enrichedCom.isPaid,
+      concept: enrichedCom.concept,
+    });
   }
 
   totalCostBs = Number(totalCostBs.toFixed(2));
@@ -1560,6 +1643,7 @@ function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommission
   totalResellerCommissionsBs = Number(totalResellerCommissionsBs.toFixed(2));
   paidResellerCommissionsBs = Number(paidResellerCommissionsBs.toFixed(2));
   pendingResellerCommissionsBs = Number(pendingResellerCommissionsBs.toFixed(2));
+  cashResellerCommissionsBs = Number(cashResellerCommissionsBs.toFixed(2));
 
   const totalNetProfitBeforeCommissionsBs = Number((totalRevenueBs - totalCostBs).toFixed(2));
   const totalNetProfitAfterCommissionsBs = Number(
@@ -1588,6 +1672,8 @@ function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommission
     totalResellerCommissionsBs,
     paidResellerCommissionsBs,
     pendingResellerCommissionsBs,
+    cashResellerCommissionsBs,
+    commissionsSummaryList,
     totalOccupied,
     totalFree,
     totalFallen,
@@ -2386,6 +2472,467 @@ function buildStreamingDuoProfilePlans(product = {}, exchangeRate = 12.3) {
   ];
 }
 
+/**
+ * #3: Renovar +1 Mes (+30 días) o +1 Año (+365 días) en 1 clic desde Vencimientos
+ * sumando el tiempo directamente desde su fecha de vencimiento actual sin tener que abrir el calendario.
+ */
+function quickExtendManualRenewal(
+  manualRenewals = [],
+  streamingVault = [],
+  payload = {},
+  nowMs = Date.now()
+) {
+  const { renewalId, extendType, extendMode, addDays, nowMs: payloadNowMs } = payload || {};
+  const effectiveNowMs = Number(payloadNowMs) > 0 ? Number(payloadNowMs) : nowMs;
+  const item = (manualRenewals || []).find((r) => r && r.id === renewalId);
+  if (!item) {
+    return { ok: false, error: 'Registro de vencimiento no encontrado.' };
+  }
+
+  const rawExtend = String(extendMode || extendType || '1m').toLowerCase();
+  const isAnnualExtend =
+    rawExtend === '1y' ||
+    rawExtend === '1_ano' ||
+    rawExtend === 'anual' ||
+    Number(addDays) >= 360;
+  const daysToAdd = Number(addDays) > 0 ? Number(addDays) : isAnnualExtend ? 365 : 30;
+
+  const currentExpMs = item.expiresAt ? new Date(item.expiresAt).getTime() : effectiveNowMs;
+  const baseMs =
+    Number.isFinite(currentExpMs) && currentExpMs > effectiveNowMs - 60 * 86400000
+      ? currentExpMs
+      : effectiveNowMs;
+  const newExpIso = new Date(baseMs + daysToAdd * 86400000).toISOString();
+
+  item.expiresAt = newExpIso;
+  item.status = 'activo';
+  item.paymentStatus = 'pagado';
+  item.lastDiscordAlertExpiry = null;
+
+  if (isAnnualExtend) {
+    item.billingCycle = 'anual';
+    item.billingCycleLabel = 'Anual (1 Año)';
+    item.durationDays = 365;
+  }
+
+  // Sincronizar con la Bóveda si está vinculado
+  if (Array.isArray(streamingVault)) {
+    const vaultAcc = streamingVault.find(
+      (v) =>
+        v &&
+        (v.id === item.vaultId ||
+          (v.email && String(item.accountDetails || '').toLowerCase().includes(String(v.email).toLowerCase())))
+    );
+    if (vaultAcc) {
+      vaultAcc.expiresAt = newExpIso;
+      if (isAnnualExtend) {
+        vaultAcc.durationDays = 365;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    item,
+    daysAdded: daysToAdd,
+    addedDays: daysToAdd,
+    newExpiresAt: newExpIso,
+    newExpiresAtDisplay: formatDateDmy(newExpIso),
+  };
+}
+
+/**
+ * #9: Genera el texto plano de los vencimientos de la semana (<= 7 días, vencidos o pendientes de pago)
+ * listo para copiar y pegar en el WhatsApp de control de Jhoel.
+ */
+function formatWeeklyRenewalsPlainText(manualRenewals = [], arg2 = Date.now(), arg3 = 7) {
+  const nowMs = typeof arg2 === 'number' && arg2 > 1000000000 ? arg2 : Date.now();
+  const maxDaysWindow = typeof arg3 === 'number' && arg3 > 0 ? arg3 : 7;
+
+  const enriched = (manualRenewals || [])
+    .filter((r) => r && r.status !== 'libre')
+    .map((r) => {
+      if (r.expiresAtDisplay && typeof r.daysLeft === 'number') {
+        return {
+          ...r,
+          daysRemaining: r.daysLeft,
+        };
+      }
+      const e = enrichManualRenewalItem(r, nowMs);
+      return {
+        ...e,
+        daysRemaining: typeof e.daysLeft === 'number' ? e.daysLeft : e.daysRemaining,
+      };
+    })
+    .sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+  const urgentOrWeekly = enriched.filter(
+    (r) => r.daysRemaining <= maxDaysWindow || r.paymentStatus === 'pendiente'
+  );
+  const targetList = urgentOrWeekly.length > 0 ? urgentOrWeekly : enriched;
+
+  const lines = [
+    urgentOrWeekly.length > 0
+      ? `📋 *CONTROL DE VENCIMIENTOS DE LA SEMANA (${urgentOrWeekly.length}):*`
+      : `📋 *PRÓXIMOS VENCIMIENTOS REGISTRADOS (${targetList.length}):*`,
+    '',
+  ];
+
+  for (const item of targetList) {
+    const payTag =
+      item.paymentStatus === 'pendiente'
+        ? '🔴 Falta pagar'
+        : '✅ Ya pagó';
+    const daysTag =
+      item.daysRemaining < 0
+        ? `⚠️ Venció hace ${Math.abs(item.daysRemaining)}d`
+        : item.daysRemaining === 0
+        ? '🚨 Vence HOY'
+        : `en ${item.daysRemaining}d`;
+    const priceTag = Number(item.salePriceBs) > 0 ? ` · ${Number(item.salePriceBs).toFixed(2)} Bs` : '';
+    lines.push(
+      `• *${item.customerName}* — ${item.productName} (${item.billingCycleLabel || 'Mensual'}) | Vence: *${item.expiresAtDisplay}* (${daysTag}) | ${payTag}${priceTag}`
+    );
+  }
+
+  if (targetList.length === 0) {
+    lines.push('• Sin cuentas por vencer esta semana.');
+  }
+
+  return {
+    text: lines.join('\n'),
+    count: urgentOrWeekly.length,
+    urgentCount: urgentOrWeekly.length,
+    totalCount: enriched.length,
+  };
+}
+
+/**
+ * #11: Armar Combo de 2 servicios distintos en el catálogo (ej. Netflix + Spotify por +45 Bs)
+ * dentro de la misma ficha de Streaming con un descuento directo por llevar ambos.
+ */
+function buildCrossServiceStreamingCombos(product = {}, allProducts = [], exchangeRate = 12.3) {
+  const section = String(product.section || '').toLowerCase();
+  const slug = String(product.slug || '').toLowerCase();
+  if (section !== 'streaming') return [];
+
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const toUsd = (bs) => Number((bs / rate).toFixed(2));
+  const withAliases = (list) =>
+    list.map((c) => ({
+      ...c,
+      label: c.title,
+      addonPriceBs: c.comboPriceBs,
+      addonPriceUsd: c.comboPriceUsd,
+    }));
+
+  if (slug.includes('netflix')) {
+    return withAliases([
+      {
+        id: 'combo-add-spotify-1m',
+        addonSlug: 'spotify',
+        title: '➕ Agregar Spotify Premium Individual (1 Mes)',
+        shortLabel: '+ Spotify Premium (1 Mes)',
+        regularPriceBs: 50,
+        comboPriceBs: 45,
+        comboPriceUsd: toUsd(45),
+        savingsBs: 5,
+        badge: '🔥 +45 Bs (Ahorras 5 Bs)',
+        description: 'Llévate tu cuenta de Spotify Premium sin anuncios junto con tu Netflix.',
+      },
+      {
+        id: 'combo-add-disney-1m',
+        addonSlug: 'disney-plus',
+        title: '➕ Agregar Disney+ Premium (1 Perfil · 1 Mes)',
+        shortLabel: '+ Disney+ Premium (1 Mes)',
+        regularPriceBs: 45,
+        comboPriceBs: 38,
+        comboPriceUsd: toUsd(38),
+        savingsBs: 7,
+        badge: '✨ +38 Bs (Ahorras 7 Bs)',
+        description: 'Suma 1 perfil de Disney+ con ESPN en vivo a tu pedido.',
+      },
+    ]);
+  }
+
+  if (slug.includes('spotify')) {
+    return withAliases([
+      {
+        id: 'combo-add-netflix-1m',
+        addonSlug: 'netflix',
+        title: '➕ Agregar Netflix 4K Ultra HD (1 Perfil · 1 Mes)',
+        shortLabel: '+ Netflix 4K (1 Perfil · 1 Mes)',
+        regularPriceBs: 35,
+        comboPriceBs: 30,
+        comboPriceUsd: toUsd(30),
+        savingsBs: 5,
+        badge: '🔥 +30 Bs (Ahorras 5 Bs)',
+        description: 'Suma 1 perfil privado de Netflix 4K con PIN por 30 días.',
+      },
+      {
+        id: 'combo-add-netflix-12m',
+        addonSlug: 'netflix',
+        title: '➕ Agregar Netflix 4K Ultra HD (1 Perfil · 1 Año)',
+        shortLabel: '+ Netflix 4K (1 Perfil · 1 Año)',
+        regularPriceBs: 144,
+        comboPriceBs: 135,
+        comboPriceUsd: toUsd(135),
+        savingsBs: 9,
+        badge: '⭐ +135 Bs (Ahorras 9 Bs)',
+        description: 'Suma 1 perfil de Netflix 4K por todo el año con garantía.',
+      },
+    ]);
+  }
+
+  return withAliases([
+    {
+      id: 'combo-add-spotify-1m',
+      addonSlug: 'spotify',
+      title: '➕ Agregar Spotify Premium Individual (1 Mes)',
+      shortLabel: '+ Spotify Premium (1 Mes)',
+      regularPriceBs: 50,
+      comboPriceBs: 45,
+      comboPriceUsd: toUsd(45),
+      savingsBs: 5,
+      badge: '🔥 +45 Bs (Ahorras 5 Bs)',
+      description: 'Suma Spotify Premium Individual por 1 mes con descuento.',
+    },
+    {
+      id: 'combo-add-netflix-1m',
+      addonSlug: 'netflix',
+      title: '➕ Agregar Netflix 4K Ultra HD (1 Perfil · 1 Mes)',
+      shortLabel: '+ Netflix 4K (1 Perfil · 1 Mes)',
+      regularPriceBs: 35,
+      comboPriceBs: 30,
+      comboPriceUsd: toUsd(30),
+      savingsBs: 5,
+      badge: '🔥 +30 Bs (Ahorras 5 Bs)',
+      description: 'Suma 1 perfil privado de Netflix 4K por 1 mes.',
+    },
+  ]);
+}
+
+/**
+ * #17: Resumen de ganancias por mes (Noviembre, Diciembre, etc.)
+ * Agrupa ventas brutas (Web + Bóveda/WhatsApp), costos de proveedores, comisiones a revendedores
+ * y ganancia limpia por mes (`YYYY-MM`) además del total histórico (`all`).
+ */
+function calculateMonthlyFinancialBreakdown(
+  ordersOrOpts = [],
+  streamingVaultArg = [],
+  manualRenewalsArg = [],
+  manualCommissionsArg = [],
+  gamesArg = [],
+  nowMsArg = Date.now()
+) {
+  const isOptsObj =
+    ordersOrOpts &&
+    !Array.isArray(ordersOrOpts) &&
+    typeof ordersOrOpts === 'object';
+  const orders = isOptsObj ? ordersOrOpts.orders || [] : ordersOrOpts || [];
+  const streamingVault = isOptsObj
+    ? ordersOrOpts.streamingVault || []
+    : streamingVaultArg || [];
+  const manualCommissions = isOptsObj
+    ? ordersOrOpts.manualCommissions || []
+    : manualCommissionsArg || [];
+  const games = isOptsObj ? ordersOrOpts.games || [] : gamesArg || [];
+  const nowMs = isOptsObj && ordersOrOpts.nowMs ? ordersOrOpts.nowMs : nowMsArg;
+
+  const MONTH_NAMES_ES = [
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
+  ];
+
+  const toMonthKey = (isoOrDate) => {
+    const d = isoOrDate ? new Date(isoOrDate) : new Date(nowMs);
+    const validDate = Number.isFinite(d.getTime()) ? d : new Date(nowMs);
+    const y = validDate.getUTCFullYear();
+    const m = String(validDate.getUTCMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  };
+
+  const formatMonthLabel = (monthKey) => {
+    const [y, m] = String(monthKey || '').split('-');
+    const mIdx = Math.max(0, Math.min(11, (parseInt(m, 10) || 1) - 1));
+    return `${MONTH_NAMES_ES[mIdx]} ${y}`;
+  };
+
+  const pkgCostMap = new Map();
+  for (const g of games || []) {
+    for (const p of (g && g.packages) || []) {
+      if (p && p.id) {
+        pkgCostMap.set(p.id, Number(p.providerCostBs || Number(p.priceBs || 0) * 0.78));
+      }
+    }
+  }
+
+  const monthBuckets = new Map();
+  const ensureBucket = (monthKey) => {
+    if (!monthBuckets.has(monthKey)) {
+      const lbl = formatMonthLabel(monthKey);
+      monthBuckets.set(monthKey, {
+        monthKey,
+        monthLabel: lbl,
+        label: lbl,
+        webSalesBs: 0,
+        webCostBs: 0,
+        webOrdersCount: 0,
+        vaultSalesBs: 0,
+        vaultCostBs: 0,
+        vaultSalesCount: 0,
+        grossSalesBs: 0,
+        grossRevenueBs: 0,
+        totalCostBs: 0,
+        providerCostBs: 0,
+        resellerCommissionsBs: 0,
+        netProfitBeforeCommissionsBs: 0,
+        netProfitBs: 0,
+        totalSalesCount: 0,
+        ordersCount: 0,
+      });
+    }
+    return monthBuckets.get(monthKey);
+  };
+
+  // Asegurar siempre el mes actual
+  const currentMonthKey = toMonthKey(nowMs);
+  ensureBucket(currentMonthKey);
+
+  // 1) Pedidos Web entregados
+  for (const o of orders || []) {
+    if (!o || o.status !== 'entregado') continue;
+    const mk = toMonthKey(o.deliveredAt || o.createdAt || nowMs);
+    const b = ensureBucket(mk);
+    const sale = Math.max(0, Number(o.amountBs || 0));
+    const cost =
+      o.providerCostBs !== undefined && o.providerCostBs !== null && String(o.providerCostBs).trim() !== ''
+        ? Math.max(0, Number(o.providerCostBs))
+        : pkgCostMap.has(o.packageId)
+        ? pkgCostMap.get(o.packageId)
+        : Number((sale * 0.78).toFixed(2));
+    b.webSalesBs += sale;
+    b.webCostBs += cost;
+    b.webOrdersCount += 1;
+  }
+
+  // 2) Cuentas de la Bóveda (gasto e ingresos por perfiles vendidos)
+  for (const acc of streamingVault || []) {
+    if (!acc) continue;
+    const fin = calculateVaultAccountFinancials(acc, nowMs);
+    const accMonthKey = toMonthKey(acc.purchasedFromProviderAt || acc.createdAt || nowMs);
+    const accBucket = ensureBucket(accMonthKey);
+    accBucket.vaultCostBs += fin.costBs;
+
+    for (const slot of acc.profiles || acc.slots || []) {
+      if (!slot || slot.status !== 'ocupado') continue;
+      const slotMonthKey = toMonthKey(slot.soldAt || slot.assignedAt || acc.createdAt || nowMs);
+      const sb = ensureBucket(slotMonthKey);
+      const slotSale =
+        slot.salePriceBs !== undefined && Number(slot.salePriceBs) > 0
+          ? Number(slot.salePriceBs)
+          : acc.defaultSalePriceBs !== undefined && Number(acc.defaultSalePriceBs) > 0
+          ? Number(acc.defaultSalePriceBs)
+          : fin.defaultSlotPrice;
+      sb.vaultSalesBs += slotSale;
+      sb.vaultSalesCount += 1;
+    }
+  }
+
+  // 3) Comisiones a Revendedores / Cajeros
+  for (const com of manualCommissions || []) {
+    if (!com) continue;
+    const mk = toMonthKey(com.createdAt || nowMs);
+    const b = ensureBucket(mk);
+    b.resellerCommissionsBs += Math.max(0, Number(com.amountBs || 0));
+  }
+
+  // Redondear y calcular totales por mes y global
+  const allTotal = {
+    monthKey: 'all',
+    monthLabel: 'Histórico Total (Todos los Meses)',
+    label: 'Histórico Total (Todos los Meses)',
+    webSalesBs: 0,
+    webCostBs: 0,
+    webOrdersCount: 0,
+    vaultSalesBs: 0,
+    vaultCostBs: 0,
+    vaultSalesCount: 0,
+    grossSalesBs: 0,
+    grossRevenueBs: 0,
+    totalCostBs: 0,
+    providerCostBs: 0,
+    resellerCommissionsBs: 0,
+    netProfitBeforeCommissionsBs: 0,
+    netProfitBs: 0,
+    totalSalesCount: 0,
+    ordersCount: 0,
+  };
+
+  const monthsList = Array.from(monthBuckets.values()).sort((a, b) =>
+    b.monthKey.localeCompare(a.monthKey)
+  );
+
+  for (const b of monthsList) {
+    b.webSalesBs = Number(b.webSalesBs.toFixed(2));
+    b.webCostBs = Number(b.webCostBs.toFixed(2));
+    b.vaultSalesBs = Number(b.vaultSalesBs.toFixed(2));
+    b.vaultCostBs = Number(b.vaultCostBs.toFixed(2));
+    b.grossSalesBs = Number((b.webSalesBs + b.vaultSalesBs).toFixed(2));
+    b.grossRevenueBs = b.grossSalesBs;
+    b.totalCostBs = Number((b.webCostBs + b.vaultCostBs).toFixed(2));
+    b.providerCostBs = b.totalCostBs;
+    b.resellerCommissionsBs = Number(b.resellerCommissionsBs.toFixed(2));
+    b.netProfitBeforeCommissionsBs = Number((b.grossSalesBs - b.totalCostBs).toFixed(2));
+    b.netProfitBs = Number((b.netProfitBeforeCommissionsBs - b.resellerCommissionsBs).toFixed(2));
+    b.totalSalesCount = b.webOrdersCount + b.vaultSalesCount;
+    b.ordersCount = b.totalSalesCount;
+
+    allTotal.webSalesBs += b.webSalesBs;
+    allTotal.webCostBs += b.webCostBs;
+    allTotal.webOrdersCount += b.webOrdersCount;
+    allTotal.vaultSalesBs += b.vaultSalesBs;
+    allTotal.vaultCostBs += b.vaultCostBs;
+    allTotal.vaultSalesCount += b.vaultSalesCount;
+    allTotal.resellerCommissionsBs += b.resellerCommissionsBs;
+  }
+
+  allTotal.webSalesBs = Number(allTotal.webSalesBs.toFixed(2));
+  allTotal.webCostBs = Number(allTotal.webCostBs.toFixed(2));
+  allTotal.vaultSalesBs = Number(allTotal.vaultSalesBs.toFixed(2));
+  allTotal.vaultCostBs = Number(allTotal.vaultCostBs.toFixed(2));
+  allTotal.grossSalesBs = Number((allTotal.webSalesBs + allTotal.vaultSalesBs).toFixed(2));
+  allTotal.grossRevenueBs = allTotal.grossSalesBs;
+  allTotal.totalCostBs = Number((allTotal.webCostBs + allTotal.vaultCostBs).toFixed(2));
+  allTotal.providerCostBs = allTotal.totalCostBs;
+  allTotal.resellerCommissionsBs = Number(allTotal.resellerCommissionsBs.toFixed(2));
+  allTotal.netProfitBeforeCommissionsBs = Number(
+    (allTotal.grossSalesBs - allTotal.totalCostBs).toFixed(2)
+  );
+  allTotal.netProfitBs = Number(
+    (allTotal.netProfitBeforeCommissionsBs - allTotal.resellerCommissionsBs).toFixed(2)
+  );
+  allTotal.totalSalesCount = allTotal.webOrdersCount + allTotal.vaultSalesCount;
+  allTotal.ordersCount = allTotal.totalSalesCount;
+
+  return {
+    currentMonthKey,
+    allTotal,
+    totals: allTotal,
+    months: monthsList,
+  };
+}
+
 module.exports = {
   RESELLER_MIN_TOPUP_BS,
   RESELLER_TIERS,
@@ -2423,6 +2970,8 @@ module.exports = {
   calculateVaultAccountFinancials,
   appendVaultAccountHistoryLog,
   upgradeManualRenewalToAnnual,
+  quickExtendManualRenewal,
+  formatWeeklyRenewalsPlainText,
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
@@ -2433,6 +2982,8 @@ module.exports = {
   buildQuickWhatsappDailyCatalogText,
   buildStreamingDurationPlans,
   buildStreamingDuoProfilePlans,
+  buildCrossServiceStreamingCombos,
+  calculateMonthlyFinancialBreakdown,
   syncPublicProductsStockWithVault,
 };
 

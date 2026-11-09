@@ -654,6 +654,209 @@ test('Nuevas Mejoras (#4 Historial Bóveda, #5 Pasar a 1 Año, #6 Stock Bajo, #8
   assert.ok(desc.includes('0.99€'));
 });
 
+test('Lote Mejoras Seleccionadas (#3 Renovar +1 Mes/+1 Año en 1 clic, #7 Favoritos ResellMe y Alerta Discord, #9 Copiar Vencimientos Semanales WhatsApp, #11 Combos 2 Servicios, #14 Garantía Proveedor, #17 Ganancias por Mes)', async () => {
+  const {
+    quickExtendManualRenewal,
+    formatWeeklyRenewalsPlainText,
+    buildCrossServiceStreamingCombos,
+    calculateMonthlyFinancialBreakdown,
+    createStreamingVaultAccount,
+    calculateVaultAccountFinancials,
+  } = await import('./operationsHub.js');
+  const {
+    toggleResellMeFavoritePlanKey,
+    inspectResellMeExpensivePlans,
+    formatResellMeStockDiscordMessages,
+  } = await import('./resellme.js');
+
+  const nowMs = Date.UTC(2026, 10, 9, 12, 0, 0);
+
+  // #3: Renovar +1 Mes (+30d) o +1 Año (+365d) en 1 clic
+  const renewals: any[] = [
+    {
+      id: 'ren-quick-1',
+      customerName: 'Tia de kennet',
+      productName: 'Spotify Premium',
+      billingCycle: 'mensual',
+      paymentStatus: 'pendiente',
+      expiresAt: new Date(nowMs + 3 * 86400000).toISOString(),
+    },
+  ];
+  const extMonth = quickExtendManualRenewal(renewals, [], {
+    renewalId: 'ren-quick-1',
+    extendMode: '1_mes',
+    nowMs,
+  });
+  assert.equal(extMonth.ok, true);
+  assert.equal(extMonth.addedDays, 30);
+  assert.equal(renewals[0].paymentStatus, 'pagado');
+
+  const extYear = quickExtendManualRenewal(renewals, [], {
+    renewalId: 'ren-quick-1',
+    extendMode: '1_ano',
+    nowMs,
+  });
+  assert.equal(extYear.ok, true);
+  assert.equal(extYear.addedDays, 365);
+  assert.equal(renewals[0].billingCycle, 'anual');
+
+  // #9: Copiar todos los vencimientos de la semana en texto plano para WhatsApp
+  const weeklyRep = formatWeeklyRenewalsPlainText(
+    [
+      {
+        customerName: 'Tareck',
+        whatsapp: '59172148939',
+        productName: 'Spotify Premium',
+        daysLeft: 3,
+        expiresAtDisplay: '12/11/2026',
+        paymentStatus: 'pendiente',
+        salePriceBs: 50,
+      },
+      {
+        customerName: 'gamma',
+        productName: 'Netflix 4K',
+        daysLeft: 60,
+        expiresAtDisplay: '10/01/2027',
+        paymentStatus: 'pagado',
+        salePriceBs: 144,
+      },
+    ],
+    [],
+    7
+  );
+  assert.equal(weeklyRep.count, 1);
+  assert.ok(weeklyRep.text.includes('Tareck'));
+  assert.ok(weeklyRep.text.includes('50.00 Bs'));
+
+  // #11: Armar Combo de 2 servicios distintos en el catálogo (ej. Netflix + Spotify por +45 Bs)
+  const nfCombos = buildCrossServiceStreamingCombos(
+    { slug: 'netflix', name: 'Netflix 4K Ultra HD', section: 'streaming' },
+    [],
+    12.3
+  );
+  assert.ok(nfCombos.length >= 2);
+  assert.equal(nfCombos[0].addonPriceBs, 45);
+  assert.ok(nfCombos[0].label.includes('Spotify'));
+
+  const spCombos = buildCrossServiceStreamingCombos(
+    { slug: 'spotify', name: 'Spotify Premium', section: 'streaming' },
+    [],
+    12.3
+  );
+  assert.ok(spCombos.length >= 2);
+  assert.ok(spCombos.some((c: any) => c.addonPriceBs === 30 || c.addonPriceBs === 135));
+
+  // #14: Contador de cuántos días le quedan de garantía a tu cuenta con el proveedor
+  const vaultWithWarranty = createStreamingVaultAccount({
+    platform: 'Netflix 4K Ultra HD',
+    email: 'garantia@netflix.com',
+    password: 'Clave',
+    providerWarrantyDays: 365,
+    createdAt: new Date(nowMs - 15 * 86400000).toISOString(),
+  });
+  assert.equal(vaultWithWarranty.providerWarrantyDays, 365);
+  const finWarranty = calculateVaultAccountFinancials(vaultWithWarranty, nowMs);
+  assert.equal(finWarranty.providerWarrantyDays, 365);
+  assert.equal(finWarranty.providerWarrantyRemainingDays, 350);
+  assert.equal(finWarranty.providerWarrantyExpired, false);
+  assert.ok(finWarranty.providerWarrantyLabel.includes('350d'));
+
+  // #17: Resumen de ganancias por mes (Noviembre, Diciembre, etc.)
+  const monthlyBreakdown = calculateMonthlyFinancialBreakdown({
+    orders: [
+      {
+        id: 'o-nov',
+        status: 'entregado',
+        amountBs: 100,
+        providerCostBs: 70,
+        createdAt: '2026-11-05T10:00:00.000Z',
+      },
+    ],
+    streamingVault: [
+      {
+        id: 'v-nov',
+        platform: 'Netflix 4K',
+        costBs: 67.86,
+        createdAt: '2026-11-08T10:00:00.000Z',
+        profiles: [
+          {
+            slotNumber: 1,
+            status: 'ocupado',
+            assignedUserNick: 'tia sebas',
+            salePriceBs: 144,
+            soldAt: '2026-11-08T12:00:00.000Z',
+          },
+        ],
+      },
+    ],
+    manualCommissions: [
+      {
+        id: 'c-nov',
+        amountBs: 10,
+        createdAt: '2026-11-08T15:00:00.000Z',
+      },
+    ],
+    usdRate: 12.3,
+  });
+  assert.ok(monthlyBreakdown.months.length >= 1);
+  const novRow = monthlyBreakdown.months.find((m: any) => m.monthKey === '2026-11');
+  assert.ok(novRow);
+  assert.equal(novRow.grossRevenueBs, 244);
+  assert.equal(novRow.resellerCommissionsBs, 10);
+
+  const kennetCashComm = createManualCommissionEntry({
+    recipientName: 'Kennet',
+    recipientType: 'revendedor_wa',
+    amountBs: 10,
+    paymentMethod: 'efectivo',
+    concept: 'Comisión por venta WhatsApp (Tia de kennet - Spotify mensual) · 10 Bs en efectivo',
+    status: 'pagado',
+  });
+  assert.equal(kennetCashComm.paymentMethod, 'efectivo');
+  assert.equal(kennetCashComm.paymentMethodLabel, '💵 En Efectivo');
+  const enrichedKennet = enrichManualCommissionItem(kennetCashComm);
+  assert.equal(enrichedKennet.paymentMethod, 'efectivo');
+  assert.ok(enrichedKennet.whatsappRequestQrMessage.includes('10,00 Bs en efectivo'));
+
+  // #7: Favoritos vigilados en ResellMe y envío filtrado a Discord
+  const mockSettings: any = {
+    favoriteResellmePlanKeys: ['pv_aeccff8225e0a3c4a113'],
+  };
+  const toggledAdd = toggleResellMeFavoritePlanKey(mockSettings, 'spotify-individual::1m');
+  assert.equal(toggledAdd.added, true);
+  assert.ok(toggledAdd.favoriteKeys.includes('spotify-individual::1m'));
+
+  const rmReport = inspectResellMeExpensivePlans(
+    [
+      {
+        slug: 'netflix',
+        name: 'Netflix',
+        variants: [{ id: 'pv_aeccff8225e0a3c4a113', name: '4K Slot', priceEur: 3.5, stock: 4 }],
+      },
+      {
+        slug: ' NordVPN ',
+        name: 'NordVPN',
+        variants: [{ id: 'nord-1y', name: '1 Year', priceEur: 2.0, stock: 10 }],
+      },
+    ],
+    {
+      euroRateBs: 13.6,
+      cardFeeEur: 0.99,
+      favoritePlanKeys: mockSettings.favoriteResellmePlanKeys,
+      previousPriceSnapshot: { pv_aeccff8225e0a3c4a113: { baseEur: 4.0, stock: 0 } },
+    }
+  );
+  assert.equal(rmReport.favoritePlans.length, 1);
+  assert.equal(rmReport.favoriteAlerts.length, 1);
+  assert.equal(rmReport.favoriteAlerts[0].enteredStock, true);
+  assert.equal(rmReport.favoriteAlerts[0].droppedPrice, true);
+
+  const favDiscordMsgs = formatResellMeStockDiscordMessages(rmReport, { onlyFavorites: true });
+  assert.equal(favDiscordMsgs.length, 1);
+  assert.ok(JSON.stringify(favDiscordMsgs[0]).toLowerCase().includes('favorit'));
+});
+
+
 
 
 

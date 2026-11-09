@@ -41,6 +41,9 @@ const {
   calculateVaultAccountFinancials,
   appendVaultAccountHistoryLog,
   upgradeManualRenewalToAnnual,
+  quickExtendManualRenewal,
+  formatWeeklyRenewalsPlainText,
+  calculateMonthlyFinancialBreakdown,
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
@@ -56,8 +59,10 @@ const {
   sendDiscordProofEmbed,
   sendDiscordChatReferenceProofEmbed,
   sendDiscordExpirationAlertEmbed,
+  syncDiscordWebhooksProfileBranding,
   DEFAULT_DISCORD_WEBHOOK_URL,
   DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
+  DEFAULT_DISCORD_STOCK_WEBHOOK_URL,
 } = require('../models/discord');
 const { saveDatabaseToCloud, getCloudPersistenceStatus } = require('../models/cloudPersistence');
 const {
@@ -69,6 +74,8 @@ const {
   DEFAULT_CARD_FEE_EUR,
   WATCHED_NETFLIX_URL,
   WATCHED_NETFLIX_PLAN_ID,
+  DEFAULT_FAVORITE_RESELLME_PLAN_KEYS,
+  toggleResellMeFavoritePlanKey,
   calculateProviderCardCostBs,
   inspectResellMeExpensivePlans,
   runAiResellMeStockMonitor,
@@ -539,9 +546,14 @@ async function renderDashboard(req, res) {
       }
     }
 
+    const favoritePlanKeys = Array.isArray(db.settings && db.settings.favoriteResellmePlanKeys)
+      ? db.settings.favoriteResellmePlanKeys
+      : DEFAULT_FAVORITE_RESELLME_PLAN_KEYS;
+
     const inspectedExpensive = inspectResellMeExpensivePlans(resellmeData.products || [], {
       euroRateBs,
       cardFeeEur,
+      favoritePlanKeys,
     });
     const baseMonitor = aiMonCache.result || {
       ok: Boolean(resellmeData.connected),
@@ -554,6 +566,9 @@ async function renderDashboard(req, res) {
       watchedNetflixPlan: inspectedExpensive.watchedNetflixPlan,
       allPlans: inspectedExpensive.allPlans,
       expensivePlans: inspectedExpensive.expensivePlans,
+      favoritePlans: inspectedExpensive.favoritePlans,
+      favoriteAlerts: inspectedExpensive.favoriteAlerts,
+      favoritePlanKeys,
       totalProductsCount: inspectedExpensive.totalProductsCount,
       totalPlansCount: inspectedExpensive.totalPlansCount,
       inStockCount: inspectedExpensive.inStockPlansCount,
@@ -564,12 +579,24 @@ async function renderDashboard(req, res) {
         ? `📦 Revisados los ${inspectedExpensive.totalProductsCount} productos (${inspectedExpensive.totalPlansCount} planes) de https://resellme.xyz/products: hay ${inspectedExpensive.inStockPlansCount} planes con stock activo (${inspectedExpensive.totalUnitsInStock} cuentas disponibles) y ${inspectedExpensive.outOfStockPlansCount} agotados. En Netflix 4K Private Slot (${inspectedExpensive.watchedNetflixPlan.baseEur.toFixed(2)}€ + ${cardFeeEur.toFixed(2)}€ tarjeta = ${inspectedExpensive.watchedNetflixPlan.totalCostBs.toFixed(2)} Bs) quedan ${inspectedExpensive.watchedNetflixPlan.stock} unidades para vender a 144 Bs anual (+${inspectedExpensive.watchedNetflixPlan.estimatedProfitBs.toFixed(2)} Bs).`
         : 'Haz clic en "Revisar Todo el Catálogo con IA" para consultar en vivo https://resellme.xyz/products.',
     };
+    const favSetForSync = new Set(favoritePlanKeys.map((k) => String(k || '').trim()));
+    const syncedAllPlans = (
+      Array.isArray(baseMonitor.allPlans) && baseMonitor.allPlans.length > 0
+        ? baseMonitor.allPlans
+        : inspectedExpensive.allPlans
+    ).map((p) => ({
+      ...p,
+      isFavorite: Boolean(
+        favSetForSync.has(p.planKey) ||
+          (p.variantId && favSetForSync.has(String(p.variantId))) ||
+          p.isWatchedNetflix
+      ),
+    }));
     const resellmeMonitor = {
       ...baseMonitor,
-      allPlans:
-        Array.isArray(baseMonitor.allPlans) && baseMonitor.allPlans.length > 0
-          ? baseMonitor.allPlans
-          : inspectedExpensive.allPlans,
+      allPlans: syncedAllPlans,
+      favoritePlans: syncedAllPlans.filter((p) => p.isFavorite),
+      favoritePlanKeys,
       expensivePlans:
         Array.isArray(baseMonitor.expensivePlans) && baseMonitor.expensivePlans.length > 0
           ? baseMonitor.expensivePlans
@@ -595,6 +622,15 @@ async function renderDashboard(req, res) {
     const netProfitAfterResellerCommissionsBs = Number(
       (netProfitBs - vaultProfitSummary.totalResellerCommissionsBs).toFixed(2)
     );
+    const weeklyRenewalsReport = formatWeeklyRenewalsPlainText(rawManualRenewals, nowMs);
+    const monthlyFinancialBreakdown = calculateMonthlyFinancialBreakdown(
+      db.orders || [],
+      streamingVault,
+      rawManualRenewals,
+      db.manualCommissions || [],
+      db.products || [],
+      nowMs
+    );
 
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
@@ -609,11 +645,13 @@ async function renderDashboard(req, res) {
       },
       settings: db.settings,
       financialPeriods,
+      monthlyFinancialBreakdown,
       dailyCashierClose,
       duplicateAlertsByCode,
       duplicateCount,
       expiringRenewalReminders,
       manualRenewals,
+      weeklyRenewalsReport,
       manualCommissions,
       frequentClientsAgenda,
       quickDailyCatalog,
@@ -1320,6 +1358,7 @@ async function updateAdminConfig(req, res) {
         ? String(req.body.discordProofWebhookUrl).trim()
         : '';
 
+    let savedSettingsSnapshot = null;
     await updateDB((data) => {
       if (whatsappNumber) {
         data.settings.whatsappNumber = whatsappNumber.replace(/\s+/g, '');
@@ -1328,7 +1367,10 @@ async function updateAdminConfig(req, res) {
       data.settings.discordProofWebhookUrl =
         discordProofWebhookUrl || DEFAULT_DISCORD_PROOF_WEBHOOK_URL;
       if (req.body.discordStockWebhookUrl !== undefined) {
-        data.settings.discordStockWebhookUrl = String(req.body.discordStockWebhookUrl || '').trim();
+        const cleanStockUrl = String(req.body.discordStockWebhookUrl || '').trim();
+        data.settings.discordStockWebhookUrl = cleanStockUrl || DEFAULT_DISCORD_STOCK_WEBHOOK_URL;
+      } else if (!data.settings.discordStockWebhookUrl) {
+        data.settings.discordStockWebhookUrl = DEFAULT_DISCORD_STOCK_WEBHOOK_URL;
       }
       if (req.body.binancePayId !== undefined) {
         data.settings.binancePayId = String(req.body.binancePayId).trim();
@@ -1354,11 +1396,16 @@ async function updateAdminConfig(req, res) {
       if (req.body.cashierAvgTime !== undefined) {
         data.settings.cashierAvgTime = String(req.body.cashierAvgTime).trim() || '4 min';
       }
+      savedSettingsSnapshot = { ...data.settings };
       return data;
     });
 
+    if (savedSettingsSnapshot) {
+      syncDiscordWebhooksProfileBranding(savedSettingsSnapshot).catch(() => {});
+    }
+
     return res.redirect(
-      '/admin?notice=Configuraci%C3%B3n+de+Turno+de+Caja%2C+Discord+Webhook%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada#config-webhooks'
+      '/admin?notice=Configuraci%C3%B3n+de+Turno+de+Caja%2C+Discord+Webhooks+con+Nombre+e+Imagen%2C+Tipo+de+Cambio+USD+y+WhatsApp+guardada#config-webhooks'
     );
   } catch (error) {
     console.error('[ADMIN updateAdminConfig ERROR]:', error);
@@ -2978,6 +3025,7 @@ async function addStreamingVaultAccount(req, res) {
       totalProfiles,
       accountMode,
       durationDays,
+      providerWarrantyDays,
       expiresAt,
       assignedUserNick,
       pin,
@@ -2999,6 +3047,7 @@ async function addStreamingVaultAccount(req, res) {
       email,
       password,
       providerName,
+      providerWarrantyDays,
       totalProfiles: totalProfiles || accountMode,
       accountMode,
       durationDays,
@@ -3037,12 +3086,13 @@ async function addStreamingVaultAccount(req, res) {
  */
 async function updateStreamingVaultAccount(req, res) {
   try {
-      const {
+    const {
       vaultId,
       platform,
       customPlatform,
       accountAlias,
       providerName,
+      providerWarrantyDays,
       specificProfileNumber,
       adminOtpPortalUrl,
       costBs,
@@ -3076,6 +3126,12 @@ async function updateStreamingVaultAccount(req, res) {
       if (accountAlias !== undefined) current.accountAlias = String(accountAlias || '').trim();
       if (providerName !== undefined && String(providerName).trim() !== '') {
         current.providerName = String(providerName).trim();
+      }
+      if (providerWarrantyDays !== undefined && String(providerWarrantyDays).trim() !== '') {
+        const wDays = parseInt(providerWarrantyDays, 10);
+        if (Number.isFinite(wDays) && wDays > 0) {
+          current.providerWarrantyDays = wDays;
+        }
       }
       if (costBs !== undefined && String(costBs).trim() !== '') {
         const parsedCost = Number(String(costBs).replace(',', '.'));
@@ -3657,7 +3713,8 @@ async function deleteManualRenewal(req, res) {
  */
 async function addManualCommission(req, res) {
   try {
-    const { recipientName, recipientType, whatsapp, amountBs, concept } = req.body || {};
+    const { recipientName, recipientType, whatsapp, amountBs, paymentMethod, status, concept } =
+      req.body || {};
     if (!recipientName || !amountBs) {
       return res.redirect(
         '/admin?error=Ingresa+el+nombre+del+Cajero+o+Revendedor+y+el+monto+en+Bs#gestor-roles'
@@ -3665,7 +3722,7 @@ async function addManualCommission(req, res) {
     }
 
     const entry = createManualCommissionEntry(
-      { recipientName, recipientType, whatsapp, amountBs, concept },
+      { recipientName, recipientType, whatsapp, amountBs, paymentMethod, status, concept },
       Date.now()
     );
 
@@ -3677,7 +3734,7 @@ async function addManualCommission(req, res) {
         createAuditLogEntry(
           req.session ? req.session.user : null,
           'COMISION_MANUAL_AGREGADA',
-          `Registró comisión por pagar de ${entry.amountBs.toFixed(2)} Bs a ${entry.recipientName}`
+          `Registró comisión de ${entry.amountBs.toFixed(2)} Bs (${entry.paymentMethodLabel}) a ${entry.recipientName}`
         )
       );
       return data;
@@ -3685,7 +3742,7 @@ async function addManualCommission(req, res) {
 
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `💸 Comisión registrada: Se le debe ${entry.amountBs.toFixed(2)} Bs a ${entry.recipientName}. Puedes pedirle su QR por WhatsApp en 1 clic.`
+        `💸 Comisión registrada: ${entry.amountBs.toFixed(2)} Bs (${entry.paymentMethodLabel}) para ${entry.recipientName}.`
       )}#gestor-roles`
     );
   } catch (error) {
@@ -3695,11 +3752,11 @@ async function addManualCommission(req, res) {
 }
 
 /**
- * Actualiza el monto en Bs, WhatsApp o concepto de una comisión manual (`POST /admin/comisiones-manuales/actualizar`)
+ * Actualiza el monto en Bs, método de pago, WhatsApp o concepto de una comisión manual (`POST /admin/comisiones-manuales/actualizar`)
  */
 async function updateManualCommission(req, res) {
   try {
-    const { commissionId, amountBs, whatsapp, concept } = req.body || {};
+    const { commissionId, amountBs, paymentMethod, whatsapp, concept } = req.body || {};
     if (!commissionId) return res.redirect('/admin#gestor-roles');
 
     let targetName = '';
@@ -3713,6 +3770,21 @@ async function updateManualCommission(req, res) {
           if (Number.isFinite(parsed) && parsed > 0) {
             item.amountBs = Number(parsed.toFixed(2));
           }
+        }
+        if (paymentMethod !== undefined && String(paymentMethod).trim() !== '') {
+          const cleanM = String(paymentMethod).trim().toLowerCase();
+          item.paymentMethod =
+            cleanM === 'efectivo' || cleanM === 'binance_usdt' || cleanM === 'saldo_web'
+              ? cleanM
+              : 'qr_yape';
+          item.paymentMethodLabel =
+            item.paymentMethod === 'efectivo'
+              ? '💵 En Efectivo'
+              : item.paymentMethod === 'binance_usdt'
+              ? '🪙 Binance / USDT'
+              : item.paymentMethod === 'saldo_web'
+              ? '💳 Saldo Billetera Web'
+              : '📱 QR / Yape Bolivia';
         }
         if (whatsapp !== undefined) {
           item.whatsapp = String(whatsapp || '').replace(/[^\d+]/g, '').trim();
@@ -4230,17 +4302,22 @@ async function sendResellMeStockWebhookAction(req, res) {
       (currentSettings.discordStockWebhookUrl && currentSettings.discordStockWebhookUrl.startsWith('http')
         ? currentSettings.discordStockWebhookUrl
         : null) ||
+      DEFAULT_DISCORD_STOCK_WEBHOOK_URL ||
       currentSettings.discordWebhookUrl ||
       DEFAULT_DISCORD_WEBHOOK_URL;
 
-    const sendRes = await sendFullResellMeStockToDiscordWebhook(targetWebhookUrl, monitorResult);
+    const onlyFavorites = Boolean(req.body && String(req.body.onlyFavorites) === '1');
+    const sendRes = await sendFullResellMeStockToDiscordWebhook(targetWebhookUrl, monitorResult, {
+      onlyFavorites,
+    });
 
     if (req.query && req.query.raw === '1') {
       return res.status(200).json({
         ok: Boolean(sendRes && sendRes.ok),
-        sentMessages: sendRes ? sendRes.sentMessages : 0,
+        onlyFavorites,
+        sentMessages: sendRes ? sendRes.sentCount : 0,
         totalPlansSent: sendRes ? sendRes.totalPlansSent : 0,
-        targetChannel: currentSettings.discordStockWebhookUrl ? 'Webhook Stock Dedicado' : 'Webhook de Pedidos',
+        targetChannel: '📦 Monitor de Stock · GAMERECHARGES',
         monitorResult,
       });
     }
@@ -4248,23 +4325,109 @@ async function sendResellMeStockWebhookAction(req, res) {
     if (!sendRes || !sendRes.ok) {
       return res.redirect(
         `/admin?error=${encodeURIComponent(
-          (sendRes && sendRes.error) || 'No se pudo enviar el stock completo de ResellMe a Discord.'
+          (sendRes && sendRes.error) || 'No se pudo enviar el stock de ResellMe a Discord.'
         )}#monitor-resellme-ia`
       );
     }
 
-    const channelLabel =
-      currentSettings.discordStockWebhookUrl && currentSettings.discordStockWebhookUrl.startsWith('http')
-        ? 'Webhook de Stock'
-        : 'Webhook de Pedidos';
+    const channelLabel = onlyFavorites
+      ? '⭐ Vigilante de Stock · GAMERECHARGES'
+      : '📦 Monitor de Stock · GAMERECHARGES';
 
     return res.redirect(
       `/admin?notice=${encodeURIComponent(
-        `📢 ¡Stock completo de ResellMe enviado al ${channelLabel} en Discord! Se enviaron los ${sendRes.totalPlansSent} planes (${monitorResult.totalProductsCount} productos) con cantidad, precio en Euros, +0.99€ comisión y total en Bs.`
+        onlyFavorites
+          ? `⭐ ¡Tus ${sendRes.totalPlansSent} productos favoritos vigilados de ResellMe fueron enviados al canal de ${channelLabel} en Discord!`
+          : `📢 ¡Stock completo de ResellMe enviado a ${channelLabel} en Discord! Se enviaron los ${sendRes.totalPlansSent} planes (${monitorResult.totalProductsCount} productos) con cantidad, precio en Euros, +0.99€ comisión y total en Bs.`
       )}#monitor-resellme-ia`
     );
   } catch (error) {
     console.error('[ADMIN sendResellMeStockWebhookAction ERROR]:', error);
+    return res.redirect('/admin#monitor-resellme-ia');
+  }
+}
+
+/**
+ * #3: Renovar +1 Mes (+30d) o +1 Año (+365d) en 1 clic desde Vencimientos (`POST /admin/vencimientos/extender-rapido`)
+ */
+async function quickExtendManualRenewalAction(req, res) {
+  try {
+    const { renewalId, extendType } = req.body || {};
+    let extResult = null;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.manualRenewals)) data.manualRenewals = [];
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+
+      extResult = quickExtendManualRenewal(data.manualRenewals, data.streamingVault, {
+        renewalId,
+        extendType,
+      });
+
+      if (extResult && extResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'VENCIMIENTO_EXTENDER_RAPIDO',
+            `Extendió +${extResult.daysAdded} días la cuenta de ${extResult.item.customerName} (${extResult.item.productName}) hasta el ${extResult.newExpiresAtDisplay}`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!extResult || !extResult.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent(
+          (extResult && extResult.error) || 'No se pudo extender el vencimiento.'
+        )}#control-renovaciones`
+      );
+    }
+
+    const labelAdded = extResult.daysAdded >= 360 ? '+1 Año (+365 días)' : '+1 Mes (+30 días)';
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🔄 ${extResult.item.customerName} (${extResult.item.productName}) renovado ${labelAdded}. Nuevo vencimiento: ${extResult.newExpiresAtDisplay}.`
+      )}#control-renovaciones`
+    );
+  } catch (error) {
+    console.error('[ADMIN quickExtendManualRenewalAction ERROR]:', error);
+    return res.redirect('/admin#control-renovaciones');
+  }
+}
+
+/**
+ * #7: Marca o desmarca con estrellita ⭐ un producto/variante de ResellMe (`POST /admin/resellme/toggle-favorito`)
+ */
+async function toggleResellMeFavoritePlanAction(req, res) {
+  try {
+    const { planKey, productName } = req.body || {};
+    let toggleRes = null;
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      toggleRes = toggleResellMeFavoritePlanKey(data.settings.favoriteResellmePlanKeys, planKey);
+      if (toggleRes && toggleRes.ok) {
+        data.settings.favoriteResellmePlanKeys = toggleRes.favoriteKeys;
+      }
+      return data;
+    });
+
+    if (req.query && req.query.raw === '1') {
+      return res.status(200).json(toggleRes || { ok: false });
+    }
+
+    const label = String(productName || planKey || 'Producto').trim();
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        toggleRes && toggleRes.added
+          ? `⭐ "${label}" agregado a tus Productos Vigilados de ResellMe.`
+          : `☆ "${label}" quitado de tus Productos Vigilados.`
+      )}#monitor-resellme-ia`
+    );
+  } catch (error) {
+    console.error('[ADMIN toggleResellMeFavoritePlanAction ERROR]:', error);
     return res.redirect('/admin#monitor-resellme-ia');
   }
 }
@@ -4330,10 +4493,12 @@ module.exports = {
   deleteFrequentClient,
   checkResellMeAiStockNow,
   sendResellMeStockWebhookAction,
+  toggleResellMeFavoritePlanAction,
   answerCustomerQuestion,
   addManualRenewal,
   updateManualRenewal,
   upgradeManualRenewalToAnnualAction,
+  quickExtendManualRenewalAction,
   cancelAndFreeManualRenewal,
   reassignFreeManualRenewal,
   sendManualRenewalDiscordAlert,

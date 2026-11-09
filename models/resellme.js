@@ -554,9 +554,56 @@ function resolveJhoelBoliviaSalePrice(slugLower, varLower, priceEur, totalCostBs
   return { jhoelSalePriceBs, jhoelPlanLabel };
 }
 
+const DEFAULT_FAVORITE_RESELLME_PLAN_KEYS = [
+  'netflix::pv_aeccff8225e0a3c4a113',
+  'netflix::pv_nf_full_4k',
+  'spotify::pv_sp_fa_1m',
+  'youtube-premium::pv_yt_fa_1m',
+  'canva-pro::pv_cv_3y',
+  'capcut-pro::pv_cc_fa_1m',
+];
+
+/**
+ * #7: Activa o desactiva la estrellita ⭐ de un plan vigilado en ResellMe
+ */
+function toggleResellMeFavoritePlanKey(currentFavoritesOrSettings = null, planKeyRaw = '') {
+  const cleanKey = String(planKeyRaw || '').trim();
+  const isSettingsObj =
+    currentFavoritesOrSettings &&
+    !Array.isArray(currentFavoritesOrSettings) &&
+    typeof currentFavoritesOrSettings === 'object';
+  const rawList = isSettingsObj
+    ? currentFavoritesOrSettings.favoriteResellmePlanKeys
+    : currentFavoritesOrSettings;
+  const baseList = Array.isArray(rawList)
+    ? [...rawList]
+    : [...DEFAULT_FAVORITE_RESELLME_PLAN_KEYS];
+  if (!cleanKey) {
+    return { ok: false, added: false, favoriteKeys: baseList };
+  }
+  const idx = baseList.indexOf(cleanKey);
+  let added = false;
+  if (idx >= 0) {
+    baseList.splice(idx, 1);
+    added = false;
+  } else {
+    baseList.push(cleanKey);
+    added = true;
+  }
+  if (isSettingsObj) {
+    currentFavoritesOrSettings.favoriteResellmePlanKeys = baseList;
+  }
+  return {
+    ok: true,
+    planKey: cleanKey,
+    added,
+    favoriteKeys: baseList,
+  };
+}
+
 /**
  * Analiza TODOS los productos, variantes, stock y precios de https://resellme.xyz/products
- * (además de marcar los productos caros, detectar bajadas de precio #18 y el Netflix vigilado pv_aeccff8225e0a3c4a113).
+ * (además de marcar los productos caros, favoritos con estrellita ⭐ #7, detectar bajadas de precio #18 y el Netflix vigilado pv_aeccff8225e0a3c4a113).
  */
 function inspectResellMeExpensivePlans(products = [], options = {}) {
   const euroRateBs = Number(options.euroRateBs) > 0 ? Number(options.euroRateBs) : DEFAULT_EURO_RATE_BS;
@@ -566,10 +613,20 @@ function inspectResellMeExpensivePlans(products = [], options = {}) {
       : DEFAULT_CARD_FEE_EUR;
   const minExpensiveEur = Number(options.minExpensiveEur || 2.0);
   const prevMap = options.previousMap instanceof Map ? options.previousMap : previousPlansPriceStockMap;
+  const prevSnapshotObj =
+    options.previousPriceSnapshot && typeof options.previousPriceSnapshot === 'object'
+      ? options.previousPriceSnapshot
+      : null;
+  const favArray = Array.isArray(options.favoritePlanKeys)
+    ? options.favoritePlanKeys
+    : DEFAULT_FAVORITE_RESELLME_PLAN_KEYS;
+  const favSet = new Set(favArray.map((k) => String(k || '').trim()));
 
   let watchedNetflixPlan = null;
   const allPlans = [];
   const expensivePlans = [];
+  const favoritePlans = [];
+  const favoriteAlerts = [];
   const priceDropAlerts = [];
   const restockAlerts = [];
   let totalUnitsInStock = 0;
@@ -631,7 +688,14 @@ function inspectResellMeExpensivePlans(products = [], options = {}) {
         varLower.includes('real account');
 
       const planKey = `${prod.slug || prod.id}::${v.id || v.name}`;
-      const prevEntry = prevMap ? prevMap.get(planKey) : null;
+      const isFavorite = Boolean(
+        favSet.has(planKey) || (v.id && favSet.has(String(v.id))) || isWatchedNetflix
+      );
+      const prevEntry = prevSnapshotObj
+        ? prevSnapshotObj[planKey] || (v.id ? prevSnapshotObj[String(v.id)] : null)
+        : prevMap
+        ? prevMap.get(planKey)
+        : null;
       const priceDropped = Boolean(prevEntry && costCalc.baseEur < prevEntry.baseEur);
       const previousBaseEur = prevEntry ? prevEntry.baseEur : null;
       const justRestocked = Boolean(prevEntry && prevEntry.stock === 0 && safeStock > 0);
@@ -659,14 +723,23 @@ function inspectResellMeExpensivePlans(products = [], options = {}) {
         estimatedProfitBs,
         isWatchedNetflix,
         isWatchedTarget: isWatchedNetflix,
+        isFavorite,
         isExpensiveOrFullAccess,
         priceDropped,
+        droppedPrice: priceDropped,
         previousBaseEur,
         justRestocked,
+        enteredStock: justRestocked || safeStock > 0,
       };
 
       if (priceDropped) priceDropAlerts.push(planEntry);
       if (justRestocked) restockAlerts.push(planEntry);
+      if (isFavorite) {
+        favoritePlans.push(planEntry);
+        if (priceDropped || justRestocked || safeStock > 0) {
+          favoriteAlerts.push(planEntry);
+        }
+      }
 
       if (prevMap) {
         prevMap.set(planKey, {
@@ -687,15 +760,17 @@ function inspectResellMeExpensivePlans(products = [], options = {}) {
     }
   }
 
-  // Ordenar: primero el Netflix vigilado, luego los que tienen stock y mayor precio
+  // Ordenar: primero el Netflix vigilado, luego los favoritos ⭐, luego los que tienen stock y mayor precio
   const sortPlansFn = (a, b) => {
     if (a.isWatchedNetflix !== b.isWatchedNetflix) return a.isWatchedNetflix ? -1 : 1;
+    if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
     if (a.inStock !== b.inStock) return a.inStock ? -1 : 1;
     return b.baseEur - a.baseEur;
   };
 
   allPlans.sort(sortPlansFn);
   expensivePlans.sort(sortPlansFn);
+  favoritePlans.sort(sortPlansFn);
 
   const inStockPlansCount = allPlans.filter((p) => p.inStock).length;
   const outOfStockPlansCount = allPlans.length - inStockPlansCount;
@@ -708,6 +783,9 @@ function inspectResellMeExpensivePlans(products = [], options = {}) {
     watchedNetflixPlan,
     allPlans,
     expensivePlans,
+    favoritePlans,
+    favoriteAlerts,
+    favoritePlanKeys: favArray,
     priceDropAlerts,
     restockAlerts,
     totalProductsCount: Array.isArray(products) ? products.length : 0,
@@ -725,24 +803,34 @@ function inspectAllResellMeProducts(products = [], options = {}) {
   return inspectResellMeExpensivePlans(products, options);
 }
 
+const DEFAULT_DISCORD_STOCK_WEBHOOK_URL =
+  'https://discord.com/api/webhooks/1569437596839313550/RVarnvrx__BKaTyDJtjzt_lDEEXYeF_M_kON1QE_Jrmptmg9FN4Lc4smJskzjsRm-Luu';
+const STOCK_WEBHOOK_AVATAR_URL =
+  'https://cdn.discordapp.com/avatars/1569437596839313550/1fa098ddda30b1a0ca82e1517f12299b.png?size=512';
+
 /**
- * #18: Arma los mensajes para Discord con TODOS los productos, stock (sin importar cantidad, incluso 0)
- * y precios en Euros + comisión de tarjeta (+0.99 €) y en Bolivianos (1 € = 13.6 Bs).
- * Divide automáticamente en bloques seguros (< 3800 caracteres por embed) para que Discord acepte los 71 planes completos.
+ * #18 & #7: Arma los mensajes para Discord con TODOS los productos (o solo los Favoritos ⭐ si options.onlyFavorites=true),
+ * stock (sin importar cantidad, incluso 0) y precios en Euros + comisión de tarjeta (+0.99 €) y en Bolivianos (1 € = 13.6 Bs).
  */
-function formatResellMeStockDiscordMessages(monitorResult = {}) {
-  const allPlans = Array.isArray(monitorResult.allPlans) ? monitorResult.allPlans : [];
+function formatResellMeStockDiscordMessages(monitorResult = {}, options = {}) {
+  const onlyFavorites = Boolean(options && options.onlyFavorites);
+  const rawPlans = Array.isArray(monitorResult.allPlans) ? monitorResult.allPlans : [];
+  const targetPlans = onlyFavorites
+    ? rawPlans.filter((p) => p && (p.isFavorite || p.isWatchedNetflix))
+    : rawPlans;
   const euroRateBs = Number(monitorResult.euroRateBs || DEFAULT_EURO_RATE_BS);
   const cardFeeEur = Number(monitorResult.cardFeeEur ?? DEFAULT_CARD_FEE_EUR);
   const totalProducts = Number(monitorResult.totalProductsCount || 0);
-  const totalPlans = allPlans.length;
-  const inStockCount = allPlans.filter((p) => p.inStock).length;
+  const totalPlans = targetPlans.length;
+  const inStockCount = targetPlans.filter((p) => p.inStock).length;
   const outOfStockCount = totalPlans - inStockCount;
 
-  const lines = allPlans.map((p, idx) => {
+  const lines = targetPlans.map((p, idx) => {
     const icon = p.inStock ? '🟢' : '🔴';
+    const starTag = p.isFavorite ? '⭐ ' : '';
     const dropTag = p.priceDropped && p.previousBaseEur ? ` 📉 *(Bajó de ${p.previousBaseEur.toFixed(2)}€)*` : '';
-    return `${idx + 1}. ${icon} **${p.productName} · ${p.variantName}** — Stock: **${p.stock}** | \`${p.baseEur.toFixed(2)}€\` + \`${cardFeeEur.toFixed(2)}€\` tarj = **${p.totalEurWithCardFee.toFixed(2)}€** (**${p.totalCostBs.toFixed(2)} Bs** c/tarj · ${p.costWithoutCardFeeBs.toFixed(2)} Bs s/tarj)${dropTag}`;
+    const restockTag = p.justRestocked ? ` 🔔 *(¡Entró Stock!)*` : '';
+    return `${idx + 1}. ${icon} ${starTag}**${p.productName} · ${p.variantName}** — Stock: **${p.stock}** | \`${p.baseEur.toFixed(2)}€\` + \`${cardFeeEur.toFixed(2)}€\` tarj = **${p.totalEurWithCardFee.toFixed(2)}€** (**${p.totalCostBs.toFixed(2)} Bs** c/tarj · ${p.costWithoutCardFeeBs.toFixed(2)} Bs s/tarj)${dropTag}${restockTag}`;
   });
 
   // Dividir en bloques de 24 planes por mensaje para no superar el límite de 4096 caracteres de Discord
@@ -756,19 +844,41 @@ function formatResellMeStockDiscordMessages(monitorResult = {}) {
   return chunks.map((chunkLines, idx) => {
     const partLabel = chunks.length > 1 ? ` (Parte ${idx + 1}/${chunks.length})` : '';
     const isFirst = idx === 0;
+    const headerTitle = onlyFavorites
+      ? `⭐ Tus Productos Vigilados en ResellMe (${totalPlans} favoritos | 🟢 ${inStockCount} con stock · 🔴 ${outOfStockCount} en 0)`
+      : `📦 Reporte Completo de Stock y Precios en ResellMe (${totalProducts} productos · ${totalPlans} planes | 🟢 ${inStockCount} con stock · 🔴 ${outOfStockCount} en 0)`;
+
+    const webhookUsername = onlyFavorites
+      ? '⭐ Vigilante de Stock · GAMERECHARGES'
+      : '📦 Monitor de Stock · GAMERECHARGES';
+    const authorLabel = onlyFavorites
+      ? '⭐ Productos Favoritos Vigilados · ResellMe'
+      : '📦 Monitor de Stock y Precios · ResellMe';
+
     return {
-      username: 'Caja GAMERECHARGES · Stock ResellMe',
+      username: webhookUsername,
+      avatar_url: STOCK_WEBHOOK_AVATAR_URL,
       content: isFirst
-        ? `📦 **Reporte Completo de Stock y Precios en ResellMe** (${totalProducts} productos · ${totalPlans} planes | 🟢 ${inStockCount} con stock · 🔴 ${outOfStockCount} en 0 | Cambio: **1€ = ${euroRateBs} Bs** + **${cardFeeEur}€ comisión tarjeta**)`
+        ? `**${headerTitle}** — Cambio: **1€ = ${euroRateBs} Bs** + **${cardFeeEur}€ comisión tarjeta**`
         : undefined,
       embeds: [
         {
-          title: `📋 Lista Completa ResellMe.xyz/products${partLabel}`,
+          author: {
+            name: authorLabel,
+            icon_url: STOCK_WEBHOOK_AVATAR_URL,
+          },
+          title: onlyFavorites
+            ? `⭐ Alertas y Stock de Mis Favoritos ResellMe${partLabel}`
+            : `📋 Lista Completa ResellMe.xyz/products${partLabel}`,
           url: WATCHED_CATALOG_URL,
-          color: 0x06b6d4,
+          color: onlyFavorites ? 0xf59e0b : 0x06b6d4,
+          thumbnail: {
+            url: STOCK_WEBHOOK_AVATAR_URL,
+          },
           description: chunkLines.join('\n').slice(0, 4000),
           footer: {
-            text: `GAMERECHARGES Bolivia · Tasa 1€ = ${euroRateBs} Bs (+${cardFeeEur}€ comisión pago con tarjeta)`,
+            text: `${webhookUsername} · Tasa 1€ = ${euroRateBs} Bs (+${cardFeeEur}€ comisión pago con tarjeta)`,
+            icon_url: STOCK_WEBHOOK_AVATAR_URL,
           },
           timestamp: new Date().toISOString(),
         },
@@ -778,16 +888,16 @@ function formatResellMeStockDiscordMessages(monitorResult = {}) {
 }
 
 /**
- * #18: Envía TODOS los stocks y precios de ResellMe al Webhook de Discord configurado
- * (usa `settings.discordStockWebhookUrl` si existe, o por defecto `settings.discordWebhookUrl` de Pedidos).
+ * #18 & #7: Envía los stocks y precios de ResellMe al Webhook de Discord configurado
+ * (soporta enviar todo el catálogo o solo los Favoritos ⭐ con `options.onlyFavorites = true`).
  */
-async function sendFullResellMeStockToDiscordWebhook(webhookUrl, monitorResult = {}) {
-  const cleanUrl = String(webhookUrl || '').trim();
+async function sendFullResellMeStockToDiscordWebhook(webhookUrl, monitorResult = {}, options = {}) {
+  const cleanUrl = String(webhookUrl || DEFAULT_DISCORD_STOCK_WEBHOOK_URL).trim();
   if (!cleanUrl || !cleanUrl.startsWith('https://discord.com/api/webhooks/')) {
     return { ok: false, error: 'URL de Webhook de Discord no válida.' };
   }
 
-  const payloads = formatResellMeStockDiscordMessages(monitorResult);
+  const payloads = formatResellMeStockDiscordMessages(monitorResult, options);
   let sentCount = 0;
 
   for (let i = 0; i < payloads.length; i++) {
@@ -815,10 +925,19 @@ async function sendFullResellMeStockToDiscordWebhook(webhookUrl, monitorResult =
     }
   }
 
+  const targetCount =
+    options && options.onlyFavorites
+      ? Array.isArray(monitorResult.favoritePlans)
+        ? monitorResult.favoritePlans.length
+        : 0
+      : Array.isArray(monitorResult.allPlans)
+      ? monitorResult.allPlans.length
+      : 0;
+
   return {
     ok: true,
     sentCount,
-    totalPlansSent: Array.isArray(monitorResult.allPlans) ? monitorResult.allPlans.length : 0,
+    totalPlansSent: targetCount,
   };
 }
 
@@ -833,11 +952,15 @@ async function runAiResellMeStockMonitor(customKey = null, settings = {}) {
     settings.providerCardFeeEur !== undefined && settings.providerCardFeeEur !== null
       ? Number(settings.providerCardFeeEur)
       : DEFAULT_CARD_FEE_EUR;
+  const favoritePlanKeys = Array.isArray(settings.favoriteResellmePlanKeys)
+    ? settings.favoriteResellmePlanKeys
+    : DEFAULT_FAVORITE_RESELLME_PLAN_KEYS;
 
   const prodRes = await getResellMeProducts(customKey);
   const inspected = inspectResellMeExpensivePlans(prodRes.products || [], {
     euroRateBs,
     cardFeeEur,
+    favoritePlanKeys,
   });
 
   const nf = inspected.watchedNetflixPlan;
@@ -939,6 +1062,9 @@ Haz un resumen corto (máximo 4 líneas) diciéndole a Jhoel:
     watchedNetflixPlan: nf,
     allPlans: inspected.allPlans,
     expensivePlans: inspected.expensivePlans,
+    favoritePlans: inspected.favoritePlans,
+    favoriteAlerts: inspected.favoriteAlerts,
+    favoritePlanKeys: inspected.favoritePlanKeys,
     priceDropAlerts: inspected.priceDropAlerts,
     restockAlerts: inspected.restockAlerts,
     totalProductsCount: inspected.totalProductsCount,
@@ -971,9 +1097,13 @@ module.exports = {
   DEFAULT_API_KEY,
   DEFAULT_EURO_RATE_BS,
   DEFAULT_CARD_FEE_EUR,
+  DEFAULT_DISCORD_STOCK_WEBHOOK_URL,
+  STOCK_WEBHOOK_AVATAR_URL,
   WATCHED_CATALOG_URL,
   WATCHED_NETFLIX_URL,
   WATCHED_NETFLIX_PLAN_ID,
+  DEFAULT_FAVORITE_RESELLME_PLAN_KEYS,
+  toggleResellMeFavoritePlanKey,
   getResellMeBalance,
   getResellMeProducts,
   createResellMeOrder,

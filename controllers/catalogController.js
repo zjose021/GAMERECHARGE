@@ -56,6 +56,7 @@ const {
   syncPublicProductsStockWithVault,
   buildStreamingDurationPlans,
   buildStreamingDuoProfilePlans,
+  buildCrossServiceStreamingCombos,
 } = require('../models/operationsHub');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -446,6 +447,11 @@ async function renderProductDetail(req, res) {
       { ...game, packages: enrichedPackages },
       usdRateNow
     );
+    const crossServiceCombos = buildCrossServiceStreamingCombos(
+      game,
+      syncedAllProducts,
+      usdRateNow
+    );
 
     // Si acaba de crear un pedido, buscarlo para mostrar confirmación inmediata + su firma de recibo
     let createdOrder = null;
@@ -490,6 +496,7 @@ async function renderProductDetail(req, res) {
       passPackages,
       streamingDurationPlans,
       streamingDuoPlans,
+      crossServiceCombos,
       allGames: syncedAllProducts,
       savedGamePlayerIds,
       gameProofs,
@@ -582,12 +589,10 @@ async function createOrder(req, res) {
       );
     }
 
-    const duoCandidates = buildStreamingDuoProfilePlans(
-      game,
-      Number((db.settings && db.settings.usdExchangeRate) || 12.3)
-    );
+    const usdRateOrder = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+    const duoCandidates = buildStreamingDuoProfilePlans(game, usdRateOrder);
     const matchedDuo = duoCandidates.find((d) => d.packageId === packageId);
-    const pkg =
+    const rawPkg =
       (game.packages || []).find((p) => p.id === packageId) ||
       (matchedDuo
         ? {
@@ -600,9 +605,21 @@ async function createOrder(req, res) {
           }
         : null) ||
       game.packages[0];
-    if (!pkg) {
+    if (!rawPkg) {
       return res.redirect(`/juego/${game.slug}?orderError=Paquete+no+v%C3%A1lido`);
     }
+
+    // #11: Si el cliente marcó un Combo de 2 servicios distintos (ej. Netflix + Spotify por +45 Bs), sumarlo al paquete
+    const comboAddonId = req.body && req.body.comboAddonId ? String(req.body.comboAddonId).trim() : '';
+    const comboList = buildCrossServiceStreamingCombos(game, db.products || [], usdRateOrder);
+    const matchedCombo = comboAddonId ? comboList.find((c) => c.id === comboAddonId) : null;
+    const pkg = matchedCombo
+      ? {
+          ...rawPkg,
+          name: `${rawPkg.name} ${matchedCombo.shortLabel}`,
+          priceBs: Number((Number(rawPkg.priceBs || 0) + Number(matchedCombo.comboPriceBs || 0)).toFixed(2)),
+        }
+      : rawPkg;
 
     if (modality === 'account' && !playerId) {
       return res.redirect(

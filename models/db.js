@@ -30,7 +30,8 @@ const DEFAULT_SCHEMA = {
       'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo',
     discordProofWebhookUrl:
       'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7',
-    discordStockWebhookUrl: '',
+    discordStockWebhookUrl:
+      'https://discord.com/api/webhooks/1569437596839313550/RVarnvrx__BKaTyDJtjzt_lDEEXYeF_M_kON1QE_Jrmptmg9FN4Lc4smJskzjsRm-Luu',
     lastBackupAt: null,
     doubleGpEvent: {
       active: false,
@@ -47,6 +48,14 @@ const DEFAULT_SCHEMA = {
     euroExchangeRateBs: 13.6, // 1 EUR = 13.60 Bs
     providerCardFeeEur: 0.99, // +0.99 EUR comisión de pago con tarjeta en ResellMe
     watchedResellmeUrl: 'https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113',
+    favoriteResellmePlanKeys: [
+      'netflix::pv_aeccff8225e0a3c4a113',
+      'netflix::pv_nf_full_4k',
+      'spotify::pv_sp_fa_1m',
+      'youtube-premium::pv_yt_fa_1m',
+      'canva-pro::pv_cv_3y',
+      'capcut-pro::pv_cc_fa_1m',
+    ],
     lastAdminSeenAt: new Date().toISOString(),
     bankStatusNotice:
       '⚡ Yape Bolivia, Soli, Tigo Money y Binance Pay (xzjhoel) operando al toque · ⚠️ Banco Unión puede demorar ~3 a 5 min en reflejar QR',

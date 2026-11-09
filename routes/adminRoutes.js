@@ -98,6 +98,7 @@ router.post('/clientes-frecuentes/eliminar', adminController.deleteFrequentClien
 router.post('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
 router.get('/resellme/check-ai-stock', adminController.checkResellMeAiStockNow);
 router.post('/resellme/send-stock-webhook', adminController.sendResellMeStockWebhookAction);
+router.post('/resellme/toggle-favorito', adminController.toggleResellMeFavoritePlanAction);
 
 // Bloque C (#32): Responder Preguntas Reales de Visitantes desde Caja
 router.post('/responder-pregunta', adminController.answerCustomerQuestion);
@@ -106,6 +107,7 @@ router.post('/responder-pregunta', adminController.answerCustomerQuestion);
 router.post('/vencimientos/agregar', adminController.addManualRenewal);
 router.post('/vencimientos/actualizar', adminController.updateManualRenewal);
 router.post('/vencimientos/pasar-anual', adminController.upgradeManualRenewalToAnnualAction);
+router.post('/vencimientos/extender-rapido', adminController.quickExtendManualRenewalAction);
 router.post('/vencimientos/cancelar-liberar', adminController.cancelAndFreeManualRenewal);
 router.post('/vencimientos/reasignar', adminController.reassignFreeManualRenewal);
 router.post('/vencimientos/notificar-discord', adminController.sendManualRenewalDiscordAlert);

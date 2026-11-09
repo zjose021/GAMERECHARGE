@@ -391,6 +391,79 @@
       </div>
     </div>
 
+    <!-- #17: RESUMEN DE GANANCIAS POR MES (NOVIEMBRE, DICIEMBRE, ETC.) CON SELECTOR EN VIVO -->
+    <%
+      const mfb = (typeof monthlyFinancialBreakdown !== 'undefined' && monthlyFinancialBreakdown)
+        ? monthlyFinancialBreakdown
+        : { months: [], totals: { grossRevenueBs: 0, providerCostBs: 0, resellerCommissionsBs: 0, netProfitBs: 0, ordersCount: 0 } };
+      const mfbMonths = Array.isArray(mfb.months) ? mfb.months : [];
+    %>
+    <div id="resumen-ganancias-por-mes" class="rounded-xl bg-[#0b0f17] border border-emerald-500/35 p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-display font-black block">
+            📅 #17 RESUMEN DE GANANCIAS POR MES (WEB + BÓVEDA STREAMING)
+          </span>
+          <h3 class="font-display font-bold text-sm text-white">
+            Comparativa Mensual de Ventas Brutas, Costos de Proveedor y Ganancia Limpia
+          </h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="finance-month-selector" class="text-[11px] text-gray-300 font-bold">Filtrar mes:</label>
+          <select
+            id="finance-month-selector"
+            onchange="window.filterMonthlyProfitRow(this.value)"
+            class="px-3 py-1.5 rounded-lg bg-[#121824] border border-emerald-400/40 text-xs text-emerald-200 font-display font-bold"
+          >
+            <option value="all">📊 Ver Todos los Meses (<%= mfbMonths.length %>)</option>
+            <% mfbMonths.forEach(function(mItem) { %>
+              <option value="<%= mItem.monthKey %>">🗓️ <%= mItem.label %> (+<%= formatBs(mItem.netProfitBs) %> Bs)</option>
+            <% }); %>
+          </select>
+        </div>
+      </div>
+
+      <% if (mfbMonths.length === 0) { %>
+        <p class="text-xs text-gray-400">Aún no hay ventas cerradas por mes para mostrar el desglose.</p>
+      <% } else { %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="monthly-profit-cards-grid">
+          <% mfbMonths.forEach(function(mItem) { %>
+            <div
+              class="monthly-profit-card rounded-lg bg-[#111723] border border-white/10 p-3 space-y-1.5 text-xs"
+              data-month-key="<%= mItem.monthKey %>"
+            >
+              <div class="flex items-center justify-between">
+                <strong class="font-display font-black text-white text-sm">🗓️ <%= mItem.label %></strong>
+                <span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono text-gray-300">
+                  <%= mItem.ordersCount %> venta(s)
+                </span>
+              </div>
+              <div class="flex items-baseline justify-between pt-1">
+                <span class="text-[11px] text-gray-400">Ganancia Limpia:</span>
+                <strong class="font-mono font-black text-base <%= mItem.netProfitBs >= 0 ? 'text-emerald-400' : 'text-rose-400' %>">
+                  <%= mItem.netProfitBs >= 0 ? '+' : '' %><%= formatBs(mItem.netProfitBs) %> Bs
+                </strong>
+              </div>
+              <div class="pt-1.5 border-t border-white/5 grid grid-cols-3 gap-1 text-[10px] font-mono text-gray-300">
+                <span>💰 Bruto: <strong class="text-cyan-300"><%= formatBs(mItem.grossRevenueBs) %></strong></span>
+                <span>💸 Costo: <strong class="text-amber-300"><%= formatBs(mItem.providerCostBs) %></strong></span>
+                <span>🤝 Com.: <strong class="text-rose-300">-<%= formatBs(mItem.resellerCommissionsBs) %></strong></span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+        <script>
+          window.filterMonthlyProfitRow = function(selectedKey) {
+            var cards = document.querySelectorAll('.monthly-profit-card');
+            for (var i = 0; i < cards.length; i++) {
+              var k = cards[i].getAttribute('data-month-key');
+              cards[i].style.display = (!selectedKey || selectedKey === 'all' || k === selectedKey) ? '' : 'none';
+            }
+          };
+        </script>
+      <% } %>
+    </div>
+
     <!-- Simulador Interactivo de Ganancia Neta y Conversor USD <-> Bs (1 USD = 12.11 Bs) -->
     <div class="rounded-xl bg-[#0d121a] border border-cyan-500/25 p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -816,6 +889,18 @@
           >
             🙈 Ocultar Claves (Modo Captura)
           </button>
+          <!-- #9: COPIAR TODOS LOS VENCIMIENTOS DE LA SEMANA PARA WHATSAPP EN 1 CLIC -->
+          <% if (typeof weeklyRenewalsReport !== 'undefined' && weeklyRenewalsReport && weeklyRenewalsReport.text) { %>
+            <button
+              type="button"
+              id="btn-copy-weekly-renewals"
+              onclick="navigator.clipboard.writeText(<%= JSON.stringify(weeklyRenewalsReport.text) %>); this.textContent = '✅ Lista Semanal Copiada (' + <%= Number(weeklyRenewalsReport.count || 0) %> + ')'; var selfBtn = this; setTimeout(function(){ selfBtn.textContent = '📋 Copiar Vencimientos de la Semana (WhatsApp)'; }, 2400);"
+              class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-[11px] cursor-pointer shadow"
+              title="Copia en texto plano todos los clientes que vencen en los próximos 7 días o tienen pago pendiente para pegarlo en tu WhatsApp"
+            >
+              📋 Copiar Vencimientos de la Semana (WhatsApp)
+            </button>
+          <% } %>
         </div>
         <span class="text-[11px] text-gray-400">
           Si un cliente no va a renovar, pulsa <strong>"🚫 No va a renovar (Pasar a Libre)"</strong> para liberar el producto.
@@ -1063,6 +1148,30 @@
                         title="Publicar esta venta de WhatsApp como Proof Completo en el canal de Compras de Discord"
                       >
                         🏆 Enviar Proof (Compras)
+                      </button>
+                    </form>
+
+                    <!-- #3: RENOVAR +1 MES (+30D) O +1 AÑO (+365D) EN 1 CLIC SIN ABRIR EL CALENDARIO -->
+                    <form action="/admin/vencimientos/extender-rapido" method="POST" class="inline">
+                      <input type="hidden" name="renewalId" value="<%= item.id %>" />
+                      <input type="hidden" name="extendMode" value="1_mes" />
+                      <button
+                        type="submit"
+                        class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-[11px] font-display font-bold text-emerald-200 cursor-pointer"
+                        title="Suma +1 Mes (+30 días) directo a su fecha de vencimiento y lo marca pagado"
+                      >
+                        🔄 +1 Mes (+30d)
+                      </button>
+                    </form>
+                    <form action="/admin/vencimientos/extender-rapido" method="POST" class="inline">
+                      <input type="hidden" name="renewalId" value="<%= item.id %>" />
+                      <input type="hidden" name="extendMode" value="1_ano" />
+                      <button
+                        type="submit"
+                        class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[11px] font-display font-bold text-cyan-200 cursor-pointer"
+                        title="Suma +1 Año (+365 días) directo a su fecha de vencimiento y lo marca pagado"
+                      >
+                        🔄 +1 Año (+365d)
                       </button>
                     </form>
 
@@ -2351,34 +2460,75 @@
         </div>
 
         <form action="/admin/config" method="POST" class="space-y-3">
-          <div>
-            <label class="block text-xs text-indigo-300 mb-1 font-semibold">📦 URL de Discord Webhook de PEDIDOS (Alertas de Nuevos Pedidos #GR-XXXX)</label>
+          <div class="rounded-xl bg-[#0d1118] border border-indigo-500/30 p-3 space-y-2">
+            <div class="flex items-center gap-3">
+              <img
+                src="/assets/webhooks/pedidos-avatar.jpg"
+                alt="Caja GAMERECHARGES Pedidos"
+                class="w-10 h-10 rounded-full object-cover border-2 border-indigo-400/60 shrink-0 shadow"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-display font-bold text-white">🛒 Caja GAMERECHARGES · Pedidos</span>
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/35 text-[9px] font-bold text-indigo-200 uppercase">Avatar + Nombre Activo</span>
+                </div>
+                <p class="text-[10px] text-gray-400">Recibe nuevos pedidos #GR-XXXX y alertas de ⏰ Control de Vencimientos</p>
+              </div>
+            </div>
             <input
               type="url"
               name="discordWebhookUrl"
               value="<%= settings.discordWebhookUrl || 'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo' %>"
               placeholder="https://discord.com/api/webhooks/..."
-              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-indigo-500/35 text-xs text-white placeholder-gray-500"
+              class="w-full px-3.5 py-2 rounded-xl bg-[#090b0f] border border-indigo-500/35 text-xs text-white placeholder-gray-500"
             />
           </div>
-          <div>
-            <label class="block text-xs text-emerald-400 mb-1 font-semibold">✅ URL de Discord Webhook de COMPRAS / PROOFS (Compras Verificadas y Proofs Guardados)</label>
+
+          <div class="rounded-xl bg-[#0d1118] border border-emerald-500/30 p-3 space-y-2">
+            <div class="flex items-center gap-3">
+              <img
+                src="/assets/webhooks/proofs-avatar.jpg"
+                alt="Entregas y Proofs GAMERECHARGES"
+                class="w-10 h-10 rounded-full object-cover border-2 border-emerald-400/60 shrink-0 shadow"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-display font-bold text-white">✅ Entregas &amp; Proofs · GAMERECHARGES</span>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/35 text-[9px] font-bold text-emerald-200 uppercase">Avatar + Nombre Activo</span>
+                </div>
+                <p class="text-[10px] text-gray-400">Publica entregas completadas, referencias de chat y 💳 Billetera Web · GAMERECHARGES</p>
+              </div>
+            </div>
             <input
               type="url"
               name="discordProofWebhookUrl"
               value="<%= settings.discordProofWebhookUrl || 'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7' %>"
               placeholder="https://discord.com/api/webhooks/..."
-              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-emerald-500/35 text-xs text-white placeholder-gray-500"
+              class="w-full px-3.5 py-2 rounded-xl bg-[#090b0f] border border-emerald-500/35 text-xs text-white placeholder-gray-500"
             />
           </div>
-          <div>
-            <label class="block text-xs text-cyan-300 mb-1 font-semibold">📊 URL de Discord Webhook de STOCK RESELLME (Opcional — si lo dejas vacío usa el Webhook de Pedidos)</label>
+
+          <div class="rounded-xl bg-[#0d1118] border border-cyan-500/30 p-3 space-y-2">
+            <div class="flex items-center gap-3">
+              <img
+                src="/assets/webhooks/stock-avatar.jpg"
+                alt="Monitor de Stock GAMERECHARGES"
+                class="w-10 h-10 rounded-full object-cover border-2 border-cyan-400/60 shrink-0 shadow"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-display font-bold text-white">📦 Monitor de Stock · GAMERECHARGES</span>
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/35 text-[9px] font-bold text-cyan-200 uppercase">Avatar + Nombre Activo</span>
+                </div>
+                <p class="text-[10px] text-gray-400">Canal exclusivo para el reporte de 37 productos / 75 planes de ResellMe y ⭐ Vigilante de Stock</p>
+              </div>
+            </div>
             <input
               type="url"
               name="discordStockWebhookUrl"
-              value="<%= settings.discordStockWebhookUrl || '' %>"
-              placeholder="Déjalo vacío para mandar el stock al Webhook de Pedidos, o pega aquí otro webhook cuando lo tengas"
-              class="w-full px-3.5 py-2 rounded-xl bg-[#0d0f12] border border-cyan-500/35 text-xs text-white placeholder-gray-500"
+              value="<%= settings.discordStockWebhookUrl || 'https://discord.com/api/webhooks/1569437596839313550/RVarnvrx__BKaTyDJtjzt_lDEEXYeF_M_kON1QE_Jrmptmg9FN4Lc4smJskzjsRm-Luu' %>"
+              placeholder="https://discord.com/api/webhooks/..."
+              class="w-full px-3.5 py-2 rounded-xl bg-[#090b0f] border border-cyan-500/35 text-xs text-white placeholder-gray-500"
             />
           </div>
           <div>
@@ -3944,14 +4094,14 @@
 
           <form action="/admin/comisiones-manuales/agregar" method="POST" class="p-3.5 rounded-xl bg-[#121722] border border-emerald-500/30 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <div class="sm:col-span-4">
+              <div class="sm:col-span-3">
                 <label class="block text-[10px] uppercase font-bold text-gray-300 mb-1">Nombre (Cajero o Revendedor WhatsApp)</label>
                 <input
                   type="text"
                   name="recipientName"
                   list="cashiers-and-resellers-Suggestions"
                   required
-                  placeholder="Ej: Carlos WhatsApp / Shirley / Leo"
+                  placeholder="Ej: Kennet / Shirley / Leo"
                   class="w-full px-3 py-2 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
@@ -3962,31 +4112,44 @@
                   name="recipientType"
                   class="w-full px-2.5 py-2 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white focus:border-emerald-400 focus:outline-none"
                 >
-                  <option value="revendedor_wa">📲 Revendedor WhatsApp (No registrado)</option>
+                  <option value="revendedor_wa">📲 Revendedor WhatsApp</option>
                   <option value="cajero">🧑‍💻 Cajero de Turno</option>
                   <option value="revendedor_web">🤝 Revendedor Web</option>
                 </select>
               </div>
 
               <div class="sm:col-span-2">
-                <label class="block text-[10px] uppercase font-bold text-emerald-300 mb-1">Se debe (en Bs)</label>
+                <label class="block text-[10px] uppercase font-bold text-emerald-300 mb-1">Monto (en Bs)</label>
                 <input
                   type="number"
                   name="amountBs"
                   step="0.5"
                   min="0.5"
                   required
-                  placeholder="Ej: 25"
+                  placeholder="Ej: 10"
                   class="w-full px-3 py-2 rounded-lg bg-[#0b0e14] border border-emerald-400/50 text-xs font-mono font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
                 />
               </div>
 
-              <div class="sm:col-span-3">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">Forma de Pago</label>
+                <select
+                  name="paymentMethod"
+                  class="w-full px-2.5 py-2 rounded-lg bg-[#0b0e14] border border-amber-400/40 text-xs text-amber-200 font-semibold focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="efectivo">💵 En Efectivo</option>
+                  <option value="qr_yape">📱 QR / Yape Bolivia</option>
+                  <option value="binance_usdt">🪙 Binance / USDT</option>
+                  <option value="saldo_web">💳 Saldo Billetera Web</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
                 <label class="block text-[10px] uppercase font-bold text-gray-300 mb-1">WhatsApp (Opcional)</label>
                 <input
                   type="text"
                   name="whatsapp"
-                  placeholder="Ej: 71234567 o 591..."
+                  placeholder="Ej: 64609473 o 591..."
                   class="w-full px-3 py-2 rounded-lg bg-[#0b0e14] border border-white/15 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
@@ -3996,9 +4159,16 @@
               <input
                 type="text"
                 name="concept"
-                placeholder="Motivo opcional (Ej: Comisión por 5 Spotify vendidos en WhatsApp / Turno noche)"
+                placeholder="Motivo opcional (Ej: Comisión de 10 Bs en efectivo por venta de WhatsApp)"
                 class="flex-1 px-3 py-2 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white focus:border-emerald-400 focus:outline-none"
               />
+              <select
+                name="status"
+                class="px-2.5 py-2 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white font-semibold"
+              >
+                <option value="pendiente">⏳ Se debe comisión</option>
+                <option value="pagado">✅ Comisión ya pagada</option>
+              </select>
               <button
                 type="submit"
                 class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider transition-all shrink-0 cursor-pointer"
@@ -4026,6 +4196,9 @@
                         <span class="px-2 py-0.5 rounded bg-white/10 text-gray-200 text-[10px] font-semibold">
                           <%= item.recipientTypeLabel %>
                         </span>
+                        <span class="px-2 py-0.5 rounded <%= item.paymentMethod === 'efectivo' ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/35' %> text-[10px] font-bold">
+                          <%= item.paymentMethodLabel || '💵 En Efectivo' %>
+                        </span>
                         <span class="text-[10px] text-gray-400 font-mono">
                           📅 <%= item.createdAtDisplay %>
                         </span>
@@ -4033,9 +4206,9 @@
 
                       <p class="text-sm text-white font-semibold">
                         <% if (item.isPaid) { %>
-                          Se pagó <strong class="text-emerald-300 font-mono"><%= item.amountFormatted %> Bs</strong> de comisión a <strong class="text-white"><%= item.recipientName %></strong>
+                          Comisión de <strong class="text-emerald-300 font-mono"><%= item.amountFormatted %> Bs</strong> (<%= item.paymentMethodLabel || '💵 En Efectivo' %>) para <strong class="text-white"><%= item.recipientName %></strong>
                         <% } else { %>
-                          Se debe <strong class="text-amber-300 font-mono text-base"><%= item.amountFormatted %> Bs</strong> de comisión a <strong class="text-white"><%= item.recipientName %></strong>
+                          Se debe <strong class="text-amber-300 font-mono text-base"><%= item.amountFormatted %> Bs</strong> (<%= item.paymentMethodLabel || '💵 En Efectivo' %>) de comisión a <strong class="text-white"><%= item.recipientName %></strong>
                         <% } %>
                       </p>
 
@@ -4049,7 +4222,7 @@
                       </p>
                     </div>
 
-                    <!-- Botón principal para pedir QR por WhatsApp -->
+                    <!-- Botón principal para avisar por WhatsApp -->
                     <div class="flex flex-wrap items-center gap-1.5">
                       <a
                         href="<%= item.whatsappRequestQrUrl %>"
@@ -4057,12 +4230,12 @@
                         rel="noopener noreferrer"
                         class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-500/10"
                       >
-                        📲 Enviar mensaje pidiendo su QR (<%= item.amountFormatted %> Bs)
+                        📲 <%= item.paymentMethod === 'efectivo' ? `Escribir por WhatsApp (${item.amountFormatted} Bs Efectivo)` : `Pedir su QR (${item.amountFormatted} Bs)` %>
                       </a>
                     </div>
                   </div>
 
-                  <!-- Controles rápidos: Editar Bs / WhatsApp, Marcar Pagado/Pendiente y Eliminar -->
+                  <!-- Controles rápidos: Editar Bs / Forma de Pago / WhatsApp, Marcar Pagado/Pendiente y Eliminar -->
                   <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
                     <form action="/admin/comisiones-manuales/actualizar" method="POST" class="flex flex-wrap items-center gap-1.5">
                       <input type="hidden" name="commissionId" value="<%= item.id %>" />
@@ -4075,12 +4248,21 @@
                         value="<%= item.amountBs %>"
                         class="w-20 px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs font-mono font-bold text-amber-300"
                       />
+                      <select
+                        name="paymentMethod"
+                        class="px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/35 text-xs font-semibold text-amber-200"
+                      >
+                        <option value="efectivo" <%= item.paymentMethod === 'efectivo' ? 'selected' : '' %>>💵 En Efectivo</option>
+                        <option value="qr_yape" <%= (!item.paymentMethod || item.paymentMethod === 'qr_yape') ? 'selected' : '' %>>📱 QR / Yape</option>
+                        <option value="binance_usdt" <%= item.paymentMethod === 'binance_usdt' ? 'selected' : '' %>>🪙 Binance USDT</option>
+                        <option value="saldo_web" <%= item.paymentMethod === 'saldo_web' ? 'selected' : '' %>>💳 Saldo Web</option>
+                      </select>
                       <input
                         type="text"
                         name="whatsapp"
                         value="<%= item.whatsapp || '' %>"
                         placeholder="WhatsApp (591...)"
-                        class="w-32 px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs font-mono text-white"
+                        class="w-28 px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs font-mono text-white"
                       />
                       <input
                         type="text"
@@ -4093,12 +4275,12 @@
                         type="submit"
                         class="px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-[11px] cursor-pointer"
                       >
-                        💾 Guardar Bs
+                        💾 Guardar
                       </button>
                     </form>
 
                     <div class="flex items-center gap-1.5">
-                      <form action="/admin/comisiones-manuales/toggle-pago" method="POST" class="inline">
+                      <form action="/admin/comisiones-manuales/toggle-pago" method="POST" method="POST" class="inline">
                         <input type="hidden" name="commissionId" value="<%= item.id %>" />
                         <button
                           type="submit"
@@ -4261,14 +4443,25 @@
                 🔍 Revisar Todos con IA
               </button>
             </form>
-            <!-- #18: MANDAR TODO EL STOCK Y PRECIOS DE RESELLME (EN BS Y EUROS + COMISIÓN) AL WEBHOOK DE PEDIDOS -->
+            <!-- #18: MANDAR TODO EL STOCK Y PRECIOS DE RESELLME (EN BS Y EUROS + COMISIÓN) AL WEBHOOK DE STOCK -->
             <form action="/admin/resellme/send-stock-webhook" method="POST" class="inline">
               <button
                 type="submit"
                 class="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-display font-black text-[11px] cursor-pointer shadow-lg shadow-indigo-500/20"
-                title="Manda los 37 productos y 71 planes de ResellMe (con cantidad, precio en €, +0.99€ tarjeta y precio en Bs) al Webhook de Pedidos en Discord"
+                title="Manda los 37 productos y 75 planes de ResellMe (con cantidad, precio en €, +0.99€ tarjeta y precio en Bs) al Webhook 📦 Monitor de Stock · GAMERECHARGES en Discord"
               >
-                📢 Mandar Todo el Stock a Discord (<%= (settings && settings.discordStockWebhookUrl) ? 'Webhook Stock' : 'Webhook Pedidos' %>)
+                📢 Mandar Todo el Stock a Discord (📦 Monitor de Stock)
+              </button>
+            </form>
+            <!-- #7: MANDAR SOLO MIS PRODUCTOS FAVORITOS VIGILADOS A DISCORD EN 1 CLIC -->
+            <form action="/admin/resellme/send-stock-webhook" method="POST" class="inline">
+              <input type="hidden" name="onlyFavorites" value="1" />
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-display font-black text-[11px] cursor-pointer shadow-lg shadow-amber-500/20"
+                title="Envía a Discord únicamente tus productos marcados con ⭐ Favorito (con alerta si tienen stock o bajaron de precio)"
+              >
+                ⭐ Mandar Solo Favoritos a Discord (<%= allRmPlans.filter(p => p.isFavorite).length %>)
               </button>
             </form>
           </div>
@@ -4315,6 +4508,13 @@
               </button>
               <button
                 type="button"
+                onclick="window.filterRmAiPlans('favorites', this)"
+                class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 font-display font-bold text-[10px] cursor-pointer"
+              >
+                ⭐ Mis Vigilados (<%= allRmPlans.filter(p => p.isFavorite).length %>)
+              </button>
+              <button
+                type="button"
                 onclick="window.filterRmAiPlans('instock', this)"
                 class="rm-ai-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-300 font-display font-bold text-[10px] cursor-pointer"
               >
@@ -4347,21 +4547,34 @@
           <div id="rm-ai-plans-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
             <% allRmPlans.forEach(function(pl) { %>
               <div
-                class="rm-ai-plan-card p-2.5 rounded-lg bg-[#090d14] border <%= pl.isWatchedTarget ? 'border-cyan-400/60 ring-1 ring-cyan-400/30' : pl.inStock ? 'border-emerald-500/30' : 'border-rose-500/25 opacity-80' %> flex flex-col justify-between gap-1 text-[11px]"
+                class="rm-ai-plan-card p-2.5 rounded-lg bg-[#090d14] border <%= pl.isFavorite ? 'border-amber-400/60 ring-1 ring-amber-400/25' : pl.isWatchedTarget ? 'border-cyan-400/60 ring-1 ring-cyan-400/30' : pl.inStock ? 'border-emerald-500/30' : 'border-rose-500/25 opacity-80' %> flex flex-col justify-between gap-1 text-[11px]"
                 data-instock="<%= pl.inStock ? '1' : '0' %>"
                 data-expensive="<%= pl.isExpensiveOrFullAccess ? '1' : '0' %>"
+                data-favorite="<%= pl.isFavorite ? '1' : '0' %>"
                 data-search="<%= (pl.productName + ' ' + pl.variantName + ' ' + pl.slug).toLowerCase() %>"
               >
                 <div class="flex items-center justify-between gap-1">
-                  <a
-                    href="<%= pl.directUrl %>"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-display font-bold text-white hover:text-cyan-300 truncate"
-                    title="<%= pl.productName %> · <%= pl.variantName %>"
-                  >
-                    <%= pl.isWatchedTarget ? '🎯 ' : '' %><%= pl.productName %> · <span class="text-cyan-200"><%= pl.variantName %></span> ↗
-                  </a>
+                  <div class="flex items-center gap-1 min-w-0">
+                    <form action="/admin/resellme/toggle-favorito" method="POST" class="inline shrink-0">
+                      <input type="hidden" name="planKey" value="<%= pl.planKey %>" />
+                      <button
+                        type="submit"
+                        class="px-1.5 py-0.5 rounded text-xs cursor-pointer <%= pl.isFavorite ? 'bg-amber-400/20 text-amber-300 border border-amber-400/50' : 'bg-white/5 text-gray-500 hover:text-amber-300' %>"
+                        title="<%= pl.isFavorite ? 'Quitar de Mis Favoritos Vigilados (#7)' : 'Marcar como Favorito Vigilado (#7) para alertas de stock/precio en Discord' %>"
+                      >
+                        <%= pl.isFavorite ? '⭐' : '☆' %>
+                      </button>
+                    </form>
+                    <a
+                      href="<%= pl.directUrl %>"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="font-display font-bold text-white hover:text-cyan-300 truncate"
+                      title="<%= pl.productName %> · <%= pl.variantName %>"
+                    >
+                      <%= pl.isWatchedTarget ? '🎯 ' : '' %><%= pl.productName %> · <span class="text-cyan-200"><%= pl.variantName %></span> ↗
+                    </a>
+                  </div>
                   <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] shrink-0 <%= pl.inStock ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-rose-500/20 text-rose-300 border border-rose-400/40' %>">
                     <%= pl.inStock ? `🟢 Stock: ${pl.stock}` : '🔴 Agotado (0)' %>
                   </span>
@@ -4398,9 +4611,11 @@
                 var card = cards[i];
                 var inStock = card.getAttribute('data-instock') === '1';
                 var isExp = card.getAttribute('data-expensive') === '1';
+                var isFav = card.getAttribute('data-favorite') === '1';
                 var text = card.getAttribute('data-search') || '';
                 var matchMode =
                   window.__currentRmFilterMode === 'all' ||
+                  (window.__currentRmFilterMode === 'favorites' && isFav) ||
                   (window.__currentRmFilterMode === 'instock' && inStock) ||
                   (window.__currentRmFilterMode === 'outofstock' && !inStock) ||
                   (window.__currentRmFilterMode === 'expensive' && isExp);
@@ -4506,6 +4721,89 @@
       </div>
     </div>
 
+    <!-- #8: CALCULADORA RÁPIDA DE EUROS A BOLIVIANOS ARRIBA DE LA BÓVEDA (CON +0.99€ TARJETA Y SIN COMISIÓN) -->
+    <div id="vault-euro-calculator" class="rounded-xl bg-gradient-to-r from-[#101827] via-[#0d1320] to-[#121624] border border-amber-400/40 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <span class="text-[10px] uppercase tracking-wider text-amber-300 font-display font-black block">
+          💶 #8 CALCULADORA RÁPIDA DE EUROS (€) A BOLIVIANOS (BS) · 1 € = 13.6 BS
+        </span>
+        <p class="text-xs text-gray-300">
+          Escribe cualquier precio en Euros de ResellMe y mira al instante cuánto te cuesta en <strong>Bs con tarjeta (+0.99€)</strong> o <strong>con saldo sin comisión</strong>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-1.5 bg-[#090d14] border border-amber-400/50 rounded-lg px-2.5 py-1.5">
+          <label for="vault-euro-calc-input" class="text-[11px] font-bold text-amber-300">Precio Prov. (€):</label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            id="vault-euro-calc-input"
+            value="4.00"
+            oninput="window.updateVaultEuroCalc()"
+            class="w-20 bg-transparent text-xs font-mono font-black text-white focus:outline-none text-right"
+          />
+          <span class="text-xs font-mono font-bold text-amber-300">€</span>
+        </div>
+
+        <div class="rounded-lg bg-[#090d14] border border-amber-400/35 px-3 py-1.5 flex items-center gap-2">
+          <div class="text-[11px] font-mono">
+            <span class="text-gray-400 block text-[10px]">💳 Con Tarjeta (+0.99€):</span>
+            <strong id="vault-euro-with-fee-bs" class="text-amber-300 text-xs">67.86 Bs</strong>
+          </div>
+          <button
+            type="button"
+            onclick="window.applyVaultEuroToCostInput(true)"
+            class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-display font-black text-[10px] cursor-pointer"
+            title="Copia este monto con comisión de tarjeta al campo Costo Prov. Bs de abajo"
+          >
+            ⚡ Usar Costo
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-[#090d14] border border-cyan-400/35 px-3 py-1.5 flex items-center gap-2">
+          <div class="text-[11px] font-mono">
+            <span class="text-gray-400 block text-[10px]">💶 Con Saldo (Sin +0.99€):</span>
+            <strong id="vault-euro-no-fee-bs" class="text-cyan-300 text-xs">54.40 Bs</strong>
+          </div>
+          <button
+            type="button"
+            onclick="window.applyVaultEuroToCostInput(false)"
+            class="px-2 py-1 rounded bg-cyan-500 hover:bg-cyan-400 text-black font-display font-black text-[10px] cursor-pointer"
+            title="Copia este monto sin comisión al campo Costo Prov. Bs de abajo"
+          >
+            ⚡ Usar Saldo
+          </button>
+        </div>
+      </div>
+      <script>
+        window.updateVaultEuroCalc = function() {
+          var eurRate = 13.6;
+          var cardFee = 0.99;
+          var inp = document.getElementById('vault-euro-calc-input');
+          var baseEur = Math.max(0, parseFloat(inp && inp.value ? inp.value : '0') || 0);
+          var withFeeBs = (baseEur + cardFee) * eurRate;
+          var noFeeBs = baseEur * eurRate;
+          var elWith = document.getElementById('vault-euro-with-fee-bs');
+          var elNo = document.getElementById('vault-euro-no-fee-bs');
+          if (elWith) elWith.textContent = withFeeBs.toFixed(2) + ' Bs (' + (baseEur + cardFee).toFixed(2) + '€)';
+          if (elNo) elNo.textContent = noFeeBs.toFixed(2) + ' Bs (' + baseEur.toFixed(2) + '€)';
+        };
+        window.applyVaultEuroToCostInput = function(includeFee) {
+          var eurRate = 13.6;
+          var cardFee = 0.99;
+          var inp = document.getElementById('vault-euro-calc-input');
+          var baseEur = Math.max(0, parseFloat(inp && inp.value ? inp.value : '0') || 0);
+          var targetBs = includeFee ? ((baseEur + cardFee) * eurRate) : (baseEur * eurRate);
+          var costInput = document.getElementById('vault-add-cost-bs-input');
+          if (costInput) {
+            costInput.value = targetBs.toFixed(2);
+            costInput.focus();
+          }
+        };
+      </script>
+    </div>
+
     <!-- Formulario para añadir nueva Cuenta o Perfil a la Bóveda -->
     <form action="/admin/boveda/agregar-cuenta" method="POST" class="rounded-xl bg-[#0b0e14] border border-purple-500/30 p-4 space-y-3">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -4583,7 +4881,7 @@
           <!-- #11: SELECTOR RÁPIDO DE PROVEEDOR EN LA BÓVEDA -->
           <select
             name="providerName"
-            class="w-full sm:w-48 px-3 py-1.5 rounded-lg bg-[#121722] border border-indigo-400/40 text-xs text-indigo-200 font-bold"
+            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-indigo-400/40 text-xs text-indigo-200 font-bold"
             title="Proveedor donde compraste la cuenta"
           >
             <option value="ResellMe (resellme.xyz)" selected>🌍 ResellMe (Tarjeta +0.99€)</option>
@@ -4591,15 +4889,26 @@
             <option value="Proveedor Perú #1">🇵🇪 Proveedor Perú #1</option>
             <option value="Cuenta Propia / Local">🇧🇴 Cuenta Propia / Local</option>
           </select>
+          <!-- #14: DÍAS DE GARANTÍA DEL PROVEEDOR -->
+          <select
+            name="providerWarrantyDays"
+            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-emerald-400/40 text-xs text-emerald-200 font-bold"
+            title="#14 Días de garantía que te da el proveedor en esta cuenta"
+          >
+            <option value="30">🛡️ Garantía Prov: 30 días</option>
+            <option value="90">🛡️ Garantía Prov: 90 días</option>
+            <option value="180">🛡️ Garantía Prov: 180 días</option>
+            <option value="365" selected>🛡️ Garantía Prov: 365d (1 Año)</option>
+          </select>
           <input
             type="text"
             name="accountAlias"
             placeholder="🏷️ Etiqueta (Ej: Spotify 1, Netflix 2)"
-            class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-purple-400/35 text-xs text-white"
+            class="w-full sm:w-40 px-3 py-1.5 rounded-lg bg-[#121722] border border-purple-400/35 text-xs text-white"
           />
           <select
             name="specificProfileNumber"
-            class="w-full sm:w-40 px-3 py-1.5 rounded-lg bg-[#121722] border border-cyan-400/35 text-xs text-cyan-200 font-bold"
+            class="w-full sm:w-36 px-3 py-1.5 rounded-lg bg-[#121722] border border-cyan-400/35 text-xs text-cyan-200 font-bold"
           >
             <option value="">🎯 N° de Perfil (Opcional)</option>
             <option value="1">🎯 Perfil: 1</option>
@@ -4611,6 +4920,7 @@
           <input
             type="number"
             step="0.01"
+            id="vault-add-cost-bs-input"
             name="costBs"
             placeholder="💸 Costo Prov. Bs (Ej: 67.86)"
             class="w-full sm:w-36 px-3 py-1.5 rounded-lg bg-[#121722] border border-amber-400/35 text-xs text-amber-200 font-mono"
@@ -4626,7 +4936,7 @@
             type="text"
             name="assignedUserNick"
             placeholder="👤 Cliente (Vacío = Libre)"
-            class="w-full sm:w-40 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
+            class="w-full sm:w-36 px-3 py-1.5 rounded-lg bg-[#121722] border border-white/15 text-xs text-white"
           />
           <input
             type="text"
@@ -4686,6 +4996,15 @@
         <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold block">🤝 Comisiones Revend. (#8)</span>
         <span class="font-mono font-extrabold text-base text-rose-300 mt-0.5 block">-<%= Number(vProfit.totalResellerCommissionsBs || 0).toFixed(2) %> Bs</span>
         <span class="text-[10px] text-gray-400 block mt-0.5">Pagado: <%= Number(vProfit.paidResellerCommissionsBs || 0).toFixed(0) %> · Debe: <%= Number(vProfit.pendingResellerCommissionsBs || 0).toFixed(0) %> Bs</span>
+        <% if (Array.isArray(vProfit.commissionsSummaryList) && vProfit.commissionsSummaryList.length > 0) { %>
+          <div class="mt-1 pt-1 border-t border-white/10 space-y-0.5">
+            <% vProfit.commissionsSummaryList.slice(0, 3).forEach(function(cItem) { %>
+              <span class="block text-[9px] text-amber-200 truncate" title="<%= cItem.recipientName %> · <%= cItem.amountBs.toFixed(2) %> Bs · <%= cItem.paymentMethodLabel %>">
+                • <strong><%= cItem.recipientName %></strong>: <%= cItem.amountBs.toFixed(0) %> Bs (<%= cItem.paymentMethod === 'efectivo' ? '💵 Efectivo' : '📱 QR' %>)
+              </span>
+            <% }); %>
+          </div>
+        <% } %>
       </div>
 
       <!-- #8: GANANCIA LIMPIA REAL DESCONTANDO COMISIONES A REVENDEDORES -->
@@ -4837,6 +5156,13 @@
                   </span>
                   <span class="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/30 text-[10px] font-mono text-indigo-200">
                     📦 <%= acc.providerName || 'ResellMe' %>
+                  </span>
+                  <!-- #14: BADGE EN VIVO DE DÍAS RESTANTES DE GARANTÍA CON EL PROVEEDOR -->
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-mono font-bold <%= accFin.providerWarrantyExpired ? 'bg-rose-500/20 border border-rose-400/40 text-rose-300' : 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' %>"
+                    title="Días de garantía restantes con el proveedor para pedir reemplazo gratis si la cuenta cae"
+                  >
+                    <%= accFin.providerWarrantyLabel || `🛡️ Garantía Prov: ${acc.providerWarrantyDays || 30}d` %>
                   </span>
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-gray-300">
                     💸 Costo: <%= Number(accFin.costBs).toFixed(2) %> Bs · 💰 Venta: <%= Number(accFin.revenueBs).toFixed(2) %> Bs · <strong class="<%= accFin.netProfitBs >= 0 ? 'text-emerald-400' : 'text-amber-300' %>"><%= accFin.netProfitBs >= 0 ? '+' : '' %><%= Number(accFin.netProfitBs).toFixed(2) %> Bs</strong>
@@ -5129,6 +5455,12 @@
                     <option value="5" <%= Number(acc.specificProfileNumber) === 5 ? 'selected' : '' %>>🎯 Perfil: 5</option>
                   </select>
                   <input type="number" step="0.01" name="costBs" value="<%= accFin.costBs %>" placeholder="Costo Bs" class="px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/35 text-xs text-amber-200 font-mono" title="Costo proveedor en Bs" />
+                  <select name="providerWarrantyDays" class="px-2 py-1 rounded bg-[#0b0e14] border border-emerald-400/35 text-xs text-emerald-200 font-bold" title="#14 Días de garantía con el proveedor">
+                    <option value="30" <%= Number(acc.providerWarrantyDays) === 30 ? 'selected' : '' %>>🛡️ Garantía 30d</option>
+                    <option value="90" <%= Number(acc.providerWarrantyDays) === 90 ? 'selected' : '' %>>🛡️ Garantía 90d</option>
+                    <option value="180" <%= Number(acc.providerWarrantyDays) === 180 ? 'selected' : '' %>>🛡️ Garantía 180d</option>
+                    <option value="365" <%= (!acc.providerWarrantyDays || Number(acc.providerWarrantyDays) >= 365) ? 'selected' : '' %>>🛡️ Garantía 365d</option>
+                  </select>
                   <input type="date" name="expiresAt" value="<%= expDateVal %>" class="px-2 py-1 rounded bg-[#0b0e14] border border-white/15 text-xs text-white font-mono" />
                 </div>
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">

@@ -8,7 +8,57 @@ const DEFAULT_DISCORD_WEBHOOK_URL =
   'https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo';
 const DEFAULT_DISCORD_PROOF_WEBHOOK_URL =
   'https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7';
+const DEFAULT_DISCORD_STOCK_WEBHOOK_URL =
+  'https://discord.com/api/webhooks/1569437596839313550/RVarnvrx__BKaTyDJtjzt_lDEEXYeF_M_kON1QE_Jrmptmg9FN4Lc4smJskzjsRm-Luu';
 const DEFAULT_WHATSAPP_NUMBER = '59174652185';
+
+/**
+ * Nombres e íconos personalizados para cada Webhook de Discord según su función
+ */
+const WEBHOOK_BRANDING = {
+  orders: {
+    username: '🛒 Caja GAMERECHARGES · Pedidos',
+    authorName: '🛒 Caja GAMERECHARGES · Control de Pedidos',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1563929420840833066/9f3f01f5154ac6ad88c383c3dc3bf192.png?size=512',
+    localIconPath: '/assets/webhooks/pedidos-avatar.jpg',
+  },
+  expirations: {
+    username: '⏰ Control de Vencimientos · GAMERECHARGES',
+    authorName: '⏰ Control de Vencimientos · GAMERECHARGES',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1563929420840833066/9f3f01f5154ac6ad88c383c3dc3bf192.png?size=512',
+    localIconPath: '/assets/webhooks/pedidos-avatar.jpg',
+  },
+  proofs: {
+    username: '✅ Entregas & Proofs · GAMERECHARGES',
+    authorName: '✅ Entregas Verificadas · #proofs GAMERECHARGES',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1564079820701175969/760f44c79b03601e005cb0b4fdb47312.png?size=512',
+    localIconPath: '/assets/webhooks/proofs-avatar.jpg',
+  },
+  wallet: {
+    username: '💳 Billetera Web · GAMERECHARGES',
+    authorName: '💳 Billetera Virtual Web · GAMERECHARGES',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1564079820701175969/760f44c79b03601e005cb0b4fdb47312.png?size=512',
+    localIconPath: '/assets/webhooks/proofs-avatar.jpg',
+  },
+  stock: {
+    username: '📦 Monitor de Stock · GAMERECHARGES',
+    authorName: '📦 Monitor de Stock y Precios · ResellMe',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1569437596839313550/1fa098ddda30b1a0ca82e1517f12299b.png?size=512',
+    localIconPath: '/assets/webhooks/stock-avatar.jpg',
+  },
+  stockFavorites: {
+    username: '⭐ Vigilante de Stock · GAMERECHARGES',
+    authorName: '⭐ Productos Favoritos Vigilados · ResellMe',
+    avatarUrl:
+      'https://cdn.discordapp.com/avatars/1569437596839313550/1fa098ddda30b1a0ca82e1517f12299b.png?size=512',
+    localIconPath: '/assets/webhooks/stock-avatar.jpg',
+  },
+};
 
 function cleanPhoneNumber(rawPhone, fallback = DEFAULT_WHATSAPP_NUMBER) {
   const digits = String(rawPhone || '').replace(/\D/g, '');
@@ -303,6 +353,13 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
     const attachment = resolveWebhookImageAttachment(order.receiptImage, 'comprobante-pedido');
 
     const embedObj = {
+      author: {
+        name: WEBHOOK_BRANDING.orders.authorName,
+        icon_url: WEBHOOK_BRANDING.orders.avatarUrl,
+      },
+      thumbnail: {
+        url: WEBHOOK_BRANDING.orders.avatarUrl,
+      },
       title: `${isDelivered ? '🟢 Pedido Entregado' : isTest ? '🧪 Pedido de Prueba' : '⚡ Nuevo Pedido'} ${order.code} · ${order.gameName}`,
       description: isGift
         ? `Modalidad **🎁 Generar Código de Créditos** (Destinatario: **${order.recipientName || 'Amigo Gamer'}**)`
@@ -312,11 +369,13 @@ async function sendDiscordOrderEmbed(order, configOrUrl) {
       timestamp: new Date().toISOString(),
       footer: {
         text: `GAMERECHARGES Bolivia · WhatsApp Oficial +${supportClean}`,
+        icon_url: WEBHOOK_BRANDING.orders.avatarUrl,
       },
     };
 
     const payload = {
-      username: 'GAMERECHARGES · Bot de Pedidos',
+      username: WEBHOOK_BRANDING.orders.username,
+      avatar_url: WEBHOOK_BRANDING.orders.avatarUrl,
       content: order.fraudReview
         ? `🚨 **ALERTA ANTI-FRAUDE (> 1,000 Bs):** El pedido **${order.code}** requiere revisión manual obligatoria.`
         : isTest
@@ -482,6 +541,13 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
       const topupWaUrl = `https://wa.me/${supportClean}?text=${topupWaText}`;
 
       const walletEmbed = {
+        author: {
+          name: WEBHOOK_BRANDING.wallet.authorName,
+          icon_url: WEBHOOK_BRANDING.wallet.avatarUrl,
+        },
+        thumbnail: {
+          url: WEBHOOK_BRANDING.wallet.avatarUrl,
+        },
         title: `💳 Recarga de Saldo Web · +${amountBsNum.toFixed(2)} Bs`,
         description: order.adminDispatchNote
           ? `> "${String(order.adminDispatchNote).trim()}"`
@@ -537,11 +603,13 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
         timestamp: activeProof.deliveredAt || new Date().toISOString(),
         footer: {
           text: `GAMERECHARGES · Billetera Virtual Web · Orden ${activeProof.orderCode}`,
+          icon_url: WEBHOOK_BRANDING.wallet.avatarUrl,
         },
       };
 
       const walletPayload = {
-        username: 'GAMERECHARGES',
+        username: WEBHOOK_BRANDING.wallet.username,
+        avatar_url: WEBHOOK_BRANDING.wallet.avatarUrl,
         content: order?.isTestProof
           ? `💳 **Prueba de Recarga de Saldo Web** (+${amountBsNum.toFixed(2)} Bs)`
           : `💳 **Saldo Web acreditado:** Se cargaron **+${amountBsNum.toFixed(2)} Bs** en la billetera de ${formatSafeDiscordNick(activeProof.maskedNick)} ⚡`,
@@ -557,6 +625,13 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
     const buySameWaUrl = `https://wa.me/${supportClean}?text=${buySameWaText}`;
 
     const embedObj = {
+      author: {
+        name: WEBHOOK_BRANDING.proofs.authorName,
+        icon_url: WEBHOOK_BRANDING.proofs.avatarUrl,
+      },
+      thumbnail: {
+        url: WEBHOOK_BRANDING.proofs.avatarUrl,
+      },
       title: `✅ Entrega completada · ${activeProof.gameName}`,
       description: order.adminDispatchNote
         ? `> "${String(order.adminDispatchNote).trim()}"`
@@ -617,11 +692,13 @@ async function sendDiscordProofEmbed(order, configOrUrl) {
       timestamp: activeProof.deliveredAt || new Date().toISOString(),
       footer: {
         text: `GAMERECHARGES · Orden ${activeProof.orderCode}`,
+        icon_url: WEBHOOK_BRANDING.proofs.avatarUrl,
       },
     };
 
     const payload = {
-      username: 'GAMERECHARGES',
+      username: WEBHOOK_BRANDING.proofs.username,
+      avatar_url: WEBHOOK_BRANDING.proofs.avatarUrl,
       content: order?.isTestProof
         ? `✅ **Prueba de Proof en el canal de Compras** (${activeProof.gameName})`
         : `✅ **Nueva entrega lista:** **${activeProof.gameName}** (${activeProof.packageName}) para ${formatSafeDiscordNick(activeProof.maskedNick)} 🙌`,
@@ -682,6 +759,13 @@ async function sendDiscordChatReferenceProofEmbed(chatRef, configOrUrl) {
     const buySameWaUrl = `https://wa.me/${supportClean}?text=${buySameWaText}`;
 
     const embedObj = {
+      author: {
+        name: WEBHOOK_BRANDING.proofs.authorName,
+        icon_url: WEBHOOK_BRANDING.proofs.avatarUrl,
+      },
+      thumbnail: {
+        url: WEBHOOK_BRANDING.proofs.avatarUrl,
+      },
       title: `✅ ${productTitle} entregado`,
       description: chatRef.caption
         ? `> "${String(chatRef.caption).trim()}"`
@@ -737,11 +821,13 @@ async function sendDiscordChatReferenceProofEmbed(chatRef, configOrUrl) {
       timestamp: chatRef.createdAt || new Date().toISOString(),
       footer: {
         text: `GAMERECHARGES · Gracias por la confianza`,
+        icon_url: WEBHOOK_BRANDING.proofs.avatarUrl,
       },
     };
 
     const payload = {
-      username: 'GAMERECHARGES',
+      username: WEBHOOK_BRANDING.proofs.username,
+      avatar_url: WEBHOOK_BRANDING.proofs.avatarUrl,
       content: `✅ **Entrega lista:** **${productTitle}** (${meta.planModalidad}) para ${safeClientBadge} por **${channelLabel}** 🙌`,
       embeds: [embedObj],
     };
@@ -806,12 +892,20 @@ async function sendDiscordExpirationAlertEmbed(renewalItem, configOrUrl) {
     }
 
     const payload = {
-      username: 'GAMERECHARGES · Aviso de Vencimientos',
+      username: WEBHOOK_BRANDING.expirations.username,
+      avatar_url: WEBHOOK_BRANDING.expirations.avatarUrl,
       content: `🔔 **AVISO DE VENCIMIENTO (${
         daysLeft <= 0 ? 'VENCE HOY / VENCIDO' : `${daysLeft} DÍAS ANTES`
       }):** A **${customerName}** se le vence el producto **${productName}** el **${expiresAtFormatted}** (${cycleLabel} · ${paymentLabel}). ¡Notifícale al cliente por WhatsApp!`,
       embeds: [
         {
+          author: {
+            name: WEBHOOK_BRANDING.expirations.authorName,
+            icon_url: WEBHOOK_BRANDING.expirations.avatarUrl,
+          },
+          thumbnail: {
+            url: WEBHOOK_BRANDING.expirations.avatarUrl,
+          },
           title: `⏰ Vencimiento Próximo · ${productName}`,
           description: `A **${customerName}** se le vence el producto **${productName}** el **${expiresAtFormatted}**.`,
           color: daysLeft <= 0 ? 0xef4444 : 0xf59e0b,
@@ -834,6 +928,7 @@ async function sendDiscordExpirationAlertEmbed(renewalItem, configOrUrl) {
           timestamp: new Date().toISOString(),
           footer: {
             text: `GAMERECHARGES Bolivia · Control de Vencimientos · Caja +${supportClean}`,
+            icon_url: WEBHOOK_BRANDING.expirations.avatarUrl,
           },
         },
       ],
@@ -851,15 +946,60 @@ async function sendDiscordExpirationAlertEmbed(renewalItem, configOrUrl) {
   }
 }
 
+/**
+ * Actualiza el nombre e ícono por defecto de los 3 Webhooks directamente en Discord (PATCH)
+ */
+async function syncDiscordWebhooksProfileBranding(settings = {}) {
+  const targets = [
+    {
+      url: settings.discordWebhookUrl || DEFAULT_DISCORD_WEBHOOK_URL,
+      name: WEBHOOK_BRANDING.orders.username,
+      relFile: 'public/assets/webhooks/pedidos-avatar.jpg',
+    },
+    {
+      url: settings.discordProofWebhookUrl || DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
+      name: WEBHOOK_BRANDING.proofs.username,
+      relFile: 'public/assets/webhooks/proofs-avatar.jpg',
+    },
+    {
+      url: settings.discordStockWebhookUrl || DEFAULT_DISCORD_STOCK_WEBHOOK_URL,
+      name: WEBHOOK_BRANDING.stock.username,
+      relFile: 'public/assets/webhooks/stock-avatar.jpg',
+    },
+  ];
+
+  for (const t of targets) {
+    if (!t.url || !String(t.url).startsWith('https://discord.com/api/webhooks/')) continue;
+    try {
+      const absPath = path.join(__dirname, '..', t.relFile);
+      const bodyObj = { name: t.name };
+      if (fs.existsSync(absPath)) {
+        const b64 = fs.readFileSync(absPath).toString('base64');
+        bodyObj.avatar = `data:image/jpeg;base64,${b64}`;
+      }
+      await fetch(String(t.url).trim(), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyObj),
+      });
+    } catch {
+      // Ignorar si Discord aplica rate-limit al cambiar avatar seguido
+    }
+  }
+}
+
 module.exports = {
   sendDiscordOrderEmbed,
   sendDiscordProofEmbed,
   sendDiscordChatReferenceProofEmbed,
   sendDiscordExpirationAlertEmbed,
+  syncDiscordWebhooksProfileBranding,
   buildOrderWhatsAppLinks,
   cleanPhoneNumber,
+  WEBHOOK_BRANDING,
   DEFAULT_DISCORD_WEBHOOK_URL,
   DEFAULT_DISCORD_PROOF_WEBHOOK_URL,
+  DEFAULT_DISCORD_STOCK_WEBHOOK_URL,
   DEFAULT_WHATSAPP_NUMBER,
 };
 
