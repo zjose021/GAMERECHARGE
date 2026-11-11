@@ -117,7 +117,17 @@ router.post('/perfil/encuesta-pedido', catalogController.submitQuickOrderSurvey)
 router.get('/api/cart-sync', catalogController.syncUserCartApi);
 router.post('/api/cart-sync', catalogController.syncUserCartApi);
 
+// #6: Buscador rápido de pedidos por número de WhatsApp, Correo o Código #GR
+router.get('/api/pedidos/consultar', catalogController.searchOrdersQuickApi);
+
+// #20: Estado de entrega en vivo sin recargar la página
+router.get('/api/pedidos/estado-vivo', catalogController.pollLiveOrderStatusApi);
+
+// Registro real de vistas y favoritos en database.json
+router.post('/api/store/track-interaction', catalogController.trackStoreInteractionApi);
+
 module.exports = router;
+
 
 
 

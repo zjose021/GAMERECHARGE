@@ -605,22 +605,199 @@ app.use((req, res) => {
 });
 
 // Configurar guardado automático antes de que el servidor se apague o hiberne en Render (SIGTERM / SIGINT / SIGHUP)
-const { refreshInMemoryDbCache, getInMemoryDbSnapshot } = require('./models/db');
+const { refreshInMemoryDbCache, getInMemoryDbSnapshot, updateDB } = require('./models/db');
+const {
+  buildDailyOperationsDiscordSummary,
+  bulkUpdateServiceDefaultPrices,
+  auditAndSyncStreamingVaultPrices,
+} = require('./models/operationsHub');
+const { DEFAULT_DISCORD_WEBHOOK_URL } = require('./models/discord');
+const {
+  DEFAULT_API_KEY,
+  DEFAULT_DISCORD_STOCK_WEBHOOK_URL,
+  runAiResellMeStockMonitor,
+  sendFullResellMeStockToDiscordWebhook,
+} = require('./models/resellme');
 setupGracefulShutdown(() => getInMemoryDbSnapshot());
+
+// Programador automático de Revisión IA de Stock y Precios ResellMe + Precios de Bóveda cada 30 minutos
+const AUTO_RESELLME_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos exactos
+
+async function executeAutoResellMeStockCheck(triggerReason = 'auto-30min') {
+  try {
+    const db = await readDB();
+    const settings = (db && db.settings) || {};
+    const apiKey = settings.resellmeApiKey || DEFAULT_API_KEY;
+
+    if (!global.__RESELLME_AI_MONITOR__) {
+      global.__RESELLME_AI_MONITOR__ = {
+        updatedAt: 0,
+        fetching: false,
+        result: null,
+      };
+    }
+    if (global.__RESELLME_AI_MONITOR__.fetching) {
+      return global.__RESELLME_AI_MONITOR__.result;
+    }
+
+    global.__RESELLME_AI_MONITOR__.fetching = true;
+    const monitorResult = await runAiResellMeStockMonitor(apiKey, settings);
+    const nowIso = new Date().toISOString();
+    const nextIso = new Date(Date.now() + AUTO_RESELLME_INTERVAL_MS).toISOString();
+
+    monitorResult.autoMonitorActive = true;
+    monitorResult.autoIntervalMinutes = 30;
+    monitorResult.lastAutoCheckAt = nowIso;
+    monitorResult.nextAutoCheckAt = nextIso;
+    monitorResult.lastTriggerReason = triggerReason;
+
+    global.__RESELLME_AI_MONITOR__.result = monitorResult;
+    global.__RESELLME_AI_MONITOR__.updatedAt = Date.now();
+    global.__RESELLME_AI_MONITOR__.fetching = false;
+
+    const stockWebhookUrl =
+      settings.discordStockWebhookUrl ||
+      settings.discordWebhookUrl ||
+      DEFAULT_DISCORD_STOCK_WEBHOOK_URL;
+
+    // Enviar automáticamente al Webhook de Stock de Discord cada 30 min (o cuando hay cambios/stock)
+    if (
+      stockWebhookUrl &&
+      stockWebhookUrl.startsWith('https://discord.com/api/webhooks/') &&
+      settings.autoSendResellMeDiscordEvery30m !== false
+    ) {
+      await sendFullResellMeStockToDiscordWebhook(stockWebhookUrl, monitorResult, {
+        onlyFavorites: false,
+      }).catch(() => {});
+    }
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.lastAutoResellMeStockCheckAt = nowIso;
+      data.settings.nextAutoResellMeStockCheckAt = nextIso;
+      data.settings.autoResellMeIntervalMinutes = 30;
+      if (Array.isArray(data.streamingVault)) {
+        const vaultAudit = auditAndSyncStreamingVaultPrices(
+          data.streamingVault,
+          data.settings,
+          monitorResult
+        );
+        data.settings.lastVaultPriceAuditAt = vaultAudit.checkedAt;
+      }
+      return data;
+    });
+
+    console.log(
+      `[AI STOCK & VAULT MONITOR 30m] Revisión automática completada (${triggerReason}): ${monitorResult.inStockPlansCount}/${monitorResult.totalPlansCount} planes en stock y precios de Bóveda sincronizados.`
+    );
+    return monitorResult;
+  } catch (err) {
+    if (global.__RESELLME_AI_MONITOR__) {
+      global.__RESELLME_AI_MONITOR__.fetching = false;
+    }
+    console.warn('[AI STOCK MONITOR 30m NOTICE]:', err.message);
+    return null;
+  }
+}
+
+function startAutoResellMeStockMonitorScheduler() {
+  // Ejecutar primera revisión automática al iniciar el servidor (tras 4 segundos)
+  const initialTimer = setTimeout(() => {
+    executeAutoResellMeStockCheck('startup-auto');
+  }, 4000);
+  if (initialTimer.unref) initialTimer.unref();
+
+  // Revisar automáticamente cada 30 minutos sin intervención manual
+  const intervalTimer = setInterval(() => {
+    executeAutoResellMeStockCheck('interval-30min');
+  }, AUTO_RESELLME_INTERVAL_MS);
+  if (intervalTimer.unref) intervalTimer.unref();
+}
+
+// #50: Programador automático de Resumen Diario a Discord a las 23:00 hora Bolivia (UTC-4)
+function startDailyDiscordSummaryScheduler() {
+  const checkAndSendDailySummary = async () => {
+    try {
+      const now = new Date();
+      // Hora de Bolivia (UTC-4)
+      const boliviaDate = new Date(now.getTime() - 4 * 60 * 60 * 1000);
+      const boliviaHour = boliviaDate.getUTCHours();
+      const todayKey = boliviaDate.toISOString().slice(0, 10);
+
+      if (boliviaHour === 23) {
+        const db = await readDB();
+        const lastDate = db.settings && db.settings.lastAutoDailySummaryDate;
+        if (lastDate !== todayKey) {
+          const summary = buildDailyOperationsDiscordSummary(db, now.getTime());
+          const webhookUrl =
+            (db.settings && db.settings.discordWebhookUrl) || DEFAULT_DISCORD_WEBHOOK_URL;
+          if (webhookUrl && webhookUrl.startsWith('http')) {
+            const resp = await fetch(webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: '📊 Resumen Diario · GAMERECHARGES',
+                embeds: [summary.discordEmbed],
+              }),
+            });
+            if (resp.ok) {
+              await updateDB((data) => {
+                if (!data.settings) data.settings = {};
+                data.settings.lastAutoDailySummaryDate = todayKey;
+                data.settings.lastDailySummarySentAt = new Date().toISOString();
+                return data;
+              });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      // Silencioso en segundo plano
+    }
+  };
+
+  const timer = setInterval(checkAndSendDailySummary, 5 * 60 * 1000);
+  if (timer.unref) timer.unref();
+}
 
 // Restaurar copia de seguridad desde Firestore al arrancar o despertar el servidor en Render
 syncOnStartup((restoredData) => {
   refreshInMemoryDbCache(restoredData);
 })
   .catch((err) => console.warn('[SERVER CLOUD STARTUP NOTICE]:', err.message))
-  .finally(() => {
+  .finally(async () => {
+    // Asegurar regla de Jhoel: 5 Perfiles (Cuenta Completa Anual) = 600 Bs y 1 Perfil Anual = 144 Bs
+    try {
+      await updateDB((data) => {
+        if (!data.settings) data.settings = {};
+        const curPrices = data.settings.serviceDefaultPrices || {};
+        bulkUpdateServiceDefaultPrices(data, {
+          netflixAnnual1PBs: curPrices.netflixAnnual1PBs || 144,
+          netflixAnnual5PBs:
+            curPrices.netflixAnnual5PBs && Number(curPrices.netflixAnnual5PBs) !== 720
+              ? Number(curPrices.netflixAnnual5PBs)
+              : 600,
+          netflixMonthly1PBs: curPrices.netflixMonthly1PBs || 35,
+          spotifyMonthlyBs: curPrices.spotifyMonthlyBs || 50,
+          youtubeAnnualBs: curPrices.youtubeAnnualBs || 150,
+          disneyMonthlyBs: curPrices.disneyMonthlyBs || 45,
+        });
+        return data;
+      });
+    } catch (e) {
+      console.warn('[STARTUP PRICE SYNC NOTICE]:', e.message);
+    }
+
     // Iniciar tarea programada de respaldo automático cada 48 horas (database.backup.json)
     startAutoBackup();
+    startDailyDiscordSummaryScheduler();
+    startAutoResellMeStockMonitorScheduler();
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`====================================================`);
       console.log(`⚡ GAMERECHARGES Servidor activo en http://localhost:${PORT}`);
       console.log(`🛡️  Persistencia Nube Firestore + Respaldo Pre-Hibernación Render activos`);
+      console.log(`🤖 Monitor IA ResellMe activo automáticamente cada 30 minutos`);
       console.log(`====================================================`);
     });
   });

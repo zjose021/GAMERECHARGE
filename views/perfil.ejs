@@ -662,22 +662,64 @@
                         <%= o.credentialDisplay.displayText %>
                       </div>
                     <% } else { %>
-                      <div class="mt-2 rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
+                      <div class="mt-2 rounded-xl bg-amber-500/10 border border-amber-400/40 p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                           <span class="text-[10px] font-display font-extrabold uppercase tracking-wider text-amber-300">
                             🔐 Datos de la Cuenta / Licencia Entregada
                           </span>
-                          <button
-                            type="button"
-                            data-copy-text="<%= o.deliveredCredentials %>"
-                            class="px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[10px] cursor-pointer"
-                          >
-                            📋 Copiar Datos
-                          </button>
+                          <!-- #21 BOTONES SEPARADOS PARA COPIAR CORREO, CLAVE Y PIN CON 1 TOQUE -->
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <% if (o.credentialParts && o.credentialParts.email) { %>
+                              <button
+                                type="button"
+                                data-copy-text="<%= o.credentialParts.email %>"
+                                class="px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 font-display font-extrabold text-[10px] cursor-pointer"
+                              >
+                                📋 Copiar Correo
+                              </button>
+                            <% } %>
+                            <% if (o.credentialParts && o.credentialParts.password) { %>
+                              <button
+                                type="button"
+                                data-copy-text="<%= o.credentialParts.password %>"
+                                class="px-2.5 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-display font-extrabold text-[10px] cursor-pointer"
+                              >
+                                🔑 Copiar Clave
+                              </button>
+                            <% } %>
+                            <% if (o.credentialParts && o.credentialParts.pin) { %>
+                              <button
+                                type="button"
+                                data-copy-text="<%= o.credentialParts.pin %>"
+                                class="px-2.5 py-1 rounded-md bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/50 text-fuchsia-200 font-display font-extrabold text-[10px] cursor-pointer"
+                              >
+                                🔢 Copiar PIN (<%= o.credentialParts.pin %>)
+                              </button>
+                            <% } %>
+                            <button
+                              type="button"
+                              data-copy-text="<%= o.deliveredCredentials %>"
+                              class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-display font-extrabold text-[10px] cursor-pointer"
+                            >
+                              📋 Copiar Todo
+                            </button>
+                          </div>
                         </div>
                         <pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] border border-white/10 rounded-lg p-2.5"><%= o.deliveredCredentials %></pre>
                       </div>
                     <% } %>
+                  <% } else if (o.status !== 'entregado') { %>
+                    <!-- #20 CONTENEDOR EN VIVO QUE SE ACTUALIZA SOLO SIN RECARGAR CUANDO JHOEL APRUEBA EL PEDIDO -->
+                    <div
+                      id="live-order-delivery-box-<%= o.id %>"
+                      data-live-poll-order="<%= o.code %>"
+                      class="mt-2 rounded-xl bg-cyan-500/10 border border-cyan-400/30 p-3 flex items-center justify-between gap-2 text-xs text-cyan-200"
+                    >
+                      <span class="flex items-center gap-2 font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span>⏳ Esperando despacho de Caja en vivo (esta pantalla se actualizará sola sin recargar)...</span>
+                      </span>
+                    </div>
                   <% } %>
 
                   <!-- IDEA 51: HISTORIAL DE REEMPLAZOS POR GARANTÍA SI EXISTEN -->
@@ -755,17 +797,46 @@
                   const renewMsg = `¡Hola Jhoel (GAMERECHARGES)! Quiero RENOVAR MI MISMA CUENTA / MISMO PERFIL del pedido ${o.code} (${o.gameName} - ${o.packageName}) para no perder mi historial ni mis listas. PIN Caja: ${orderPinCode}. Cuenta/ID actual: ${o.playerId || user.email}. ¿Me confirmas el monto actual en Bs o USDT para enviarte el comprobante?`;
                   const renewWaUrl = `https://wa.me/${waAdminNumber}?text=${encodeURIComponent(renewMsg)}`;
                 %>
-                <!-- IDEA 50: BOTÓN RENOVAR MI MISMA CUENTA / MISMO PERFIL EN /PERFIL -->
+                <!-- #5 BOTÓN RENOVAR MI MISMA CUENTA EN LA WEB (PRECARGA EL CORREO Y MARCA RENOVACIÓN) -->
                 <% if (o.status === 'entregado') { %>
+                  <a
+                    href="<%= o.renewSameAccountUrl || (`/juego/${o.gameSlug}?renewOrder=${encodeURIComponent(o.code)}&renewEmail=${encodeURIComponent(o.playerId || user.email || '')}#selected-package-summary`) %>"
+                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-display font-extrabold inline-flex items-center gap-1.5 transition-all shadow-sm"
+                    title="Ir al producto con tu mismo correo precargado para renovar la misma cuenta"
+                  >
+                    <span>🔄 Renovar mi misma cuenta</span>
+                  </a>
                   <a
                     href="<%= renewWaUrl %>"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display font-extrabold text-amber-300 inline-flex items-center gap-1.5 transition-all shadow-sm"
-                    title="Renovar exactamente tu misma cuenta o el mismo perfil sin perder tu historial"
+                    class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display font-bold text-amber-300 inline-flex items-center gap-1"
+                    title="Pedir renovación de la misma cuenta por WhatsApp"
                   >
-                    <span>🔄 Renovar mi mismo perfil / cuenta</span>
+                    <span>📲 Renovar WA</span>
                   </a>
+                <% } %>
+
+                <!-- #4 BOTÓN DESCARGAR COMPROBANTE EN IMAGEN PNG LISTA PARA WHATSAPP -->
+                <button
+                  type="button"
+                  onclick="window.downloadOrderReceiptPng({ code: '<%= o.code %>', gameName: '<%= (o.gameName || '').replace(/'/g, '') %>', packageName: '<%= (o.packageName || '').replace(/'/g, '') %>', amountBs: '<%= formatBs(o.amountBs) %>', status: '<%= o.status %>', playerId: '<%= (o.playerId || user.email || '').replace(/'/g, '') %>', date: '<%= purchaseDateStr %>' })"
+                  class="px-3 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/40 text-xs font-display font-bold text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                  title="Descargar recibo como imagen PNG"
+                >
+                  <span>🖼️ Descargar PNG</span>
+                </button>
+
+                <!-- #15 BOTÓN DESCARGAR TARJETA DE REGALO PERSONALIZADA (SIN MOSTRAR PRECIO EN BS) -->
+                <% if ((o.giftCard && o.giftCard.enabled) || o.giftRecipientNote) { %>
+                  <button
+                    type="button"
+                    onclick="window.downloadGiftCardPng({ code: '<%= o.code %>', gameName: '<%= (o.gameName || '').replace(/'/g, '') %>', packageName: '<%= (o.packageName || '').replace(/'/g, '') %>', recipientName: '<%= ((o.giftCard && o.giftCard.recipientName) || 'Para ti').replace(/'/g, '') %>', senderName: '<%= ((o.giftCard && o.giftCard.senderName) || user.nick || '').replace(/'/g, '') %>', message: '<%= ((o.giftCard && o.giftCard.message) || o.giftRecipientNote || '¡Disfruta tu regalo!').replace(/'/g, '') %>' })"
+                    class="px-3 py-2 rounded-xl bg-fuchsia-500/25 hover:bg-fuchsia-500/40 border border-fuchsia-400/50 text-xs font-display font-extrabold text-fuchsia-200 inline-flex items-center gap-1 cursor-pointer"
+                    title="Descargar tarjeta de regalo en PNG sin mostrar cuánto costó"
+                  >
+                    <span>🎁 Tarjeta Regalo PNG</span>
+                  </button>
                 <% } %>
 
                 <!-- IDEA 4: BOTÓN RECIBO MARCA BLANCA (SIN LOGOS NI PRECIO) -->
@@ -803,5 +874,134 @@
     </div>
   </div>
 </main>
+
+<script>
+  // #4: Generador de Comprobante en Imagen PNG lista para descargar
+  window.downloadOrderReceiptPng = function (info) {
+    if (!info) return;
+    var canvas = document.createElement('canvas');
+    canvas.width = 760;
+    canvas.height = 460;
+    var ctx = canvas.getContext('2d');
+
+    var grad = ctx.createLinearGradient(0, 0, 760, 460);
+    grad.addColorStop(0, '#0b101b');
+    grad.addColorStop(1, '#131d31');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 760, 460);
+
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, 18, 724, 424);
+
+    ctx.fillStyle = '#22d3ee';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('GAMERECHARGES BOLIVIA · RECIBO DIGITAL', 44, 68);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '15px sans-serif';
+    ctx.fillText('Comprobante Oficial Verificado por Caja (Jhoel)', 44, 96);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText('Orden: ' + (info.code || '#GR'), 44, 150);
+
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('Producto: ' + (info.gameName || '') + ' - ' + (info.packageName || ''), 44, 195);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('Destino / Cuenta: ' + (info.playerId || ''), 44, 240);
+    ctx.fillText('Fecha: ' + (info.date || ''), 44, 280);
+
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('Total Pagado: ' + (info.amountBs || '0.00') + ' Bs', 44, 340);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('Estado: ' + (info.status === 'entregado' ? 'ENTREGADO Y VERIFICADO' : 'EN PROCESO EN CAJA'), 44, 385);
+
+    var link = document.createElement('a');
+    link.download = 'Recibo-' + String(info.code || 'GR').replace(/[^a-zA-Z0-9_-]/g, '') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  // #15: Generador de Tarjeta de Regalo Personalizada en PNG (sin mostrar precio en Bs)
+  window.downloadGiftCardPng = function (gift) {
+    if (!gift) return;
+    var canvas = document.createElement('canvas');
+    canvas.width = 760;
+    canvas.height = 440;
+    var ctx = canvas.getContext('2d');
+
+    var grad = ctx.createLinearGradient(0, 0, 760, 440);
+    grad.addColorStop(0, '#2e1065');
+    grad.addColorStop(0.5, '#1e1b4b');
+    grad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 760, 440);
+
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(20, 20, 720, 400);
+
+    ctx.fillStyle = '#f472b6';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('🎁 TARJETA DE REGALO ESPECIAL · GAMERECHARGES', 45, 72);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Para: ' + (gift.recipientName || 'Ti'), 45, 130);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('De parte de: ' + (gift.senderName || 'Un amigo'), 45, 165);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('Regalo: ' + (gift.gameName || '') + ' · ' + (gift.packageName || ''), 45, 225);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'italic 20px sans-serif';
+    ctx.fillText('"' + String(gift.message || '¡Que lo disfrutes!').slice(0, 62) + '"', 45, 285);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '15px monospace';
+    ctx.fillText('Ticket de Garantía: ' + (gift.code || '#GR') + ' · Precio oculto (Modo Regalo)', 45, 375);
+
+    var link = document.createElement('a');
+    link.download = 'Regalo-' + String(gift.code || 'GR').replace(/[^a-zA-Z0-9_-]/g, '') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  // #20: Verificador en vivo de estado de entrega sin recargar la página
+  (function () {
+    var pendingBoxes = document.querySelectorAll('[data-live-poll-order]');
+    if (!pendingBoxes || pendingBoxes.length === 0) return;
+
+    setInterval(function () {
+      pendingBoxes.forEach(async function (box) {
+        var code = box.getAttribute('data-live-poll-order');
+        if (!code || box.getAttribute('data-delivered') === '1') return;
+        try {
+          var res = await fetch('/api/pedidos/estado-vivo?code=' + encodeURIComponent(code));
+          var data = await res.json();
+          if (data && data.ok && data.isDelivered) {
+            box.setAttribute('data-delivered', '1');
+            box.className = 'mt-2 rounded-xl bg-emerald-500/15 border border-emerald-400/50 p-3 space-y-2 text-xs text-emerald-200';
+            var credsHtml = data.deliveredCredentials
+              ? '<pre class="font-mono text-xs text-white whitespace-pre-wrap break-all bg-[#090c10] border border-white/10 rounded-lg p-2.5 mt-1">' + data.deliveredCredentials + '</pre>'
+              : '';
+            box.innerHTML = '<div class="font-display font-black text-emerald-300">🎉 ¡Jhoel acaba de despachar tu pedido en vivo!</div>' + credsHtml;
+          }
+        } catch (e) {}
+      });
+    }, 8000);
+  })();
+</script>
 
 <%- include('partials/footer') %>

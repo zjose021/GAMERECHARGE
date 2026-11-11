@@ -97,6 +97,37 @@
           applyLiteMode(localStorage.getItem('gr_lite_mode') === '1');
         } catch (e) {}
       });
+
+      // MODO VISUAL: NEÓN GAMER vs CINE OSCURO VIP
+      function applyStoreVisualStyle(styleMode) {
+        var mode = styleMode === 'cinema' ? 'cinema' : 'gamer';
+        document.documentElement.setAttribute('data-store-style', mode);
+        var btns = document.querySelectorAll('[data-store-style-btn]');
+        for (var k = 0; k < btns.length; k++) {
+          if (mode === 'cinema') {
+            btns[k].innerHTML = '<span>🍿</span><span class="hidden md:inline">Cine VIP</span>';
+            btns[k].className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-display font-bold bg-amber-500/20 text-amber-300 border border-amber-400/45 transition-all cursor-pointer shrink-0';
+          } else {
+            btns[k].innerHTML = '<span>🎮</span><span class="hidden md:inline">Neón Gamer</span>';
+            btns[k].className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-display font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 transition-all cursor-pointer shrink-0';
+          }
+        }
+      }
+      window.toggleStoreVisualStyle = function () {
+        var cur = 'gamer';
+        try { cur = localStorage.getItem('gr_store_visual_style') || 'gamer'; } catch (e) {}
+        var next = cur === 'cinema' ? 'gamer' : 'cinema';
+        try { localStorage.setItem('gr_store_visual_style', next); } catch (e) {}
+        applyStoreVisualStyle(next);
+      };
+      try {
+        applyStoreVisualStyle(localStorage.getItem('gr_store_visual_style') || 'gamer');
+      } catch (e) {}
+      window.addEventListener('DOMContentLoaded', function () {
+        try {
+          applyStoreVisualStyle(localStorage.getItem('gr_store_visual_style') || 'gamer');
+        } catch (e) {}
+      });
     })();
     window.USD_EXCHANGE_RATE = <%= (typeof settings !== 'undefined' && settings && settings.usdExchangeRate) ? settings.usdExchangeRate : 12.3 %>;
     window.__GR_SID__ = "<%= typeof sessionToken !== 'undefined' && sessionToken ? sessionToken : '' %>";
@@ -127,7 +158,6 @@
         return base + sep + '__sid=' + encodeURIComponent(sid) + hash;
       }
 
-      // Listener en fase de captura: garantiza que cualquier formulario o enlace lleve __sid incluso antes de que termine de cargar la página
       document.addEventListener(
         'submit',
         function (e) {
@@ -194,7 +224,32 @@
 </head>
 <body data-device="<%= typeof deviceType !== 'undefined' ? deviceType : 'desktop' %>" class="bg-[#0d0f12] text-gray-100 antialiased selection:bg-cyan-400 selection:text-black flex flex-col min-h-screen pb-20 md:pb-0">
 
-  <!-- BARRA SUPERIOR ULTRA-LIMPIA: TASA 12.30 BS, BINANCE xzjhoel Y CAJA ACTIVA -->
+  <!-- CINTA SUPERIOR ANIMADA DE OFERTAS RELÁMPAGO (TOP MARQUEE) -->
+  <div class="w-full overflow-hidden bg-gradient-to-r from-[#0b1322] via-[#151128] to-[#0b1322] border-b border-cyan-500/25 py-1 text-[10px] sm:text-[11px] font-display font-bold tracking-wide text-slate-200">
+    <div class="store-marquee-track items-center gap-8 px-4">
+      <span class="inline-flex items-center gap-1.5"><span class="text-emerald-400">⚡</span> Entrega inmediata con QR Simple Bolivia, Yape &amp; Binance Pay</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-amber-300">👑</span> Cuenta Completa Netflix 4K (5 Perfiles Anual) a <strong class="text-amber-300">600 Bs</strong> (1 Perfil = 144 Bs)</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-emerald-300">🎵</span> Spotify Premium Cuenta Completa <strong class="text-emerald-300">50 Bs</strong></span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-pink-300">✂️</span> CapCut Pro &amp; Canva Pro Cuenta Completa con Garantía Total</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-cyan-300">🛡️</span> Precio Final en Bolivianos Sin Recargos Ocultos</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-emerald-400">⚡</span> Entrega inmediata con QR Simple Bolivia, Yape &amp; Binance Pay</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-amber-300">👑</span> Cuenta Completa Netflix 4K (5 Perfiles Anual) a <strong class="text-amber-300">600 Bs</strong> (1 Perfil = 144 Bs)</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-emerald-300">🎵</span> Spotify Premium Cuenta Completa <strong class="text-emerald-300">50 Bs</strong></span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-pink-300">✂️</span> CapCut Pro &amp; Canva Pro Cuenta Completa con Garantía Total</span>
+      <span class="text-cyan-500/50">•</span>
+      <span class="inline-flex items-center gap-1.5"><span class="text-cyan-300">🛡️</span> Precio Final en Bolivianos Sin Recargos Ocultos</span>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR DE TASA, BINANCE E INDICADOR DE SOPORTE EN LÍNEA CON HORARIO -->
   <div class="w-full bg-[#080a0e] border-b border-white/[0.06] px-3 py-1 text-[10px] sm:text-[11px] text-gray-300">
     <div class="max-w-[1400px] mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-x-2.5 sm:gap-x-3.5 min-w-0 truncate">
@@ -206,17 +261,21 @@
         <span class="inline-flex items-center gap-1 text-amber-300 font-medium truncate">
           <span>🪙 Binance: <strong class="text-white">xzjhoel</strong> <span class="font-mono text-[10px] text-amber-200 hidden sm:inline">(1054706158)</span></span>
         </span>
+        <span class="text-gray-700 hidden md:inline shrink-0">•</span>
+        <span class="hidden md:inline-flex items-center gap-1 text-cyan-300 font-semibold shrink-0">
+          <span>🛡️ Precio Final en Bs (Sin comisiones extra)</span>
+        </span>
       </div>
       <div class="flex items-center gap-2 ml-auto shrink-0">
         <% if (settings && settings.adminOnline === false) { %>
-          <span class="inline-flex items-center gap-1.5 text-amber-300 font-medium">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 font-semibold">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span>🌙 Caja en Descanso</span>
+            <span>🌙 Caja en Descanso · Horario <%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %></span>
           </span>
         <% } else { %>
-          <span class="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>Caja: <strong class="text-white"><%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %></strong></span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>🟢 Soporte En Línea Ahora (<%= (settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %> · <%= (settings && settings.cashierSchedule) ? settings.cashierSchedule : '09:00 a 23:30 BOT' %>)</span>
           </span>
         <% } %>
       </div>
@@ -272,8 +331,8 @@
         </a>
       </div>
 
-      <!-- Zona Derecha: Solo lo esencial (Bs/USD, Carrito, Admin y Perfil/Ingresar) -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 justify-end shrink-0 min-w-0">
+      <!-- Zona Derecha: Moneda Bs/USD, Carrito, Admin y Perfil -->
+      <div class="flex items-center gap-1.5 sm:gap-2 justify-end shrink-0 min-w-0">
 
         <!-- Conmutador de Moneda Bs / USD -->
         <div class="inline-flex items-center rounded-lg bg-[#141922] p-0.5 border border-white/10 text-[11px] sm:text-xs font-semibold shrink-0" id="global-currency-toggle" title="Cambiar moneda entre Bolivianos y Dólares">
@@ -614,7 +673,7 @@
     // IDEA 81: SINCRONIZACIÓN AUTOMÁTICA DEL CARRITO ENTRE CELULAR Y PC CUANDO EL USUARIO INICIA SESIÓN
     <% if (user) { %>
       (function () {
-        var CART_KEY = 'gr_cart_items_v1';
+        var CART_KEY = 'gr_cart';
         window.addEventListener('DOMContentLoaded', function () {
           fetch('/api/cart-sync', { headers: { Accept: 'application/json' } })
             .then(function (r) { return r.json(); })

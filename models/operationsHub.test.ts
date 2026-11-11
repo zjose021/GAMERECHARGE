@@ -854,9 +854,359 @@ test('Lote Mejoras Seleccionadas (#3 Renovar +1 Mes/+1 Año en 1 clic, #7 Favori
   const favDiscordMsgs = formatResellMeStockDiscordMessages(rmReport, { onlyFavorites: true });
   assert.equal(favDiscordMsgs.length, 1);
   assert.ok(JSON.stringify(favDiscordMsgs[0]).toLowerCase().includes('favorit'));
+
+  // Suma exacta por cantidad de perfiles (1..4 suman 144 Bs c/u; 5 Perfiles = 600 Bs oferta Cuenta Completa; 6P = 744 Bs)
+  const {
+    calculateMultiProfileStreamingPrice,
+    buildStreamingMultiProfileOptions,
+  } = await import('./operationsHub.js');
+
+  const p2 = calculateMultiProfileStreamingPrice(144, 2, 12.3);
+  assert.equal(p2.totalPriceBs, 288);
+  assert.equal(p2.profilesCount, 2);
+  assert.equal(p2.sumFormula, '144 + 144 = 288 Bs');
+
+  const p5 = calculateMultiProfileStreamingPrice(144, 5, 12.3);
+  assert.equal(p5.totalPriceBs, 600);
+  assert.equal(p5.isFiveProfileSpecial, true);
+
+  const p6 = calculateMultiProfileStreamingPrice(144, 6, 12.3);
+  assert.equal(p6.totalPriceBs, 744);
+
+  const multiOpts = buildStreamingMultiProfileOptions(144, 6, 12.3);
+  assert.equal(multiOpts.length, 6);
+  assert.deepEqual(
+    multiOpts.map((o: any) => o.totalPriceBs),
+    [144, 288, 432, 576, 600, 744]
+  );
+
+  const multiRenewal = createManualRenewalEntry({
+    customerName: 'Cliente 3 Perfiles',
+    whatsapp: '70011223',
+    productName: 'Netflix 4K Ultra HD',
+    billingCycle: 'anual',
+    profilesCount: 3,
+    paymentStatus: 'pagado',
+  });
+  assert.equal(multiRenewal.profilesCount, 3);
+  assert.equal(multiRenewal.salePriceBs, 432); // 144 * 3
+  assert.equal(multiRenewal.costBs, Number((67.86 * 3).toFixed(2)));
+  assert.ok(multiRenewal.productName.includes('3 Perfiles'));
+
+  const fiveProfRenewal = createManualRenewalEntry({
+    customerName: 'Cliente 5 Perfiles',
+    whatsapp: '70099887',
+    productName: 'Netflix 4K Ultra HD',
+    billingCycle: 'anual',
+    profilesCount: 5,
+    paymentStatus: 'pagado',
+  });
+  assert.equal(fiveProfRenewal.profilesCount, 5);
+  assert.equal(fiveProfRenewal.salePriceBs, 600);
 });
 
+test('Lote 27 Mejoras Goti Goti (#2, #5, #6, #7, #10, #15, #16, #17, #18, #21, #26, #27, #28, #29, #30, #32, #38, #39, #42, #43, #50)', async () => {
+  const {
+    calculateNetflixAnnualSavingsComparison,
+    buildAnnualPlansShowcase,
+    buildStreamingProfileVsFullComparison,
+    buildAnsweredCustomerQuestionsForProduct,
+    detectEmailTypoSuggestion,
+    parseCredentialsParts,
+    computeLastRealDeliveryStats,
+    searchOrdersByContactOrCode,
+    searchAdminGlobalEverything,
+    detectDuplicateVaultAccounts,
+    buildResellerCurrentAccountsSummary,
+    calculateProviderEuroToBsQuote,
+    recordProviderPurchaseBatch,
+    bulkUpdateServiceDefaultPrices,
+    buildDailyOperationsDiscordSummary,
+    calculateVaultAccountFinancials,
+  } = await import('./operationsHub.js');
 
+  // #2: Calculadora de ahorro anual en Netflix (144 Bs/año = 12 Bs/mes y 5 Perfiles = 600 Bs/año)
+  const nfSavings = calculateNetflixAnnualSavingsComparison({ slug: 'netflix', section: 'streaming', packages: [] }, 12.3);
+  assert.equal(nfSavings.effectiveMonthlyInAnnualBs, 12);
+  assert.equal(nfSavings.annualSavings1pBs, 276);
+  assert.equal(nfSavings.annual5pBs, 600);
+  assert.equal(nfSavings.fiveProfilesSavingsBs, 120);
 
+  // #10: Fila exclusiva de Cuentas y Planes Anuales
+  const sampleCatalog = [
+    {
+      id: 'stream-netflix',
+      slug: 'netflix-premium',
+      name: 'Netflix 4K Ultra HD',
+      section: 'streaming',
+      status: 'operativo',
+      packages: [
+        { id: 'nf-12m-1p', name: '1 Perfil Anual (12 Meses)', durationMonths: 12, priceBs: 144 },
+        { id: 'nf-12m-5p', name: 'Cuenta Completa 5 Perfiles Anual (12 Meses)', durationMonths: 12, priceBs: 600 },
+      ],
+    },
+  ];
+  const annualShowcase = buildAnnualPlansShowcase(sampleCatalog, 12.3);
+  assert.equal(annualShowcase.length, 2);
+  assert.ok(annualShowcase.some((p: any) => p.priceBs === 144));
+  assert.ok(annualShowcase.some((p: any) => p.priceBs === 600));
+
+  // #18: Comparador Perfil Individual vs 5 Perfiles (600 Bs)
+  const comparator = buildStreamingProfileVsFullComparison({ slug: 'netflix', name: 'Netflix 4K', section: 'streaming' });
+  assert.equal(comparator.length, 3);
+  assert.equal(comparator[2].priceBs, 600);
+
+  // #16: Preguntas Reales Respondidas por Jhoel
+  const faqs = buildAnsweredCustomerQuestionsForProduct({ slug: 'netflix', name: 'Netflix 4K', section: 'streaming' }, []);
+  assert.ok(faqs.length >= 2);
+
+  // #17: Detector de error de dedo en correo (@gamil.com -> @gmail.com)
+  const typo = detectEmailTypoSuggestion('cliente123@gamil.com');
+  assert.equal(typo.hasTypo, true);
+  assert.equal(typo.suggestedEmail, 'cliente123@gmail.com');
+  const cleanMail = detectEmailTypoSuggestion('cliente123@gmail.com');
+  assert.equal(cleanMail.hasTypo, false);
+
+  // #21: Separador de Correo, Contraseña y PIN para botones de copiado en 1 toque
+  const parsedCreds = parseCredentialsParts('Correo: netsubpro0+11@gmail.com | Clave: 1tinhyeu | Perfil: 2 | PIN: 4821');
+  assert.equal(parsedCreds.email, 'netsubpro0+11@gmail.com');
+  assert.equal(parsedCreds.password, '1tinhyeu');
+  assert.equal(parsedCreds.pin, '4821');
+
+  // #7: Aviso de última entrega real
+  const deliveryStats = computeLastRealDeliveryStats(
+    {
+      orders: [{ status: 'entregado', gameName: 'Netflix 4K', gameSlug: 'netflix', deliveredAt: new Date(Date.now() - 8 * 60000).toISOString() }],
+      streamingVault: [],
+      manualRenewals: [],
+    },
+    Date.now()
+  );
+  const prodBadge = deliveryStats.getForProduct({ slug: 'netflix', name: 'Netflix 4K' });
+  assert.ok(prodBadge.agoLabel.includes('Última entrega real'));
+
+  // #6: Buscador público rápido de pedidos por WhatsApp, correo o código #GR
+  const pubSearch = searchOrdersByContactOrCode(
+    {
+      orders: [
+        {
+          code: '#GR-8841',
+          gameName: 'Netflix 4K Ultra HD',
+          packageName: '1 Perfil Anual (12 Meses)',
+          amountBs: 144,
+          status: 'entregado',
+          playerId: '59172148939',
+          userEmail: 'tareck@gmail.com',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      manualRenewals: [],
+    },
+    '72148939'
+  );
+  assert.equal(pubSearch.ok, true);
+  assert.equal(pubSearch.matches[0].code, '#GR-8841');
+
+  // #30: Semáforo de rentabilidad por cuenta madre en Bóveda
+  const finGreen = calculateVaultAccountFinancials({
+    id: 'v-1',
+    platform: 'Netflix 4K',
+    costBs: 67.86,
+    profiles: [{ slotNumber: 1, status: 'ocupado', salePriceBs: 144 }],
+  });
+  assert.equal(finGreen.profitSemaphore, 'green');
+  assert.ok(finGreen.recoveryProgressPct >= 100);
+
+  // #32: Detector de cuentas duplicadas en Bóveda
+  const dupReport = detectDuplicateVaultAccounts([
+    { id: 'v1', platform: 'Netflix 4K', email: 'Dup@gmail.com' },
+    { id: 'v2', platform: 'Netflix 4K', email: 'dup@gmail.com' },
+  ]);
+  assert.equal(dupReport.hasDuplicates, true);
+  assert.equal(dupReport.duplicatesList.length, 1);
+
+  // #28 & #29: Cuenta corriente por Revendedor (Kennet y otros)
+  const resellerSummary = buildResellerCurrentAccountsSummary(
+    [
+      {
+        id: 'com-kennet-1',
+        recipientName: 'Kennet (revendedor de waps)',
+        amountBs: 10,
+        paymentMethod: 'efectivo',
+        status: 'pagado',
+      },
+    ],
+    [
+      {
+        id: 'ren-kennet-1',
+        customerName: 'Tia de kennet',
+        productName: 'Spotify Premium',
+        salePriceBs: 50,
+        soldByType: 'revendedor',
+        resellerName: 'Kennet (revendedor de waps)',
+      },
+    ],
+    []
+  );
+  assert.equal(resellerSummary.length, 1);
+  assert.equal(resellerSummary[0].paidCashBs, 10);
+  assert.ok(resellerSummary[0].salesCount >= 1);
+
+  // #38: Conversor rápido Euro / Dólar / Bolivianos (+0.99€ tarjeta)
+  const fxQuote = calculateProviderEuroToBsQuote({ baseEur: 4, cardFeeEur: 0.99, euroRateBs: 13.6, salePriceBs: 144, profilesSold: 5 });
+  assert.equal(fxQuote.totalCostBs, 67.86);
+  assert.equal(fxQuote.totalRevenueBs, 600);
+
+  // #39 & #42: Historial de lotes comprados y cambio masivo de precios base sin alterar cuentas ya vendidas
+  const mockDb: any = {
+    products: [
+      {
+        id: 'stream-netflix',
+        slug: 'netflix-premium',
+        name: 'Netflix 4K Ultra HD',
+        section: 'streaming',
+        packages: [
+          { id: 'nf-12m-1p', name: '1 Perfil Anual (12 Meses)', durationMonths: 12, priceBs: 144 },
+          { id: 'nf-12m-5p', name: 'Cuenta Completa 5 Perfiles Anual (12 Meses)', durationMonths: 12, priceBs: 720 },
+        ],
+      },
+    ],
+    streamingVault: [
+      {
+        id: 'v-sold',
+        platform: 'Netflix 4K Ultra HD',
+        costBs: 67.86,
+        salePriceBs: 144,
+        profiles: [
+          { slotNumber: 1, status: 'ocupado', assignedUserNick: 'tia sebas', salePriceBs: 144, costBs: 67.86 },
+          { slotNumber: 2, status: 'libre', salePriceBs: 144, costBs: 67.86 },
+        ],
+      },
+    ],
+    providerPurchaseBatches: [],
+  };
+  recordProviderPurchaseBatch(mockDb, {
+    platform: 'Netflix 4K Ultra HD',
+    email: 'lote1@netflix.com',
+    costBs: 67.86,
+  });
+  assert.equal(mockDb.providerPurchaseBatches.length, 1);
+
+  const bulkRes = bulkUpdateServiceDefaultPrices(mockDb, {
+    netflixAnnual1PBs: 144,
+    netflixAnnual5PBs: 600,
+    netflixProviderCostBs: 67.86,
+    spotifyMonthlyBs: 50,
+    spotifyProviderCostBs: 47.46,
+  });
+  assert.equal(bulkRes.ok, true);
+  assert.equal(mockDb.products[0].packages[1].priceBs, 600);
+  assert.equal(mockDb.streamingVault[0].profiles[0].salePriceBs, 144); // preserva precio de cuenta ya vendida
+
+  // #27: Buscador global instantáneo Admin
+  const adminHits = searchAdminGlobalEverything(mockDb, 'tia sebas');
+  assert.ok(adminHits.totalHits >= 1);
+
+  // #50: Resumen diario automático para Discord
+  const dailySummary = buildDailyOperationsDiscordSummary(mockDb);
+  assert.ok(dailySummary.discordPayload);
+  assert.ok(Array.isArray(dailySummary.discordPayload.embeds));
+});
+
+test('Personal de Ventas en Vencimientos, Modalidad Dinámica (Spotify Cuenta Completa vs Netflix Perfiles) y Bot Revisor de Precios de Bóveda (Venta y Costo)', async () => {
+  const {
+    getSalesStaffRoster,
+    addSalesStaffMember,
+    removeSalesStaffMember,
+    auditAndSyncStreamingVaultPrices,
+    createManualRenewalEntry,
+    enrichManualRenewalItem,
+  } = await import('./operationsHub.js');
+
+  const mockDb: any = {
+    settings: {},
+    streamingVault: [
+      {
+        id: 'vault-spotify-bot',
+        platform: 'Spotify Premium',
+        email: 'spotifybot@gmail.com',
+        accountMode: 'cuenta_completa',
+        costBs: 12,
+        defaultSalePriceBs: 25,
+        profiles: [{ slotNumber: 1, status: 'libre', isFullAccount: true }],
+      },
+      {
+        id: 'vault-netflix-bot',
+        platform: 'Netflix 4K Ultra HD',
+        email: 'netflixbot@gmail.com',
+        accountMode: 'perfiles',
+        costBs: 12,
+        defaultSalePriceBs: 25,
+        profiles: [{ slotNumber: 1, status: 'libre', isFullAccount: false }],
+      },
+    ],
+  };
+
+  // 1. Personal de Ventas y Revendedores en Vencimientos
+  const initialRoster = getSalesStaffRoster(mockDb);
+  assert.ok(initialRoster.some((s: any) => s.name.includes('Jhoel')));
+  assert.ok(initialRoster.some((s: any) => s.name.includes('Shirley')));
+  assert.ok(initialRoster.some((s: any) => s.name.includes('Kennet')));
+
+  const addedStaff = addSalesStaffMember(mockDb, {
+    name: 'Carlos (Personal Tarde)',
+    role: 'personal',
+    defaultCommissionBs: 5,
+    paymentMethod: 'qr',
+  });
+  assert.equal(addedStaff.ok, true);
+  assert.ok(getSalesStaffRoster(mockDb).some((s: any) => s.name === 'Carlos (Personal Tarde)'));
+
+  const removedStaff = removeSalesStaffMember(mockDb, addedStaff.member.id);
+  assert.equal(removedStaff.ok, true);
+
+  // 2. Modalidad dinámica en Vencimientos: Spotify = Cuenta Completa vs Netflix = Perfiles
+  const spotifyRenewal = createManualRenewalEntry({
+    customerName: 'Cliente Spotify',
+    productName: 'Spotify Premium Individual',
+    accountModality: 'cuenta_completa',
+    profilesSold: 1,
+    salePriceBs: 50,
+    costBs: 47.46,
+    soldByType: 'personal',
+    resellerName: 'Shirley (Personal Caja)',
+  });
+  const enrichedSpotify = enrichManualRenewalItem(spotifyRenewal);
+  assert.equal(enrichedSpotify.isFullAccount, true);
+  assert.ok(enrichedSpotify.modalityBadgeText.includes('Cuenta Completa'));
+  assert.equal(enrichedSpotify.soldByType, 'personal');
+  assert.ok(enrichedSpotify.soldByBadgeText.includes('Shirley'));
+
+  const netflixRenewal = createManualRenewalEntry({
+    customerName: 'Cliente Netflix',
+    productName: 'Netflix 4K Ultra HD',
+    accountModality: 'perfiles',
+    profilesSold: 5,
+    salePriceBs: 600,
+    costBs: 67.86,
+    soldByType: 'revendedor',
+    resellerName: 'Kennet (revendedor de waps)',
+    commissionBs: 10,
+  });
+  const enrichedNetflix = enrichManualRenewalItem(netflixRenewal);
+  assert.equal(enrichedNetflix.isFullAccount, false);
+  assert.equal(enrichedNetflix.profilesSold, 5);
+  assert.equal(enrichedNetflix.salePriceBs, 600);
+  assert.equal(enrichedNetflix.soldByType, 'revendedor');
+
+  // 3. Bot Revisor Automático de Precios de Bóveda (Venta y Costo)
+  const auditReport = auditAndSyncStreamingVaultPrices(mockDb);
+  assert.equal(auditReport.ok, true);
+  assert.equal(auditReport.totalAccountsChecked, 2);
+  assert.equal(mockDb.streamingVault[0].costBs, 47.46);
+  assert.equal(mockDb.streamingVault[0].defaultSalePriceBs, 50);
+  assert.equal(mockDb.streamingVault[1].costBs, 67.86);
+  assert.equal(mockDb.streamingVault[1].defaultSalePriceBs, 144);
+});
 
 

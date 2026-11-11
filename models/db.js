@@ -70,6 +70,14 @@ const DEFAULT_SCHEMA = {
     subadminsLocked: false,
     subadminCommissionPerOrderBs: 2.0,
     storeShiftStatus: 'open',
+    serviceDefaultPrices: {
+      netflixAnnual1PBs: 144,
+      netflixAnnual5PBs: 600,
+      netflixMonthly1PBs: 35,
+      spotifyMonthlyBs: 50,
+      youtubeAnnualBs: 150,
+      disneyMonthlyBs: 45,
+    },
   },
   users: [],
   products: [],
@@ -87,6 +95,7 @@ const DEFAULT_SCHEMA = {
   manualRenewals: [],
   manualCommissions: [],
   frequentClients: [],
+  providerPurchaseBatches: [],
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
@@ -98,10 +107,28 @@ let inMemoryDbCache = null;
 let inMemoryDbMtimeMs = 0;
 
 function normalizeParsedDb(parsed) {
+  const rawProducts = Array.isArray(parsed && parsed.products) ? parsed.products : [];
+  const products = rawProducts.map((prod) => {
+    if (prod && (prod.id === 'stream-netflix' || prod.slug === 'netflix') && Array.isArray(prod.packages)) {
+      return {
+        ...prod,
+        currencyName: 'Planes 4K (Trimestral / Anual)',
+        packages: prod.packages.filter((pk) => {
+          const id = String((pk && pk.id) || '').toLowerCase();
+          const name = String((pk && pk.name) || '').toLowerCase();
+          if (id === 'netflix-perfil-1m' || id === 'netflix-perfil-6m' || id === 'nf-1m-2p') return false;
+          if (name.includes('1 mes') || name.includes('mensual') || name.includes('30 días') || name.includes('6 meses') || name.includes('semestral')) return false;
+          return true;
+        }),
+      };
+    }
+    return prod;
+  });
+
   return {
     settings: { ...DEFAULT_SCHEMA.settings, ...((parsed && parsed.settings) || {}) },
     users: Array.isArray(parsed && parsed.users) ? parsed.users : [],
-    products: Array.isArray(parsed && parsed.products) ? parsed.products : [],
+    products,
     orders: Array.isArray(parsed && parsed.orders) ? parsed.orders : [],
     giftCodes: Array.isArray(parsed && parsed.giftCodes) ? parsed.giftCodes : [],
     coupons: Array.isArray(parsed && parsed.coupons) ? parsed.coupons : [],
@@ -116,6 +143,7 @@ function normalizeParsedDb(parsed) {
     manualRenewals: Array.isArray(parsed && parsed.manualRenewals) ? parsed.manualRenewals : [],
     manualCommissions: Array.isArray(parsed && parsed.manualCommissions) ? parsed.manualCommissions : [],
     frequentClients: Array.isArray(parsed && parsed.frequentClients) ? parsed.frequentClients : [],
+    providerPurchaseBatches: Array.isArray(parsed && parsed.providerPurchaseBatches) ? parsed.providerPurchaseBatches : [],
   };
 }
 

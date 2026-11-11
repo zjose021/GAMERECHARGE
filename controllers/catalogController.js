@@ -57,6 +57,17 @@ const {
   buildStreamingDurationPlans,
   buildStreamingDuoProfilePlans,
   buildCrossServiceStreamingCombos,
+  calculateMultiProfileStreamingPrice,
+  calculateNetflixAnnualSavingsComparison,
+  buildStreamingProfileVsFullComparison,
+  parseCredentialsParts,
+  detectEmailTypoSuggestion,
+  searchOrdersByContactOrCode,
+  computeLastRealDeliveryStats,
+  buildAnnualPlansShowcase,
+  GIFT_CARD_TEMPLATES,
+  normalizeOrderGiftCard,
+  buildAnsweredCustomerQuestionsForProduct,
 } = require('../models/operationsHub');
 const { sendDiscordOrderEmbed, sendDiscordProofEmbed } = require('../models/discord');
 const {
@@ -266,11 +277,205 @@ function buildViewProofsList(db, limit = 50) {
   }));
 }
 
+function buildRealStoreMetrics(db, normalizedProducts) {
+  const orders = Array.isArray(db && db.orders) ? db.orders : [];
+  const manualRenewals = Array.isArray(db && db.manualRenewals) ? db.manualRenewals : [];
+  const reviews = Array.isArray(db && db.reviews) ? db.reviews : [];
+  const vault = Array.isArray(db && db.streamingVault) ? db.streamingVault : [];
+  const viewsMap = (db && db.productViews && typeof db.productViews === 'object') ? db.productViews : {};
+  const favsMap = (db && db.productFavorites && typeof db.productFavorites === 'object') ? db.productFavorites : {};
+
+  const deliveredOrders = orders.filter((o) => o && o.status === 'entregado' && !o.isTestNotification);
+  const pendingOrders = orders.filter(
+    (o) => o && (o.status === 'pendiente' || o.status === 'en_proceso') && !o.isTestNotification
+  );
+  const activeManualRenewals = manualRenewals.filter((r) => r && r.status !== 'libre');
+
+  let vaultAvailableAccounts = 0;
+  let vaultAvailableSlots = 0;
+  for (const acc of vault) {
+    if (!acc || acc.exhausted || acc.status === 'exhausted' || acc.status === 'expired') continue;
+    const totalSlots = Math.max(1, Number(acc.totalSlots || acc.maxProfiles || 1));
+    const usedSlots = Math.max(0, Number(acc.usedSlots || 0));
+    const avail = acc.availableSlots !== undefined ? Number(acc.availableSlots) : Math.max(0, totalSlots - usedSlots);
+    if (avail > 0) {
+      vaultAvailableAccounts += 1;
+      vaultAvailableSlots += avail;
+    }
+  }
+
+  // Hora y día real en Bolivia (America/La_Paz UTC-4)
+  const now = new Date();
+  let boliviaDayName = 'Hoy';
+  let boliviaTimeHHMM = '';
+  let boliviaDateDisplay = '';
+  try {
+    const dayRaw = new Intl.DateTimeFormat('es-BO', {
+      timeZone: 'America/La_Paz',
+      weekday: 'long',
+    }).format(now);
+    boliviaDayName = dayRaw.charAt(0).toUpperCase() + dayRaw.slice(1);
+    boliviaTimeHHMM = new Intl.DateTimeFormat('es-BO', {
+      timeZone: 'America/La_Paz',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+    boliviaDateDisplay = new Intl.DateTimeFormat('es-BO', {
+      timeZone: 'America/La_Paz',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(now);
+  } catch (_e) {
+    const botMs = now.getTime() - 4 * 60 * 60 * 1000;
+    const botDate = new Date(botMs);
+    const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    boliviaDayName = days[botDate.getUTCDay()];
+    boliviaTimeHHMM = `${String(botDate.getUTCHours()).padStart(2, '0')}:${String(botDate.getUTCMinutes()).padStart(2, '0')}`;
+    boliviaDateDisplay = botDate.toISOString().slice(0, 10);
+  }
+
+  const lastDeliveryStats = computeLastRealDeliveryStats(db);
+  const globalDelivery = (lastDeliveryStats && lastDeliveryStats.global) || {
+    avgMinutes: null,
+    lastMinutes: null,
+    count: 0,
+  };
+  const adminOnline = Boolean(!db.settings || db.settings.adminOnline !== false);
+
+  let semaphoreColor = 'emerald';
+  let semaphoreBadge = '🟢 CAJA ABIERTA';
+  let semaphoreHeadline = '';
+  let semaphoreSubtext = '';
+
+  if (!adminOnline) {
+    semaphoreColor = 'amber';
+    semaphoreBadge = '🟡 TURNO EN PAUSA';
+    semaphoreHeadline = `Fila actual: ${pendingOrders.length} pedido(s) en espera`;
+    semaphoreSubtext = 'Puedes dejar tu pedido pagado por QR y se entrega apenas Jhoel reactive Caja.';
+  } else if (pendingOrders.length === 0) {
+    semaphoreColor = 'emerald';
+    semaphoreBadge = '🟢 FILA VACÍA (0 EN ESPERA)';
+    semaphoreHeadline = globalDelivery.avgMinutes
+      ? `Promedio real medido: ${globalDelivery.avgMinutes} min (${globalDelivery.count} entregas medidas)`
+      : '0 pedidos en espera · Atención inmediata al confirmar tu pago';
+    semaphoreSubtext = globalDelivery.lastMinutes
+      ? `Última entrega real completada en ${globalDelivery.lastMinutes} min.`
+      : 'Caja conectada en vivo para despacho directo.';
+  } else {
+    semaphoreColor = pendingOrders.length <= 3 ? 'emerald' : 'amber';
+    semaphoreBadge = pendingOrders.length <= 3 ? `🟢 ${pendingOrders.length} EN FILA` : `🟡 ${pendingOrders.length} EN FILA`;
+    semaphoreHeadline = globalDelivery.avgMinutes
+      ? `Promedio real: ${globalDelivery.avgMinutes} min · ${pendingOrders.length} pedido(s) en cola`
+      : `${pendingOrders.length} pedido(s) activos en cola de Caja`;
+    semaphoreSubtext = 'Los pedidos se despachan en estricto orden de llegada.';
+  }
+
+  // Estadísticas reales por producto (ventas entregadas + renovaciones activas + vistas + favoritos)
+  const productRealStats = {};
+  for (const prod of normalizedProducts || []) {
+    const slug = String(prod.slug || '').toLowerCase();
+    const pNameLower = String(prod.name || '').toLowerCase();
+
+    const prodDeliveredCount = deliveredOrders.filter(
+      (o) => String(o.gameSlug || '').toLowerCase() === slug
+    ).length;
+
+    const prodManualCount = activeManualRenewals.filter((r) => {
+      const plat = String(r.platform || r.service || '').toLowerCase();
+      return (
+        plat &&
+        (plat === slug ||
+          pNameLower.includes(plat) ||
+          plat.includes(slug.replace(/-/g, ' ')))
+      );
+    }).length;
+
+    const prodPendingCount = pendingOrders.filter(
+      (o) => String(o.gameSlug || '').toLowerCase() === slug
+    ).length;
+
+    const views = Math.max(0, Number(viewsMap[slug] || 0));
+    const favorites = Math.max(0, Number(favsMap[slug] || 0));
+    const totalSales = prodDeliveredCount + prodManualCount;
+
+    productRealStats[slug] = {
+      slug,
+      deliveredOrdersCount: prodDeliveredCount,
+      manualRenewalsCount: prodManualCount,
+      totalSales,
+      pendingCount: prodPendingCount,
+      views,
+      favorites,
+    };
+  }
+
+  const topRealProducts = (normalizedProducts || [])
+    .map((p) => {
+      const st = productRealStats[p.slug] || {
+        totalSales: 0,
+        views: 0,
+        favorites: 0,
+        pendingCount: 0,
+      };
+      const pkgs = Array.isArray(p.packages) ? p.packages : [];
+      const minPkg = pkgs.length > 0
+        ? pkgs.reduce((min, cur) => (Number(cur.priceBs || cur.price || 0) < Number(min.priceBs || min.price || 0) ? cur : min), pkgs[0])
+        : null;
+      return {
+        slug: p.slug,
+        name: p.name,
+        image: p.image || '/img/freefire.svg',
+        category: p.category || 'CATÁLOGO',
+        section: p.section || 'games',
+        stockCount: typeof p.stockCount === 'number' ? p.stockCount : null,
+        inStock: p.inStock !== false,
+        minPriceBs: minPkg ? Number(minPkg.priceBs || minPkg.price || 0) : 0,
+        totalSales: st.totalSales,
+        views: st.views,
+        favorites: st.favorites,
+        pendingCount: st.pendingCount,
+        activityScore: st.totalSales * 5 + st.favorites * 3 + st.views,
+      };
+    })
+    .sort((a, b) => b.activityScore - a.activityScore || b.totalSales - a.totalSales || b.favorites - a.favorites);
+
+  return {
+    deliveredOrdersCount: deliveredOrders.length,
+    manualRenewalsCount: activeManualRenewals.length,
+    totalRealDeliveries: deliveredOrders.length + activeManualRenewals.length,
+    pendingQueueCount: pendingOrders.length,
+    reviewsCount: reviews.length,
+    vaultAvailableAccounts,
+    vaultAvailableSlots,
+    boliviaDayName,
+    boliviaTimeHHMM,
+    boliviaDateDisplay,
+    adminOnline,
+    avgDeliveryMinutes: globalDelivery.avgMinutes,
+    lastDeliveryMinutes: globalDelivery.lastMinutes,
+    measuredDeliveriesCount: globalDelivery.count,
+    semaphore: {
+      color: semaphoreColor,
+      badge: semaphoreBadge,
+      headline: semaphoreHeadline,
+      subtext: semaphoreSubtext,
+    },
+    productRealStats,
+    topRealProducts,
+  };
+}
+
 function buildCommonLocals(db, user) {
   const exchangeRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
   const currency = (db.settings && db.settings.currencySymbol) || 'Bs';
   const currentUser = buildNormalizedUser(user, db);
-  const normalizedProducts = normalizeProductsForViews(db.products || [], exchangeRate);
+  const syncedRawProducts = syncPublicProductsStockWithVault(
+    db.products || [],
+    db.streamingVault || []
+  );
+  const normalizedProducts = normalizeProductsForViews(syncedRawProducts, exchangeRate);
   const normalizedVipTiers = (VIP_TIERS || []).map((t) => ({
     ...t,
     minSpentBs: Math.round(Number(t.minGp || 0) * 0.4),
@@ -288,6 +493,7 @@ function buildCommonLocals(db, user) {
   const directWarrantyRules = getDirectCashierWarrantyRules();
   const postPurchasePollStats = summarizePostPurchaseFeedback(db.orders || []);
   const customerQuestions = (db.customerQuestions || []).slice(0, 15);
+  const realStoreMetrics = buildRealStoreMetrics(db, normalizedProducts);
 
   return {
     user,
@@ -305,6 +511,7 @@ function buildCommonLocals(db, user) {
     recentCashierPayments,
     streamingProfileRules,
     customerSupportPin,
+    realStoreMetrics,
     formatBs,
     VIP_GOAL_GP,
     getVipTier,
@@ -330,6 +537,8 @@ async function renderHome(req, res) {
 
     const recentProofs = buildViewProofsList(db, 12);
     const reviewStats = calculateRealReviewStats(db.reviews || []);
+    const annualPlansShowcase = buildAnnualPlansShowcase(allProds, common.exchangeRate);
+    const lastDeliveryStats = computeLastRealDeliveryStats(db);
 
     return res.render('index', {
       title: 'GAMERECHARGES - Recargas de videojuegos en Bolivia',
@@ -340,6 +549,8 @@ async function renderHome(req, res) {
       accountLoginProducts,
       softwareProducts,
       servicesProducts,
+      annualPlansShowcase,
+      lastDeliveryStats,
       recentProofs,
       realProofs: recentProofs,
       reviewStats,
@@ -379,6 +590,19 @@ async function renderProductDetail(req, res) {
       return res.redirect('/catalogo');
     }
 
+    // Registrar vista real del producto en la base de datos
+    try {
+      await updateDB((data) => {
+        if (!data.productViews || typeof data.productViews !== 'object') {
+          data.productViews = {};
+        }
+        data.productViews[slug] = Math.max(0, Number(data.productViews[slug] || 0)) + 1;
+        return data;
+      });
+      if (!db.productViews || typeof db.productViews !== 'object') db.productViews = {};
+      db.productViews[slug] = Math.max(0, Number(db.productViews[slug] || 0)) + 1;
+    } catch (_errView) {}
+
     const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
     const usdRateNow = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
 
@@ -415,31 +639,6 @@ async function renderProductDetail(req, res) {
       { ...game, packages: enrichedPackages },
       usdRateNow
     );
-
-    // #13: Asegurar que los planes Dúo (2 Perfiles con descuento) también estén como tarjetas seleccionables
-    for (const duo of streamingDuoPlans) {
-      if (!enrichedPackages.some((pk) => pk.id === duo.packageId)) {
-        enrichedPackages.push({
-          id: duo.packageId,
-          name: duo.name,
-          bonus: duo.badge || 'Oferta 2 Perfiles Dúo',
-          type: 'currency',
-          originalPriceBs: duo.regularTwoBs || duo.priceBs,
-          publicPriceBs: duo.priceBs,
-          priceBs: duo.priceBs,
-          usdPrice: duo.priceUsd,
-          priceUsd: duo.priceUsd,
-          resellerPriceBs: duo.priceBs,
-          resellerPriceUsd: duo.priceUsd,
-          resellerDiscountBs: 0,
-          flashDiscountPct: 0,
-          creditsCost: duo.priceBs,
-          gamerPointsEarned: calculateGamerPoints(duo.priceBs),
-          deliveryTypeLabel: '👥 Pack Dúo (2 Perfiles / Cuentas)',
-          isDuoPlan: true,
-        });
-      }
-    }
 
     const currencyPackages = enrichedPackages.filter((p) => p.type !== 'pass');
     const passPackages = enrichedPackages.filter((p) => p.type === 'pass');
@@ -481,6 +680,31 @@ async function renderProductDetail(req, res) {
       .filter((p) => p.gameSlug === game.slug)
       .slice(0, 4);
 
+    // #2, #7, #15, #16, #18 y #5 (Renovar mi misma cuenta)
+    const netflixAnnualSavings = calculateNetflixAnnualSavingsComparison(
+      { ...game, packages: enrichedPackages },
+      usdRateNow
+    );
+    const profileVsFullComparison = buildStreamingProfileVsFullComparison(
+      { ...game, packages: enrichedPackages },
+      usdRateNow
+    );
+    const answeredProductQuestions = buildAnsweredCustomerQuestionsForProduct(
+      game,
+      db.customerQuestions || []
+    );
+    const productLastDelivery = computeLastRealDeliveryStats(db).getForProduct(game);
+    const renewEmailParam = req.query.renewEmail ? String(req.query.renewEmail).trim() : '';
+    const renewOrderParam = req.query.renewOrder ? String(req.query.renewOrder).trim() : '';
+    const renewSameAccountInfo =
+      renewEmailParam || renewOrderParam
+        ? {
+            active: true,
+            email: renewEmailParam,
+            orderCode: renewOrderParam,
+          }
+        : null;
+
     return res.render('producto', {
       title: `${game.name} · Recargas en GAMERECHARGES`,
       user,
@@ -488,7 +712,17 @@ async function renderProductDetail(req, res) {
       uidLocationGuide: getGameUidLocationGuide(game.slug),
       directWarrantyRules: getDirectCashierWarrantyRules(),
       customerQuestions: (db.customerQuestions || []).slice(0, 8),
-      preselectedPlayerId: req.query.playerId ? String(req.query.playerId).trim() : '',
+      answeredProductQuestions,
+      netflixAnnualSavings,
+      profileVsFullComparison,
+      productLastDelivery,
+      giftCardTemplates: GIFT_CARD_TEMPLATES,
+      renewSameAccountInfo,
+      preselectedPlayerId: renewEmailParam
+        ? `RENOVAR MISMA CUENTA: ${renewEmailParam}`
+        : req.query.playerId
+        ? String(req.query.playerId).trim()
+        : '',
       preselectedPackageId: req.query.packageId ? String(req.query.packageId).trim() : '',
       settings: db.settings,
       game,
@@ -609,17 +843,51 @@ async function createOrder(req, res) {
       return res.redirect(`/juego/${game.slug}?orderError=Paquete+no+v%C3%A1lido`);
     }
 
+    // Suma exacta por cantidad de perfiles / cuentas (1, 2, 3, 4, 5, 6 o más perfiles: 144+144=288, y 5 perfiles de Netflix Anual = 600 Bs)
+    const rawProfilesCount = req.body && req.body.profilesCount ? Number(req.body.profilesCount) : 1;
+    const profilesCount =
+      Number.isFinite(rawProfilesCount) && rawProfilesCount >= 2
+        ? Math.min(50, Math.floor(rawProfilesCount))
+        : 1;
+    const isAlreadyFixedMultiProfile =
+      /\b([2-9]|\d{2,})\s*perfiles\b/i.test(String(rawPkg.name || '')) ||
+      /cuenta\s+completa/i.test(String(rawPkg.name || ''));
+
+    const multiCalc = calculateMultiProfileStreamingPrice(
+      Number(rawPkg.priceBs || 0),
+      profilesCount,
+      usdRateOrder || 12.3
+    );
+
+    const multiProfilePkg =
+      profilesCount > 1 && !isAlreadyFixedMultiProfile
+        ? {
+            ...rawPkg,
+            profilesCount,
+            name: `${rawPkg.name} · ${multiCalc.label}`,
+            priceBs: multiCalc.totalPriceBs,
+            usdPrice: multiCalc.totalPriceUsd,
+            creditsCost: multiCalc.totalPriceBs,
+            gamerPointsEarned: Math.round(Number(rawPkg.gamerPointsEarned || 50) * profilesCount),
+            providerCostBs: rawPkg.providerCostBs
+              ? Number((Number(rawPkg.providerCostBs) * (multiCalc.isFiveProfileSpecial ? 1 : profilesCount)).toFixed(2))
+              : undefined,
+          }
+        : rawPkg;
+
     // #11: Si el cliente marcó un Combo de 2 servicios distintos (ej. Netflix + Spotify por +45 Bs), sumarlo al paquete
     const comboAddonId = req.body && req.body.comboAddonId ? String(req.body.comboAddonId).trim() : '';
     const comboList = buildCrossServiceStreamingCombos(game, db.products || [], usdRateOrder);
     const matchedCombo = comboAddonId ? comboList.find((c) => c.id === comboAddonId) : null;
     const pkg = matchedCombo
       ? {
-          ...rawPkg,
-          name: `${rawPkg.name} ${matchedCombo.shortLabel}`,
-          priceBs: Number((Number(rawPkg.priceBs || 0) + Number(matchedCombo.comboPriceBs || 0)).toFixed(2)),
+          ...multiProfilePkg,
+          name: `${multiProfilePkg.name} ${matchedCombo.shortLabel}`,
+          priceBs: Number(
+            (Number(multiProfilePkg.priceBs || 0) + Number(matchedCombo.comboPriceBs || 0)).toFixed(2)
+          ),
         }
-      : rawPkg;
+      : multiProfilePkg;
 
     if (modality === 'account' && !playerId) {
       return res.redirect(
@@ -933,6 +1201,11 @@ async function createOrder(req, res) {
         }
       }
 
+      const isSameAccountRenewal =
+        (req.body && req.body.isSameAccountRenewal === '1') ||
+        String(playerId || '').toUpperCase().includes('RENOVAR MISMA CUENTA');
+      const giftCardObj = normalizeOrderGiftCard(req.body || {});
+
       createdOrderRecord = {
         id: `ord-${Date.now()}`,
         code: orderCode,
@@ -943,10 +1216,20 @@ async function createOrder(req, res) {
         gameSlug: game.slug,
         gameName: game.name,
         packageId: pkg.id,
-        packageName: pkg.name,
+        packageName: isSameAccountRenewal ? `🔄 [RENOVAR MISMA CUENTA] ${pkg.name}` : pkg.name,
+        isSameAccountRenewal,
+        giftCard: giftCardObj,
         modality, // 'account' | 'gift'
-        recipientName: modality === 'gift' ? recipientName || 'Para mí / Amigo Gamer' : (giftRecipientNote || null),
-        giftRecipientNote: giftRecipientNote || null,
+        recipientName:
+          giftCardObj && giftCardObj.toName
+            ? giftCardObj.toName
+            : modality === 'gift'
+            ? recipientName || 'Para mí / Amigo Gamer'
+            : giftRecipientNote || null,
+        giftRecipientNote:
+          giftCardObj && giftCardObj.message
+            ? `${giftCardObj.templateLabel} — De: ${giftCardObj.fromName} Para: ${giftCardObj.toName}: "${giftCardObj.message}"`
+            : giftRecipientNote || null,
         customerSupportPin: getOrGenerateCustomerPin(userRecord),
         playerId:
           modality === 'account'
@@ -1623,12 +1906,22 @@ async function renderProfilePage(req, res) {
       (o) => o.userId === user.id || o.userEmail === user.email
     );
     const adminPhoneClean = (db.settings && db.settings.whatsappNumber) || '59174652185';
-    const myOrders = rawMyOrders.map((o) => ({
-      ...o,
-      profileWarrantyView: formatOrderCredentialsForCustomerProfile(o, adminPhoneClean),
-      warrantyReportUrl: buildResellerWarrantyReportUrl(o, '', adminPhoneClean),
-      sameIdRechargeCount: countPlayerIdRecharges(db.orders || [], o.playerId),
-    }));
+    const myOrders = rawMyOrders.map((o) => {
+      const credParts = parseCredentialsParts(o.deliveredCredentials || '');
+      const renewEmailTarget = credParts.email || o.playerId || user.email || '';
+      const renewSameAccountUrl =
+        o.gameSlug && o.gameSlug !== 'creditos' && o.gameSlug !== 'membresia-vip'
+          ? `/juego/${o.gameSlug}?renewOrder=${encodeURIComponent(o.code || '')}&renewEmail=${encodeURIComponent(renewEmailTarget)}`
+          : null;
+      return {
+        ...o,
+        credentialParts: credParts,
+        renewSameAccountUrl,
+        profileWarrantyView: formatOrderCredentialsForCustomerProfile(o, adminPhoneClean),
+        warrantyReportUrl: buildResellerWarrantyReportUrl(o, '', adminPhoneClean),
+        sameIdRechargeCount: countPlayerIdRecharges(db.orders || [], o.playerId),
+      };
+    });
     const lastCompletedGameOrder = myOrders.find(
       (o) => o.status === 'entregado' && o.gameSlug && o.gameSlug !== 'creditos' && o.gameSlug !== 'membresia-vip'
     );
@@ -3253,6 +3546,114 @@ async function syncUserCartApi(req, res) {
   }
 }
 
+/**
+ * #6: Buscador rápido de pedidos por número de WhatsApp, Correo o Código #GR (`GET /api/pedidos/consultar?q=...`)
+ */
+async function searchOrdersQuickApi(req, res) {
+  try {
+    const q = String((req.query && (req.query.q || req.query.query)) || '').trim();
+    const db = await readDB();
+    const result = searchOrdersByContactOrCode(db, q);
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('[searchOrdersQuickApi ERROR]:', error);
+    return res.status(500).json({ ok: false, matches: [], error: 'Error al consultar pedidos.' });
+  }
+}
+
+/**
+ * #20: Estado de entrega en vivo sin recargar la página (`GET /api/pedidos/estado-vivo`)
+ */
+async function pollLiveOrderStatusApi(req, res) {
+  try {
+    const db = await readDB();
+    const codeParam = String((req.query && req.query.code) || '').trim().toUpperCase();
+    const userSession = req.session && req.session.user ? req.session.user : null;
+
+    let relevantOrders = [];
+    if (codeParam) {
+      const clean = codeParam.replace(/^#/, '');
+      relevantOrders = (db.orders || []).filter((o) => {
+        const c = String(o.code || '').replace(/^#/, '').toUpperCase();
+        return c === clean;
+      });
+    } else if (userSession) {
+      relevantOrders = (db.orders || [])
+        .filter((o) => o.userId === userSession.id || o.userEmail === userSession.email)
+        .slice(0, 12);
+    }
+
+    const items = relevantOrders.map((o) => {
+      const isOwner =
+        userSession && (o.userId === userSession.id || o.userEmail === userSession.email);
+      const parts = isOwner && o.status === 'entregado' ? parseCredentialsParts(o.deliveredCredentials || '') : null;
+      return {
+        id: o.id,
+        code: o.code,
+        status: o.status,
+        gameName: o.gameName,
+        packageName: o.packageName,
+        deliveredAt: o.deliveredAt || null,
+        deliveredCredentials: isOwner && o.status === 'entregado' ? o.deliveredCredentials || '' : null,
+        credentialParts: parts,
+      };
+    });
+
+    return res.status(200).json({
+      ok: true,
+      orders: items,
+    });
+  } catch (error) {
+    return res.status(500).json({ ok: false, orders: [] });
+  }
+}
+
+/**
+ * Registra vistas rápidas y favoritos reales en database.json (POST /api/store/track-interaction)
+ */
+async function trackStoreInteractionApi(req, res) {
+  try {
+    const rawSlug = String((req.body && req.body.slug) || '').trim().toLowerCase();
+    const action = String((req.body && req.body.action) || 'view').trim().toLowerCase();
+    if (!rawSlug) {
+      return res.status(400).json({ ok: false, error: 'Slug requerido' });
+    }
+
+    let updatedViews = 0;
+    let updatedFavorites = 0;
+
+    await updateDB((data) => {
+      if (!data.productViews || typeof data.productViews !== 'object') {
+        data.productViews = {};
+      }
+      if (!data.productFavorites || typeof data.productFavorites !== 'object') {
+        data.productFavorites = {};
+      }
+
+      if (action === 'view' || action === 'quickview') {
+        data.productViews[rawSlug] = Math.max(0, Number(data.productViews[rawSlug] || 0)) + 1;
+      } else if (action === 'favorite') {
+        data.productFavorites[rawSlug] = Math.max(0, Number(data.productFavorites[rawSlug] || 0)) + 1;
+      } else if (action === 'unfavorite') {
+        data.productFavorites[rawSlug] = Math.max(0, Number(data.productFavorites[rawSlug] || 0) - 1);
+      }
+
+      updatedViews = Number(data.productViews[rawSlug] || 0);
+      updatedFavorites = Number(data.productFavorites[rawSlug] || 0);
+      return data;
+    });
+
+    return res.status(200).json({
+      ok: true,
+      slug: rawSlug,
+      views: updatedViews,
+      favorites: updatedFavorites,
+    });
+  } catch (error) {
+    return res.status(500).json({ ok: false });
+  }
+}
+
 module.exports = {
   renderHome,
   renderCatalogSectionPage,
@@ -3296,5 +3697,10 @@ module.exports = {
   submitCustomerQuestion,
   submitQuickOrderSurvey,
   syncUserCartApi,
+  searchOrdersQuickApi,
+  pollLiveOrderStatusApi,
+  trackStoreInteractionApi,
 };
+
+
 

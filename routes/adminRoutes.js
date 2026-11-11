@@ -112,12 +112,24 @@ router.post('/vencimientos/cancelar-liberar', adminController.cancelAndFreeManua
 router.post('/vencimientos/reasignar', adminController.reassignFreeManualRenewal);
 router.post('/vencimientos/notificar-discord', adminController.sendManualRenewalDiscordAlert);
 router.post('/vencimientos/eliminar', adminController.deleteManualRenewal);
+router.post('/vencimientos/personal/agregar', adminController.addSalesStaffMemberAction);
+router.post('/vencimientos/personal/eliminar', adminController.deleteSalesStaffMemberAction);
+router.post('/boveda-streaming/revisar-precios-bot', adminController.auditVaultPricesNowAction);
 
 // Gestor Manual de Comisiones por Pagar a Cajeros y Revendedores (WhatsApp o Web) + Pedir QR por WhatsApp
 router.post('/comisiones-manuales/agregar', adminController.addManualCommission);
 router.post('/comisiones-manuales/actualizar', adminController.updateManualCommission);
 router.post('/comisiones-manuales/toggle-pago', adminController.toggleManualCommissionPaid);
 router.post('/comisiones-manuales/eliminar', adminController.deleteManualCommission);
+
+// Buscador global instantáneo en todo el Panel Admin
+router.get('/api/global-search', adminController.adminGlobalSearchApi);
+
+// Cambio masivo de precios por servicio para nuevas ventas (sin alterar cuentas ya vendidas)
+router.post('/catalogo/precios-rapidos', adminController.updateServiceDefaultPrices);
+
+// Resumen diario automático/manual al Discord de Jhoel
+router.post('/discord/resumen-diario', adminController.sendDailyDiscordSummaryNow);
 
 module.exports = router;
 

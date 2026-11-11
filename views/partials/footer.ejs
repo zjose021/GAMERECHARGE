@@ -176,22 +176,22 @@
     </form>
   </div>
 
-  <!-- NOTIFICACIÓN FLOTANTE EN VIVO DE COMPRAS REALES VERIFICADAS (SOLO PEDIDOS ENTREGADOS REALES) -->
+  <!-- NOTIFICACIÓN SOCIAL DISCRETA EN VIVO DE COMPRAS VERIFICADAS EN BOLIVIA -->
   <div
     id="live-proof-toast"
-    class="hidden fixed bottom-20 md:bottom-5 left-3 sm:left-5 z-40 max-w-[300px] sm:max-w-[330px] rounded-2xl bg-[#10151e]/95 backdrop-blur-md border border-emerald-500/40 shadow-2xl p-3.5 transition-all duration-300"
+    class="hidden fixed bottom-20 md:bottom-5 left-3 sm:left-5 z-40 max-w-[310px] sm:max-w-[345px] rounded-2xl bg-[#0e1420]/95 backdrop-blur-md border border-emerald-500/45 shadow-2xl p-3.5 transition-all duration-300"
     aria-live="polite"
   >
     <div class="flex items-start justify-between gap-2.5">
       <div class="flex items-start gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-display font-black text-xs shrink-0 mt-0.5">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-display font-black text-xs shrink-0 mt-0.5">
           ✓
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-              Entrega Verificada
+              Compra Verificada en Bolivia
             </span>
             <span id="live-proof-code" class="text-[10px] font-mono text-neon"></span>
           </div>
@@ -202,37 +202,309 @@
             href="/proofs"
             class="inline-block text-[10px] font-semibold text-neon hover:underline mt-0.5"
           >
-            Ver en #proofs →
+            Ver entregas verificadas →
           </a>
         </div>
       </div>
       <button
         type="button"
         id="close-live-proof-toast"
+        onclick="window.dismissLiveSocialToast && window.dismissLiveSocialToast()"
         aria-label="Cerrar notificación de compra real"
-        class="text-gray-500 hover:text-white text-xs cursor-pointer"
+        class="text-gray-400 hover:text-white text-xs cursor-pointer px-1"
       >
         ✕
       </button>
     </div>
   </div>
 
-  <!-- BOTÓN FLOTANTE ÚNICO Y LIMPIO (SIN SATURAR LA PANTALLA) -->
-  <div class="fixed bottom-20 md:bottom-5 right-3 sm:right-5 z-40">
-    <button
-      type="button"
-      id="open-ai-support"
-      class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#141923]/95 hover:bg-[#1c2331] text-white border border-emerald-400/50 font-display font-bold text-xs shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
-      aria-label="Abrir Ayuda y Caja WhatsApp"
-    >
-      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-      <span>💬 Ayuda / WhatsApp</span>
-    </button>
+  <!-- MODAL: VISTA RÁPIDA DE PRODUCTO (👁️ QUICK VIEW SIN RECARGAR PÁGINA) -->
+  <div
+    id="quick-view-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Vista rápida del producto"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-[#101520] border border-cyan-400/40 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-[#131b2b] via-[#17152b] to-[#111927] border-b border-white/10 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="qv-product-img" src="/img/freefire.svg" alt="" class="w-14 h-14 rounded-2xl object-cover border border-white/15 shrink-0 bg-slate-950" />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span id="qv-product-category" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-black uppercase">STREAMING</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold">🇧🇴 Precio Final en Bs</span>
+            </div>
+            <h3 id="qv-product-name" class="font-display font-extrabold text-base sm:text-lg text-white truncate">Producto</h3>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="window.closeQuickViewModal()"
+          class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-gray-300 hover:text-white cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <!-- Sellos de Calidad y Dispositivos Compatibles -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div id="qv-quality-badges" class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/40 text-violet-200">✨ 4K UHD</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">🛡️ 100% Garantizado</span>
+            <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">🔄 Renovable</span>
+          </div>
+          <div id="qv-devices-badges" class="flex items-center gap-1.5 text-[11px] text-slate-300 font-semibold">
+            <span title="Smart TV">📺 TV</span>
+            <span title="Celular Android y iPhone">📱 Celular</span>
+            <span title="PC y Laptop">💻 PC</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-[11px] font-display font-extrabold uppercase tracking-wider text-cyan-300 mb-2">
+            📦 Planes y Precios Disponibles (Sin Recargos Ocultos):
+          </span>
+          <div id="qv-packages-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/90 border border-emerald-500/30 p-3 text-xs text-slate-300 flex items-center justify-between gap-2">
+          <span>⚡ Entrega rápida con <strong class="text-white">QR Simple Bolivia, Yape o Binance Pay</strong></span>
+          <span class="text-emerald-300 font-bold shrink-0">~3 a 5 min</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+          <button
+            type="button"
+            id="qv-fav-btn"
+            class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 font-display font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>❤️ Guardar Favorito</span>
+          </button>
+          <a
+            id="qv-wa-btn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-300 font-display font-extrabold text-xs flex items-center justify-center gap-1.5 text-center"
+          >
+            <span>💬 Consultar WhatsApp</span>
+          </a>
+          <a
+            id="qv-buy-link"
+            href="#"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-white font-display font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 text-center shadow-lg"
+          >
+            <span>🛒 Ir a Comprar →</span>
+          </a>
+          <button
+            type="button"
+            onclick="window.openStepByStepGuideModal(document.getElementById('qv-product-name') ? document.getElementById('qv-product-name').textContent : 'Producto', document.getElementById('qv-product-category') ? document.getElementById('qv-product-category').textContent : 'STREAMING')"
+            class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-display font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 sm:col-span-3"
+          >
+            <span>📖 Ver Guía de Activación Paso a Paso (Smart TV / Celular / PC / ID)</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- BARRA INFERIOR DE NAVEGACIÓN TÁCTIL EXCLUSIVA PARA CELULAR (MOBILE APP BAR) -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: 📖 GUÍA DE ACTIVACIÓN PASO A PASO -->
+  <div
+    id="step-guide-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Instrucciones de activación paso a paso"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-[#101520] border border-amber-400/45 shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-[#1a1625] via-[#131b2b] to-[#111824] border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase">📖 Entrega con Instrucciones Paso a Paso</span>
+          <h3 id="step-guide-title" class="font-display font-extrabold text-base sm:text-lg text-white mt-1">Cómo recibir y activar tu compra</h3>
+        </div>
+        <button
+          type="button"
+          onclick="window.closeStepByStepGuideModal()"
+          class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-gray-300 hover:text-white cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="step-guide-body" class="p-4 sm:p-5 space-y-3 text-xs text-slate-200 max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-4 sm:px-5 py-3 bg-slate-950 border-t border-white/10 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-emerald-300 font-semibold">🛡️ Soporte directo en Caja con Jhoel durante toda tu vigencia</span>
+        <button
+          type="button"
+          onclick="window.closeStepByStepGuideModal()"
+          class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs cursor-pointer"
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ⭕ HISTORIA INTERACTIVA DE PRODUCTO (DATOS REALES DE CATÁLOGO Y BÓVEDA) -->
+  <div
+    id="story-viewer-modal"
+    class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-center justify-center p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Historia de producto"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#151b2b] via-[#0f1420] to-[#0a0d14] border border-cyan-400/45 shadow-2xl overflow-hidden">
+      <!-- Barra de progreso superior estilo Story -->
+      <div class="w-full h-1.5 bg-white/10 overflow-hidden">
+        <div id="story-progress-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 transition-all duration-300" style="width: 100%;"></div>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="p-0.5 rounded-full story-ring-gradient shrink-0">
+              <img id="story-modal-img" src="/img/netflix.svg" alt="" class="w-12 h-12 rounded-full object-cover bg-slate-950 border-2 border-slate-950" />
+            </div>
+            <div class="min-w-0">
+              <span id="story-modal-stock" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase">Stock Real en Bóveda</span>
+              <h3 id="story-modal-title" class="font-display font-extrabold text-base text-white truncate mt-0.5">Producto</h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="window.closeProductStoryModal()"
+            class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="story-modal-stats" class="grid grid-cols-3 gap-2 text-center"></div>
+
+        <div>
+          <span class="block text-[10px] font-display font-black uppercase tracking-wider text-amber-300 mb-1.5">
+            Planes y Precios Reales en Base de Datos:
+          </span>
+          <div id="story-modal-packages" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+          <a
+            id="story-modal-wa-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-300 font-display font-extrabold text-xs text-center"
+          >
+            💬 Consultar WhatsApp
+          </a>
+          <a
+            id="story-modal-buy-link"
+            href="#"
+            class="px-3 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-display font-black text-xs uppercase tracking-wider text-center shadow-lg"
+          >
+            🛒 Abrir Producto →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ❤️ MIS FAVORITOS Y LISTA DE DESEOS GUARDADOS EN EL CELULAR -->
+  <div
+    id="wishlist-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-md rounded-2xl bg-[#11151c] border border-rose-400/40 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">❤️ Guardados en tu Dispositivo</span>
+          <h3 class="font-display font-extrabold text-base text-white">
+            Mis Favoritos &amp; Lista de Compra
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="window.toggleWishlistModal(false)"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-gray-400 hover:text-white cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-400">
+        Tus cuentas de streaming, software o recargas favoritas quedan guardadas aquí para pedirlas en 1 clic por QR o WhatsApp.
+      </p>
+
+      <div id="wishlist-items-container" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+
+      <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] text-gray-400 block">Presupuesto Total:</span>
+          <span id="wishlist-total-bs" class="font-display font-black text-lg text-amber-300">0.00 Bs</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="window.clearMonthEndWishlist()"
+            class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-xs text-gray-400 hover:text-rose-300 font-semibold cursor-pointer"
+          >
+            Vaciar
+          </button>
+          <a
+            id="wishlist-wa-btn"
+            href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs transition-colors"
+          >
+            📲 Pedir Favoritos
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTÓN FLOTANTE DE WHATSAPP Y MESA DE AYUDA -->
+  <div class="fixed bottom-20 md:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2">
+    <div class="flex items-center gap-1.5">
+      <a
+        id="smart-floating-whatsapp-btn"
+        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20quiero%20consultar%20por%20un%20producto%20de%20la%20tienda"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden md:inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs shadow-xl shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+        title="Consultar directamente por WhatsApp sobre lo que estás viendo"
+      >
+        <span>📲</span>
+        <span class="text-left leading-tight">
+          <span id="smart-wa-context-label" class="block text-[11px] font-black text-slate-950">WhatsApp Directo</span>
+          <span class="block text-[9px] font-bold text-slate-900">Atención en Caja</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        id="open-ai-support"
+        class="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#141923]/95 hover:bg-[#1c2331] text-white border border-cyan-400/45 font-display font-bold text-xs shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
+        aria-label="Abrir Mesa de Ayuda"
+      >
+        <span class="relative flex h-2.5 w-2.5 shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %> opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %>"></span>
+        </span>
+        <span class="text-left leading-tight hidden sm:inline">
+          <span class="block text-[11px] font-extrabold text-white">💬 Ayuda</span>
+          <span id="live-attention-hours-badge" class="block text-[9px] font-semibold text-emerald-300">En línea</span>
+        </span>
+        <span class="sm:hidden text-xs">💬</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR FIJA ESTILO APP MÓVIL PARA CELULARES -->
   <% const activePath = typeof currentPath !== 'undefined' ? currentPath : '/'; %>
   <nav
     id="mobile-bottom-nav"
@@ -244,57 +516,44 @@
         href="/"
         class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath === '/' ? 'text-neon font-bold' : 'text-gray-400 hover:text-white' %>"
       >
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-        <span class="text-[10px] tracking-tight mt-0.5">Inicio</span>
+        <span class="text-base leading-none">🏠</span>
+        <span class="text-[10px] tracking-tight mt-1">Inicio</span>
+      </a>
+
+      <a
+        href="/catalogo/streaming"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/streaming') === 0 ? 'text-rose-400 font-bold' : 'text-gray-400 hover:text-rose-300' %>"
+      >
+        <span class="text-base leading-none">🎬</span>
+        <span class="text-[10px] tracking-tight mt-1">Streaming</span>
       </a>
 
       <a
         href="/catalogo/juegos"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo') === 0 || activePath.indexOf('/juego') === 0 ? 'text-neon font-bold' : 'text-gray-400 hover:text-white' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/juegos') === 0 ? 'text-cyan-400 font-bold' : 'text-gray-400 hover:text-cyan-300' %>"
       >
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span class="text-[10px] tracking-tight mt-0.5">Catálogos</span>
-      </a>
-
-      <a
-        href="/creditos"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/creditos') === 0 ? 'text-emerald-400 font-bold' : 'text-gray-400 hover:text-emerald-300' %>"
-      >
-        <div class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
-          <span class="text-xs">💳</span>
-        </div>
-        <span class="text-[10px] tracking-tight mt-0.5 text-emerald-300 font-semibold">Saldo Bs</span>
+        <span class="text-base leading-none">🎮</span>
+        <span class="text-[10px] tracking-tight mt-1">Recargas</span>
       </a>
 
       <a
         href="/carrito"
-        class="relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/carrito') === 0 ? 'text-neon font-bold' : 'text-gray-400 hover:text-white' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/carrito') === 0 ? 'text-amber-300 font-bold' : 'text-gray-400 hover:text-amber-300' %>"
       >
-        <div class="relative">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span id="mobile-bottom-cart-count" class="cart-count-badge absolute -top-1.5 -right-2.5 px-1.5 py-0.2 rounded-full bg-cyan-400 text-black font-black text-[9px] leading-tight">0</span>
-        </div>
-        <span class="text-[10px] tracking-tight mt-0.5">Carrito</span>
+        <span class="text-base leading-none">🛒</span>
+        <span class="text-[10px] tracking-tight mt-1">Carrito</span>
       </a>
 
-      <button
-        type="button"
-        onclick="window.toggleGlobalNavDrawer(true)"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-gray-400 hover:text-white transition-colors cursor-pointer"
-        aria-label="Abrir menú completo de páginas"
+      <a
+        id="mobile-bottom-wa-link"
+        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20tengo%20una%20consulta"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
       >
-        <svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-        <span class="text-[10px] tracking-tight mt-0.5">Páginas</span>
-      </button>
+        <span class="text-base leading-none">💬</span>
+        <span class="text-[10px] tracking-tight mt-1">WhatsApp</span>
+      </a>
     </div>
   </nav>
 
@@ -308,6 +567,10 @@
         <span class="text-gray-600 hidden sm:inline">•</span>
         <span class="text-xs text-amber-300 font-medium">
           🪙 Binance Pay: <strong>Alias: xzjhoel</strong> (ID: <span class="font-mono">1054706158</span>)
+        </span>
+        <span class="text-gray-600 hidden sm:inline">•</span>
+        <span class="text-xs text-emerald-300 font-semibold">
+          🇧🇴 Precio Final en Bs · Sin Recargos Ocultos
         </span>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs text-gray-400">
@@ -324,7 +587,664 @@
   <script>
     window.__GR_SID__ = "<%= typeof sessionToken !== 'undefined' && sessionToken ? sessionToken : '' %>";
     window.__GR_USER_ID__ = "<%= typeof user !== 'undefined' && user && user.id ? user.id : '' %>";
+    window.__GR_WA_NUM__ = "<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>";
+
+    (function () {
+      var STORAGE_KEY = 'gr_month_end_wishlist_v1';
+      var SOUND_KEY = 'gr_ui_sound_enabled';
+      var DEPT_KEY = 'gr_bolivia_dept';
+
+      // SONIDOS GAMER / CINE SUAVES SINTETIZADOS (CON BOTÓN MUTE)
+      function isSoundEnabled() {
+        try {
+          var v = localStorage.getItem(SOUND_KEY);
+          return v === null ? true : v === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function syncSoundButtonUI() {
+        var enabled = isSoundEnabled();
+        var icon = document.getElementById('ui-sound-icon');
+        var label = document.getElementById('ui-sound-label');
+        if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+        if (label) label.textContent = enabled ? 'Sonido' : 'Mute';
+      }
+
+      window.playUISound = function (type) {
+        if (!isSoundEnabled()) return;
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!window.__grAudioCtx) window.__grAudioCtx = new AudioCtx();
+          var ctx = window.__grAudioCtx;
+          if (ctx.state === 'suspended') ctx.resume();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type === 'success' ? 'triangle' : 'sine';
+          var now = ctx.currentTime;
+          if (type === 'success') {
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.16);
+          } else {
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(587.33, now + 0.07);
+            gain.gain.setValueAtTime(0.025, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          }
+        } catch (e) {}
+      };
+
+      window.toggleUISound = function () {
+        var next = !isSoundEnabled();
+        try {
+          localStorage.setItem(SOUND_KEY, next ? '1' : '0');
+        } catch (e) {}
+        syncSoundButtonUI();
+        if (next) window.playUISound('success');
+      };
+
+      // ILUMINACIÓN AMBIENTAL DINÁMICA SEGÚN LA CATEGORÍA VISITADA
+      window.setCategoryAura = function (aura) {
+        var clean = String(aura || 'streaming').toLowerCase();
+        document.documentElement.setAttribute('data-category-aura', clean);
+      };
+
+      function detectCategoryAuraFromPath() {
+        var p = String(window.location.pathname || '/').toLowerCase();
+        if (p.indexOf('/catalogo/streaming') === 0 || p.indexOf('netflix') !== -1 || p.indexOf('spotify') !== -1 || p.indexOf('disney') !== -1) {
+          window.setCategoryAura('streaming');
+        } else if (p.indexOf('/catalogo/software') === 0 || p.indexOf('capcut') !== -1 || p.indexOf('canva') !== -1 || p.indexOf('autodesk') !== -1) {
+          window.setCategoryAura('software');
+        } else if (p.indexOf('/catalogo/juegos') === 0 || p.indexOf('/juego/') === 0) {
+          window.setCategoryAura('juegos');
+        } else {
+          window.setCategoryAura('streaming');
+        }
+      }
+
+      // SELECTOR RÁPIDO DE DEPARTAMENTO DE BOLIVIA
+      window.getBoliviaDepartment = function () {
+        try {
+          return localStorage.getItem(DEPT_KEY) || 'Bolivia';
+        } catch (e) {
+          return 'Bolivia';
+        }
+      };
+
+      window.setBoliviaDepartment = function (dept) {
+        var clean = String(dept || 'Bolivia').trim();
+        try {
+          localStorage.setItem(DEPT_KEY, clean);
+        } catch (e) {}
+        var sel = document.getElementById('bolivia-dept-selector');
+        if (sel && sel.value !== clean) sel.value = clean;
+        var homeSel = document.getElementById('home-bolivia-dept-select');
+        if (homeSel && homeSel.value !== clean) homeSel.value = clean;
+        var badge = document.getElementById('active-bolivia-dept-label');
+        if (badge) {
+          badge.textContent = clean === 'Bolivia' ? 'Los 9 Departamentos de Bolivia' : ('Atención directa para ' + clean);
+        }
+        window.playUISound('click');
+        detectCurrentPageProductForWhatsApp();
+      };
+
+      // ANIMACIÓN DE CONFETI DORADO AL COMPLETAR UN PEDIDO O CANJEAR UN CÓDIGO REAL
+      window.launchBMOConfetti = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.style.position = 'fixed';
+          canvas.style.inset = '0';
+          canvas.style.width = '100vw';
+          canvas.style.height = '100vh';
+          canvas.style.pointerEvents = 'none';
+          canvas.style.zIndex = '9999';
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          document.body.appendChild(canvas);
+          var ctx = canvas.getContext('2d');
+          var colors = ['#fbbf24', '#34d399', '#22d3ee', '#f43f5e', '#a78bfa'];
+          var pieces = [];
+          for (var i = 0; i < 65; i++) {
+            pieces.push({
+              x: Math.random() * canvas.width,
+              y: -20 - Math.random() * 120,
+              w: 6 + Math.random() * 6,
+              h: 8 + Math.random() * 8,
+              vx: -2 + Math.random() * 4,
+              vy: 2.5 + Math.random() * 4.5,
+              color: colors[i % colors.length],
+              rot: Math.random() * Math.PI,
+            });
+          }
+          var frames = 0;
+          function step() {
+            frames++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(function (p) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.rot += 0.08;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            });
+            if (frames < 110) {
+              requestAnimationFrame(step);
+            } else if (canvas.parentNode) {
+              canvas.parentNode.removeChild(canvas);
+            }
+          }
+          requestAnimationFrame(step);
+        } catch (e) {}
+      };
+
+      // REGISTRO REAL DE VISTAS Y FAVORITOS EN DATABASE.JSON
+      window.trackRealStoreInteraction = function (slug, action) {
+        if (!slug) return;
+        fetch('/api/store/track-interaction', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug: slug, action: action }),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (!data || !data.ok) return;
+            var viewBadges = document.querySelectorAll('[data-real-views-slug="' + data.slug + '"]');
+            for (var i = 0; i < viewBadges.length; i++) {
+              viewBadges[i].textContent = String(data.views);
+            }
+            var favBadges = document.querySelectorAll('[data-real-favs-slug="' + data.slug + '"]');
+            for (var j = 0; j < favBadges.length; j++) {
+              favBadges[j].textContent = String(data.favorites);
+            }
+          })
+          .catch(function () {});
+      };
+
+      // TARJETAS DE PRODUCTO CON VISTA DOBLE CARA (ℹ️ QUÉ INCLUYE)
+      window.toggleProductCardFlipInfo = function (cardFlipId) {
+        var panel = document.getElementById(cardFlipId);
+        if (!panel) return;
+        var isHidden = panel.classList.contains('hidden');
+        if (isHidden) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+        window.playUISound('click');
+      };
+
+      // MODAL DE GUÍA DE ACTIVACIÓN PASO A PASO
+      window.openStepByStepGuideModal = function (productName, categoryLabel) {
+        var modal = document.getElementById('step-guide-modal');
+        var titleEl = document.getElementById('step-guide-title');
+        var bodyEl = document.getElementById('step-guide-body');
+        if (!modal || !bodyEl) return;
+
+        var name = String(productName || 'Producto');
+        var cat = String(categoryLabel || '').toLowerCase();
+        var nameLower = name.toLowerCase();
+        if (titleEl) titleEl.textContent = 'Guía Paso a Paso: ' + name;
+
+        var steps = [];
+        if (nameLower.indexOf('netflix') !== -1 || nameLower.indexOf('disney') !== -1 || nameLower.indexOf('max') !== -1 || nameLower.indexOf('prime') !== -1 || nameLower.indexOf('crunchyroll') !== -1 || cat.indexOf('streaming') !== -1) {
+          steps = [
+            { step: 'Paso 1', title: 'Elige 1 Perfil o Cuenta Completa (5 Perfiles)', desc: 'Selecciona el plan en la tienda y paga el monto exacto en Bolivianos con QR Simple Bolivia, Yape o Binance Pay.' },
+            { step: 'Paso 2', title: 'Recibe Correo, Contraseña y tu Perfil Asignado', desc: 'En tu recibo digital y por WhatsApp recibes el correo, la clave y el número de perfil asignado con tu propio PIN.' },
+            { step: 'Paso 3', title: 'Inicia Sesión en tu Smart TV, Celular o PC', desc: 'Abre la aplicación oficial o escanea el código de tu Smart TV. Entra únicamente a tu perfil asignado sin cambiar correo ni clave para conservar tu garantía 100%.' }
+          ];
+        } else if (nameLower.indexOf('capcut') !== -1 || nameLower.indexOf('canva') !== -1 || nameLower.indexOf('autodesk') !== -1 || nameLower.indexOf('autocad') !== -1 || nameLower.indexOf('chatgpt') !== -1 || cat.indexOf('software') !== -1 || cat.indexOf('diseño') !== -1) {
+          steps = [
+            { step: 'Paso 1', title: 'Selecciona tu Licencia o Cuenta Completa', desc: 'Elige la duración (Mensual o Anual) y confirma tu pago en Bolivianos sin recargos ocultos.' },
+            { step: 'Paso 2', title: 'Entrega de Credenciales o Activación en tu Correo', desc: 'Recibes los datos de acceso verificados de la Cuenta Completa o la activación directa sobre tu propio correo institucional/personal.' },
+            { step: 'Paso 3', title: 'Usa en Celular y PC sin Marca de Agua', desc: 'Inicia sesión en la app móvil o de escritorio y disfruta de todas las herramientas Pro con garantía durante todo el periodo contratado.' }
+          ];
+        } else {
+          steps = [
+            { step: 'Paso 1', title: 'Ingresa tu ID de Jugador (Sin pedir tu clave)', desc: 'Copia tu UID numérico directamente desde tu perfil dentro del juego y pégalo en el formulario.' },
+            { step: 'Paso 2', title: 'Paga en Bolivianos por QR Simple o Créditos', desc: 'Escanea el QR desde cualquier banco boliviano o Yape Bolivia y sube tu comprobante del día.' },
+            { step: 'Paso 3', title: 'Acreditación Directa en tu Cuenta de Juego', desc: 'Las monedas o diamantes llegan directamente a tu cuenta del juego y recibes GamerPoints (GP) adicionales.' }
+          ];
+        }
+
+        bodyEl.innerHTML = steps.map(function (s) {
+          return '<div class="p-3.5 rounded-2xl bg-slate-900/90 border border-white/10 flex items-start gap-3">' +
+            '<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-black text-[11px] shrink-0">' + s.step + '</span>' +
+            '<div>' +
+              '<h4 class="font-display font-bold text-white text-xs sm:text-sm">' + s.title + '</h4>' +
+              '<p class="text-slate-300 text-xs mt-0.5 leading-relaxed">' + s.desc + '</p>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        window.playUISound('click');
+      };
+
+      window.closeStepByStepGuideModal = function () {
+        var modal = document.getElementById('step-guide-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      // MODAL DE HISTORIAS INTERACTIVAS (DATOS 100% REALES DE CATÁLOGO Y BÓVEDA)
+      window.openProductStoryModal = function (storyData) {
+        if (!storyData) return;
+        var modal = document.getElementById('story-viewer-modal');
+        if (!modal) return;
+        var imgEl = document.getElementById('story-modal-img');
+        var stockEl = document.getElementById('story-modal-stock');
+        var titleEl = document.getElementById('story-modal-title');
+        var statsEl = document.getElementById('story-modal-stats');
+        var pkgsEl = document.getElementById('story-modal-packages');
+        var waLink = document.getElementById('story-modal-wa-link');
+        var buyLink = document.getElementById('story-modal-buy-link');
+
+        if (imgEl) imgEl.src = storyData.image || '/img/netflix.svg';
+        if (titleEl) titleEl.textContent = storyData.name || 'Producto';
+        if (stockEl) {
+          stockEl.textContent = storyData.stockLabel || 'Stock Real Verificado';
+        }
+        if (buyLink) buyLink.href = '/juego/' + (storyData.slug || '');
+
+        var dept = window.getBoliviaDepartment();
+        var waNum = String(window.__GR_WA_NUM__ || '59174652185').replace(/\D/g, '');
+        if (waLink) {
+          waLink.href = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent('Hola BMO_Store 👋 (' + dept + '), vi la historia de ' + (storyData.name || '') + ' y quiero consultar disponibilidad.');
+        }
+
+        if (statsEl) {
+          statsEl.innerHTML =
+            '<div class="p-2 rounded-xl bg-slate-900 border border-white/10">' +
+              '<span class="block font-display font-black text-sm text-emerald-400">' + Number(storyData.realSales || 0) + '</span>' +
+              '<span class="block text-[9px] text-slate-400 uppercase font-bold">Ventas Reales</span>' +
+            '</div>' +
+            '<div class="p-2 rounded-xl bg-slate-900 border border-white/10">' +
+              '<span class="block font-display font-black text-sm text-cyan-300">' + Number(storyData.realViews || 0) + '</span>' +
+              '<span class="block text-[9px] text-slate-400 uppercase font-bold">Vistas Reales</span>' +
+            '</div>' +
+            '<div class="p-2 rounded-xl bg-slate-900 border border-white/10">' +
+              '<span class="block font-display font-black text-sm text-rose-300">' + Number(storyData.realFavorites || 0) + '</span>' +
+              '<span class="block text-[9px] text-slate-400 uppercase font-bold">Favoritos Reales</span>' +
+            '</div>';
+        }
+
+        var pkgs = Array.isArray(storyData.packages) ? storyData.packages : [];
+        if (pkgsEl) {
+          pkgsEl.innerHTML = pkgs.map(function (p) {
+            var price = Number(p.priceBs || p.price || 0);
+            return '<a href="/juego/' + (storyData.slug || '') + '" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10">' +
+              '<span class="text-xs font-bold text-white truncate">' + (p.name || 'Plan') + '</span>' +
+              '<span class="font-display font-black text-xs text-amber-300 shrink-0">' + price.toFixed(2) + ' Bs →</span>' +
+            '</a>';
+          }).join('');
+        }
+
+        if (storyData.slug) {
+          window.trackRealStoreInteraction(storyData.slug, 'quickview');
+        }
+        window.playUISound('click');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.closeProductStoryModal = function () {
+        var modal = document.getElementById('story-viewer-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      function getWishlist() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveWishlist(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {}
+        renderWishlistUI();
+      }
+
+      window.isProductInFavorites = function (id) {
+        var list = getWishlist();
+        return list.some(function (x) { return x.id === id; });
+      };
+
+      window.toggleFavoriteProduct = function (item, btnEl) {
+        if (!item || !item.title) return;
+        var list = getWishlist();
+        var id = item.id || (item.slug + '::' + item.title);
+        var exists = list.some(function (x) { return x.id === id; });
+        if (exists) {
+          list = list.filter(function (x) { return x.id !== id; });
+          if (item.slug) window.trackRealStoreInteraction(item.slug, 'unfavorite');
+        } else {
+          list.push({
+            id: id,
+            slug: item.slug || '',
+            title: item.title,
+            priceBs: Number(item.priceBs || 0),
+          });
+          if (item.slug) window.trackRealStoreInteraction(item.slug, 'favorite');
+          window.playUISound('success');
+        }
+        saveWishlist(list);
+        if (btnEl) {
+          var nowFav = !exists;
+          btnEl.innerHTML = nowFav ? '❤️' : '🤍';
+          btnEl.classList.toggle('bg-rose-500/30', nowFav);
+          btnEl.classList.toggle('border-rose-400', nowFav);
+        }
+      };
+
+      window.addToMonthEndWishlist = function (item) {
+        if (!item || !item.title) return;
+        var list = getWishlist();
+        var id = item.id || (item.slug + '::' + item.title);
+        var existing = list.find(function (x) { return x.id === id; });
+        if (!existing) {
+          list.push({
+            id: id,
+            slug: item.slug || '',
+            title: item.title,
+            priceBs: Number(item.priceBs || 0),
+          });
+          saveWishlist(list);
+          if (item.slug) window.trackRealStoreInteraction(item.slug, 'favorite');
+        }
+        window.playUISound('success');
+        window.toggleWishlistModal(true);
+      };
+
+      window.removeFromMonthEndWishlist = function (id) {
+        var list = getWishlist().filter(function (x) { return x.id !== id; });
+        saveWishlist(list);
+      };
+
+      window.clearMonthEndWishlist = function () {
+        saveWishlist([]);
+      };
+
+      window.toggleWishlistModal = function (show) {
+        var modal = document.getElementById('wishlist-modal');
+        if (!modal) return;
+        if (show) {
+          renderWishlistUI();
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        } else {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      };
+
+      function renderWishlistUI() {
+        var list = getWishlist();
+        var totalBs = list.reduce(function (acc, it) { return acc + Number(it.priceBs || 0); }, 0);
+        var floatBtn = document.getElementById('wishlist-floating-btn');
+        var countEl = document.getElementById('wishlist-floating-count');
+        var headerFavCount = document.getElementById('header-favorites-count');
+        var mobileFavCount = document.getElementById('mobile-favorites-count');
+        var totalFloatEl = document.getElementById('wishlist-floating-total');
+        var totalModalEl = document.getElementById('wishlist-total-bs');
+        var container = document.getElementById('wishlist-items-container');
+        var waBtn = document.getElementById('wishlist-wa-btn');
+
+        if (countEl) countEl.textContent = String(list.length);
+        if (headerFavCount) headerFavCount.textContent = String(list.length);
+        if (mobileFavCount) mobileFavCount.textContent = String(list.length);
+        if (totalFloatEl) totalFloatEl.textContent = totalBs.toFixed(0) + ' Bs';
+        if (totalModalEl) totalModalEl.textContent = totalBs.toFixed(2) + ' Bs';
+
+        if (floatBtn) {
+          if (list.length > 0) {
+            floatBtn.classList.remove('hidden');
+            floatBtn.classList.add('inline-flex');
+          } else {
+            floatBtn.classList.add('hidden');
+            floatBtn.classList.remove('inline-flex');
+          }
+        }
+
+        // Sincronizar corazones en las tarjetas
+        var favBtns = document.querySelectorAll('[data-fav-btn-id]');
+        for (var i = 0; i < favBtns.length; i++) {
+          var fid = favBtns[i].getAttribute('data-fav-btn-id');
+          var active = list.some(function (x) { return x.id === fid; });
+          favBtns[i].innerHTML = active ? '❤️' : '🤍';
+        }
+
+        if (container) {
+          if (list.length === 0) {
+            container.innerHTML = '<div class="p-4 rounded-xl bg-white/[0.03] border border-white/10 text-center text-xs text-gray-400">Aún no guardaste productos en <strong class="text-rose-300">❤️ Mis Favoritos</strong>. Toca el corazón en cualquier producto de la tienda para guardarlo.</div>';
+          } else {
+            container.innerHTML = list.map(function (it) {
+              return '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1118] border border-white/10">' +
+                '<div class="min-w-0">' +
+                  '<a href="/juego/' + (it.slug || '') + '" class="font-display font-bold text-xs text-white hover:text-neon truncate block">' + it.title + '</a>' +
+                  '<span class="text-[11px] font-bold text-amber-300">' + Number(it.priceBs || 0).toFixed(2) + ' Bs</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<a href="/juego/' + (it.slug || '') + '" class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">Ver</a>' +
+                  '<button type="button" onclick="window.removeFromMonthEndWishlist(\'' + String(it.id).replace(/'/g, "\\'") + '\')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[10px] font-bold cursor-pointer">Quitar</button>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+          }
+        }
+
+        if (waBtn) {
+          var dept = window.getBoliviaDepartment();
+          var lines = ['¡Hola BMO_Store! (' + dept + ') Quiero pedir mis productos guardados en ❤️ Mis Favoritos:'];
+          list.forEach(function (it, idx) {
+            lines.push((idx + 1) + ') ' + it.title + ' — ' + Number(it.priceBs || 0).toFixed(2) + ' Bs');
+          });
+          lines.push('Total: ' + totalBs.toFixed(2) + ' Bs. ¿Me pasas el QR para pagar?');
+          waBtn.href = 'https://wa.me/' + (window.__GR_WA_NUM__ || '59174652185') + '?text=' + encodeURIComponent(lines.join('\n'));
+        }
+      }
+
+      // BOTÓN FLOTANTE DE WHATSAPP INTELIGENTE SEGÚN LO QUE EL CLIENTE ESTÁ VIENDO Y SU DEPARTAMENTO
+      window.updateSmartWhatsAppContext = function (productTitle, priceBs) {
+        var waBtn = document.getElementById('smart-floating-whatsapp-btn');
+        var mobileWa = document.getElementById('mobile-bottom-wa-link');
+        var labelEl = document.getElementById('smart-wa-context-label');
+        var waNum = String(window.__GR_WA_NUM__ || '59174652185').replace(/\D/g, '');
+        var dept = window.getBoliviaDepartment();
+        var deptSuffix = dept && dept !== 'Bolivia' ? (' (Soy de ' + dept + ')') : '';
+        var cleanTitle = String(productTitle || '').trim();
+        var msg = cleanTitle
+          ? ('Hola BMO_Store 👋' + deptSuffix + ', tengo una consulta sobre ' + cleanTitle + (priceBs ? (' (' + Number(priceBs).toFixed(2) + ' Bs)') : ''))
+          : ('Hola BMO_Store 👋' + deptSuffix + ', quiero consultar por un producto de la tienda');
+        var url = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg);
+        if (waBtn) waBtn.href = url;
+        if (mobileWa) mobileWa.href = url;
+        if (labelEl && cleanTitle) {
+          labelEl.textContent = 'Consultar: ' + (cleanTitle.length > 18 ? cleanTitle.slice(0, 18) + '…' : cleanTitle);
+        }
+      };
+
+      function detectCurrentPageProductForWhatsApp() {
+        var h1 = document.querySelector('h1');
+        var path = window.location.pathname || '/';
+        if (path.indexOf('/juego/') === 0 && h1) {
+          window.updateSmartWhatsAppContext(h1.textContent.trim());
+        } else if (path.indexOf('/catalogo/') === 0 && h1) {
+          window.updateSmartWhatsAppContext(h1.textContent.trim());
+        } else {
+          window.updateSmartWhatsAppContext('');
+        }
+      }
+
+      // MODAL DE VISTA RÁPIDA (👁️ QUICK VIEW SIN RECARGAR PÁGINA)
+      window.openQuickViewProductModal = function (prodData) {
+        if (!prodData) return;
+        var modal = document.getElementById('quick-view-modal');
+        if (!modal) return;
+        var imgEl = document.getElementById('qv-product-img');
+        var catEl = document.getElementById('qv-product-category');
+        var nameEl = document.getElementById('qv-product-name');
+        var pkgList = document.getElementById('qv-packages-list');
+        var buyLink = document.getElementById('qv-buy-link');
+        var waLink = document.getElementById('qv-wa-btn');
+        var favBtn = document.getElementById('qv-fav-btn');
+
+        if (imgEl) imgEl.src = prodData.image || '/img/freefire.svg';
+        if (catEl) catEl.textContent = prodData.category || 'CATÁLOGO OFICIAL';
+        if (nameEl) nameEl.textContent = prodData.name || 'Producto';
+        if (buyLink) buyLink.href = '/juego/' + (prodData.slug || '');
+
+        var waNum = String(window.__GR_WA_NUM__ || '59174652185').replace(/\D/g, '');
+        var minPrice = prodData.minPriceBs || 35;
+        var dept = window.getBoliviaDepartment();
+        if (waLink) {
+          waLink.href = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent('Hola BMO_Store 👋 (' + dept + '), tengo una consulta sobre ' + (prodData.name || 'este producto') + ' que vi en la tienda.');
+        }
+
+        if (favBtn) {
+          favBtn.onclick = function () {
+            window.addToMonthEndWishlist({
+              id: (prodData.slug || 'prod') + '::quickview',
+              slug: prodData.slug || '',
+              title: prodData.name || 'Producto',
+              priceBs: Number(minPrice || 0)
+            });
+            window.closeQuickViewModal();
+          };
+        }
+
+        var pkgs = Array.isArray(prodData.packages) ? prodData.packages : [];
+        if (pkgList) {
+          if (pkgs.length === 0) {
+            pkgList.innerHTML = '<div class="p-3 rounded-xl bg-slate-900 border border-white/10 text-xs text-slate-300">Haz clic en Ir a Comprar para ver todos los paquetes actualizados.</div>';
+          } else {
+            pkgList.innerHTML = pkgs.map(function (pk) {
+              var pBs = Number(pk.priceBs || pk.price || 0);
+              return '<a href="/juego/' + (prodData.slug || '') + '" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 hover:border-cyan-400/50 transition-all">' +
+                '<div class="min-w-0">' +
+                  '<span class="font-display font-bold text-xs text-white block truncate">' + (pk.name || 'Plan') + '</span>' +
+                  '<span class="text-[10px] text-emerald-300 font-semibold">🇧🇴 Precio final sin recargos · Entrega inmediata</span>' +
+                '</div>' +
+                '<div class="text-right shrink-0">' +
+                  '<span class="font-display font-black text-sm text-cyan-300 block">' + pBs.toFixed(2) + ' Bs</span>' +
+                  '<span class="text-[10px] text-amber-300 font-bold">Elegir →</span>' +
+                '</div>' +
+              '</a>';
+            }).join('');
+          }
+        }
+
+        if (prodData.slug) {
+          window.trackRealStoreInteraction(prodData.slug, 'quickview');
+        }
+        window.playUISound('click');
+        window.updateSmartWhatsAppContext(prodData.name, minPrice);
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.closeQuickViewModal = function () {
+        var modal = document.getElementById('quick-view-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      // NOTIFICACIONES DE COMPRAS 100% REALES DESDE /api/proofs/recent (SIN DATOS INVENTADOS)
+      var socialProofDismissed = false;
+      var realProofsFeed = [];
+      var socialIdx = 0;
+
+      window.dismissLiveSocialToast = function () {
+        socialProofDismissed = true;
+        var t = document.getElementById('live-proof-toast');
+        if (t) t.classList.add('hidden');
+      };
+
+      function showNextRealDeliveredProof() {
+        if (socialProofDismissed || !Array.isArray(realProofsFeed) || realProofsFeed.length === 0) return;
+        var toast = document.getElementById('live-proof-toast');
+        var titleEl = document.getElementById('live-proof-title');
+        var subEl = document.getElementById('live-proof-subtitle');
+        var codeEl = document.getElementById('live-proof-code');
+        if (!toast || !titleEl || !subEl) return;
+
+        var entry = realProofsFeed[socialIdx % realProofsFeed.length];
+        socialIdx++;
+        if (codeEl) codeEl.textContent = entry.code || '';
+        titleEl.textContent = (entry.userNick || 'Cliente') + ' recibió ' + (entry.gameName || 'Producto');
+        subEl.textContent = (entry.packageName || '') + ' · ' + Number(entry.amountBs || 0).toFixed(2) + ' Bs';
+        toast.classList.remove('hidden');
+
+        setTimeout(function () {
+          if (!socialProofDismissed && toast) {
+            toast.classList.add('hidden');
+          }
+        }, 6500);
+      }
+
+      function loadRealCompletedProofs() {
+        fetch('/api/proofs/recent')
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.ok && Array.isArray(data.proofs) && data.proofs.length > 0) {
+              realProofsFeed = data.proofs;
+              setTimeout(showNextRealDeliveredProof, 5000);
+              setInterval(showNextRealDeliveredProof, 25000);
+            }
+          })
+          .catch(function () {});
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        syncSoundButtonUI();
+        detectCategoryAuraFromPath();
+        var savedDept = window.getBoliviaDepartment();
+        var sel = document.getElementById('bolivia-dept-selector');
+        if (sel) sel.value = savedDept;
+        var homeSel = document.getElementById('home-bolivia-dept-select');
+        if (homeSel) homeSel.value = savedDept;
+        var badge = document.getElementById('active-bolivia-dept-label');
+        if (badge && savedDept !== 'Bolivia') {
+          badge.textContent = 'Atención directa para ' + savedDept;
+        }
+        renderWishlistUI();
+        detectCurrentPageProductForWhatsApp();
+
+        // Disparar confeti real si se acaba de crear una orden o canjear un código
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('orderCreated') || params.get('redeemSuccess') || params.get('cart') === '1') {
+          window.launchBMOConfetti();
+        }
+      });
+    })();
   </script>
   <script src="/js/main.js"></script>
 </body>
 </html>
+

@@ -642,10 +642,34 @@ function getAvailableVaultProfiles(streamingVault = []) {
   for (const acc of streamingVault || []) {
     if (!acc || !Array.isArray(acc.profiles)) continue;
     const platName = acc.platform || acc.serviceName || 'Streaming';
+    const isSpotifyPlat = /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(platName);
+    const isNetflixPlat = /netflix/i.test(platName);
     const aliasTag = acc.accountAlias ? ` (${acc.accountAlias})` : '';
+    const accCostBs = Number(
+      (acc.costBs !== undefined && Number(acc.costBs) > 0
+        ? Number(acc.costBs)
+        : isSpotifyPlat
+        ? 47.46
+        : isNetflixPlat
+        ? 67.86
+        : 35.0
+      ).toFixed(2)
+    );
+    const accDefaultSaleBs = Number(
+      (acc.defaultSalePriceBs !== undefined && Number(acc.defaultSalePriceBs) > 0
+        ? Number(acc.defaultSalePriceBs)
+        : isSpotifyPlat
+        ? 50.0
+        : isNetflixPlat
+        ? 144.0
+        : 45.0
+      ).toFixed(2)
+    );
+
     for (const prof of acc.profiles) {
       if (prof && prof.status === 'libre') {
         const isFull =
+          isSpotifyPlat ||
           acc.accountMode === 'cuenta_completa' ||
           prof.isFullAccount ||
           prof.profileName === 'Cuenta Completa';
@@ -659,6 +683,19 @@ function getAvailableVaultProfiles(streamingVault = []) {
           ? `Correo: ${acc.email} | Contraseña: ${acc.password} | Modalidad: Cuenta Completa (${platName})`
           : `Correo: ${acc.email} | Contraseña: ${acc.password} | Perfil: ${prof.profileName || `Perfil ${prof.slotNumber}`}${hasPin ? ` | PIN: ${prof.pin}` : ''}`;
 
+        const slotSalePriceBs = Number(
+          (prof.salePriceBs && Number(prof.salePriceBs) > 0
+            ? Number(prof.salePriceBs)
+            : isFull && isNetflixPlat && Number(acc.totalProfiles) >= 5
+            ? 600.0
+            : accDefaultSaleBs
+          ).toFixed(2)
+        );
+        const totalSlots = Math.max(1, Number(acc.totalProfiles || acc.profiles.length || 1));
+        const slotCostBs = Number(
+          (isFull || totalSlots === 1 ? accCostBs : accCostBs / totalSlots).toFixed(2)
+        );
+
         available.push({
           vaultId: acc.id,
           platform: platName,
@@ -666,12 +703,17 @@ function getAvailableVaultProfiles(streamingVault = []) {
           email: acc.email,
           password: acc.password,
           providerName: acc.providerName,
-          accountMode: acc.accountMode || (isFull ? 'cuenta_completa' : 'perfiles'),
+          accountMode: isFull ? 'cuenta_completa' : acc.accountMode || 'perfiles',
+          isFullAccount: isFull,
+          modalityLabel: isFull ? 'Cuenta Completa' : prof.profileName || `Perfil ${prof.slotNumber}`,
           slotNumber: prof.slotNumber,
-          profileName: prof.profileName,
+          profileName: isFull ? 'Cuenta Completa' : prof.profileName,
           pin: prof.pin,
+          salePriceBs: slotSalePriceBs,
+          costBs: slotCostBs,
+          accountTotalCostBs: accCostBs,
           formattedCredentials,
-          label: `${platName}${aliasTag} · ${acc.email} → ${modeTag}${hasPin ? ` (PIN ${prof.pin})` : ''}`,
+          label: `${platName}${aliasTag} · ${acc.email} → ${modeTag}${hasPin ? ` (PIN ${prof.pin})` : ''} [Venta: ${slotSalePriceBs} Bs | Costo: ${slotCostBs} Bs]`,
         });
       }
     }
@@ -1066,37 +1108,112 @@ function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
   const expiresAt = parseExpirationDateInput(payload.expiresAtDate || payload.expiresAt, nowMs, cycle.days);
   const vaultId = payload.vaultId ? String(payload.vaultId).trim() : null;
   const slotNumber = payload.slotNumber ? Number(payload.slotNumber) : null;
+  const profilesCount = Math.max(
+    1,
+    Math.floor(Number(payload.profilesCount || payload.profilesSold || 1) || 1)
+  );
+
+  // Método de cobro del cliente (QR/Yape, Efectivo, Binance USDT o Saldo Web)
+  const customerPay = resolveCommissionPaymentMethod(payload.customerPaymentMethod || payload.paymentMethod || 'qr_yape');
+
+  // Registro de quién vendió esta cuenta (Venta directa Jhoel vs Personal de Caja vs Revendedor)
+  const rawSoldBy = String(payload.soldByType || '').trim().toLowerCase();
+  const resellerName = String(payload.resellerName || payload.staffName || '').trim();
+  const soldByType =
+    rawSoldBy === 'personal'
+      ? 'personal'
+      : rawSoldBy === 'revendedor' || (Boolean(resellerName) && !/jhoel/i.test(resellerName))
+      ? 'revendedor'
+      : 'directo';
+  const parsedResellerComm = Number(
+    String(payload.resellerCommissionBs ?? payload.commissionBs ?? '0').replace(',', '.')
+  );
+  const resellerCommissionBs =
+    soldByType !== 'directo' && Number.isFinite(parsedResellerComm) && parsedResellerComm > 0
+      ? Number(parsedResellerComm.toFixed(2))
+      : 0;
 
   const isNetflix = /netflix/i.test(productName);
   const isSpotify = /spotify/i.test(productName);
-  const rawSale = payload.salePriceBs !== undefined && payload.salePriceBs !== null && String(payload.salePriceBs).trim() !== ''
-    ? Number(String(payload.salePriceBs).replace(',', '.'))
-    : isNetflix
-    ? 144.0
-    : isSpotify
-    ? 50.0
-    : 45.0;
-  const rawCost = payload.costBs !== undefined && payload.costBs !== null && String(payload.costBs).trim() !== ''
-    ? Number(String(payload.costBs).replace(',', '.'))
-    : isNetflix
-    ? 67.86
-    : isSpotify
-    ? 47.46
-    : 35.0;
+  const isFullAccountService =
+    /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(productName) ||
+    /cuenta[_\s-]*completa/i.test(String(payload.accountModality || ''));
+  const rawModality = String(payload.accountModality || '').trim();
+  const normalizedRawModality =
+    /cuenta[_\s-]*completa/i.test(rawModality) ? 'Cuenta Completa' : rawModality;
+  const accountModality =
+    normalizedRawModality && normalizedRawModality.toLowerCase() !== 'perfiles'
+      ? normalizedRawModality
+      : isFullAccountService
+      ? 'Cuenta Completa'
+      : `${profilesCount} Perfil(es)`;
+
+  const defaultUnitSale = isNetflix ? 144.0 : isSpotify ? 50.0 : 45.0;
+  const defaultUnitCost = isNetflix ? 67.86 : isSpotify ? 47.46 : 35.0;
+
+  // Regla de Jhoel: en Netflix Anual (144 Bs), 5 perfiles (Cuenta Completa) se da a 600 Bs
+  const calcDefaultMultiSale = () => {
+    if (isNetflix && defaultUnitSale === 144) {
+      if (profilesCount === 5) return 600.0;
+      if (profilesCount > 5) {
+        return Number((Math.floor(profilesCount / 5) * 600 + (profilesCount % 5) * 144).toFixed(2));
+      }
+    }
+    return Number((defaultUnitSale * profilesCount).toFixed(2));
+  };
+
+  const rawSale =
+    payload.salePriceBs !== undefined && payload.salePriceBs !== null && String(payload.salePriceBs).trim() !== ''
+      ? Number(String(payload.salePriceBs).replace(',', '.'))
+      : calcDefaultMultiSale();
+  const rawCost =
+    payload.costBs !== undefined && payload.costBs !== null && String(payload.costBs).trim() !== ''
+      ? Number(String(payload.costBs).replace(',', '.'))
+      : Number((defaultUnitCost * (isNetflix && profilesCount === 5 ? 1 : profilesCount)).toFixed(2));
 
   const salePriceBs = Number(Math.max(0, Number.isFinite(rawSale) ? rawSale : 50.0).toFixed(2));
   const costBs = Number(Math.max(0, Number.isFinite(rawCost) ? rawCost : 47.46).toFixed(2));
+
+  let resolvedProductName = productName;
+  if (isFullAccountService && normalizedRawModality && !productName.toLowerCase().includes(normalizedRawModality.toLowerCase())) {
+    if (normalizedRawModality !== 'Cuenta Completa' || !/cuenta completa/i.test(accountDetails)) {
+      resolvedProductName = normalizedRawModality === 'Cuenta Completa' ? productName : `${productName} (${normalizedRawModality})`;
+    }
+  } else if (profilesCount > 1 && !/\d+\s*perfil/i.test(productName) && !isFullAccountService) {
+    resolvedProductName = `${productName} (${profilesCount === 5 && isNetflix ? 'Cuenta Completa · 5 Perfiles' : `${profilesCount} Perfiles`})`;
+  }
+
+  let resolvedAccountDetails = accountDetails;
+  if (isFullAccountService && !/cuenta completa|plan d[uú]o|plan familiar/i.test(resolvedAccountDetails)) {
+    resolvedAccountDetails = resolvedAccountDetails
+      ? `${resolvedAccountDetails} | Modalidad: ${accountModality}`
+      : `Modalidad: ${accountModality} (${productName})`;
+  }
 
   return {
     id: payload.id || `ren-${nowMs}-${Math.floor(Math.random() * 1000)}`,
     customerName,
     whatsapp,
-    productName,
-    accountDetails,
+    productName: resolvedProductName,
+    profilesCount,
+    profilesSold: profilesCount,
+    isFullAccount: isFullAccountService,
+    accountModality,
+    accountDetails: resolvedAccountDetails,
     vaultId,
     slotNumber,
     salePriceBs,
     costBs,
+    customerPaymentMethod: customerPay.key,
+    customerPaymentMethodLabel: customerPay.label,
+    soldByType,
+    resellerName:
+      soldByType === 'personal'
+        ? resellerName || 'Personal Caja'
+        : soldByType === 'revendedor'
+        ? resellerName || 'Revendedor WhatsApp'
+        : null,
+    resellerCommissionBs,
     billingCycle: cycle.key,
     billingCycleLabel: cycle.label,
     durationDays: cycle.days,
@@ -1110,7 +1227,7 @@ function createManualRenewalEntry(payload = {}, nowMs = Date.now()) {
 
 /**
  * Enriquece un registro de vencimiento manual con días restantes, etiquetas, link de WhatsApp,
- * precio de venta/compra y detección de si faltan <= 4 días para disparar el aviso al Webhook de Pedidos de Discord.
+ * precio de venta/compra, método de cobro, vendedor/revendedor y detección de <= 4 días.
  */
 function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
   const cycle = resolveRenewalCycle(item.billingCycle);
@@ -1123,8 +1240,33 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
   const paymentStatus = item.paymentStatus === 'pendiente' ? 'pendiente' : 'pagado';
   const paymentStatusLabel = paymentStatus === 'pagado' ? '✅ Ya se hizo el pago' : '⏳ Aún falta pagar';
 
+  const customerPay = resolveCommissionPaymentMethod(item.customerPaymentMethod || item.paymentMethod || 'qr_yape');
+  const soldByType =
+    item.soldByType === 'personal'
+      ? 'personal'
+      : item.soldByType === 'revendedor' || Boolean(item.resellerName)
+      ? 'revendedor'
+      : 'directo';
+  const soldByLabel =
+    soldByType === 'personal'
+      ? `👩‍💻 Personal: ${item.resellerName || 'Caja'}${item.resellerCommissionBs > 0 ? ` (${Number(item.resellerCommissionBs).toFixed(2)} Bs com.)` : ''}`
+      : soldByType === 'revendedor'
+      ? `🤝 Revendedor: ${item.resellerName || 'WhatsApp'}${item.resellerCommissionBs > 0 ? ` (${Number(item.resellerCommissionBs).toFixed(2)} Bs com.)` : ''}`
+      : '⚡ Venta Directa (Jhoel)';
+
   const isNetflix = /netflix/i.test(item.productName || '');
   const isSpotify = /spotify/i.test(item.productName || '');
+  const isFullAccount =
+    Boolean(item.isFullAccount) ||
+    /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(item.productName || '') ||
+    /cuenta[_\s-]*completa/i.test(String(item.accountModality || ''));
+  const profilesSold = Math.max(1, Number(item.profilesCount || item.profilesSold || 1) || 1);
+  const modalityBadgeText = isFullAccount
+    ? `👑 ${item.accountModality && !/perfil/i.test(item.accountModality) ? item.accountModality : 'Cuenta Completa'}`
+    : profilesSold > 1
+    ? `👥 ${profilesSold} Perfiles`
+    : '👤 1 Perfil';
+
   const salePriceBs = Number(
     (item.salePriceBs !== undefined && Number(item.salePriceBs) >= 0
       ? Number(item.salePriceBs)
@@ -1145,9 +1287,10 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
       : 35.0
     ).toFixed(2)
   );
-  const netProfitBs = Number((salePriceBs - costBs).toFixed(2));
+  const netProfitBs = Number((salePriceBs - costBs - Number(item.resellerCommissionBs || 0)).toFixed(2));
 
   const isExpiringWithin4Days = !isFree && daysLeft <= 4;
+  const isExpired = !isFree && daysLeft < 0;
   const shouldSendAutoDiscordAlert =
     !isFree &&
     daysLeft <= 4 &&
@@ -1170,9 +1313,18 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
 
   return {
     ...item,
+    profilesCount: profilesSold,
+    profilesSold,
+    isFullAccount,
+    modalityBadgeText,
     salePriceBs,
     costBs,
     netProfitBs,
+    customerPaymentMethod: customerPay.key,
+    customerPaymentMethodLabel: customerPay.label,
+    soldByType,
+    soldByLabel,
+    soldByBadgeText: soldByLabel,
     billingCycle: cycle.key,
     billingCycleLabel: cycle.label,
     durationDays: cycle.days,
@@ -1183,6 +1335,7 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
     expiresAtInputDate,
     isFreeForOtherUser: isFree,
     isExpiringWithin4Days,
+    isExpired,
     shouldSendAutoDiscordAlert,
     whatsappReminderUrl: waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMessage)}` : null,
   };
@@ -1415,6 +1568,28 @@ function calculateVaultAccountFinancials(acc = {}, nowMs = Date.now()) {
     ? `🛡️ Garantía Proveedor: Quedan ${providerWarrantyRemainingDays}d (de ${providerWarrantyDays}d)`
     : `⚠️ Garantía Proveedor vencida (${providerWarrantyDays}d)`;
 
+  // #30: Semáforo de rentabilidad por Cuenta Madre en Bóveda
+  const recoveryPct = costBs > 0 ? Math.min(100, Math.round((revenueBs / costBs) * 100)) : 100;
+  const missingToRecoverBs = Math.max(0, Number((costBs - revenueBs).toFixed(2)));
+  let profitabilitySemaphore = {
+    status: 'rojo',
+    badge: '🔴 SIN VENTAS AÚN',
+    detail: `Costo: ${costBs.toFixed(2)} Bs | Recuperado: 0,00 Bs | Falta recuperar ${costBs.toFixed(2)} Bs`,
+  };
+  if (revenueBs >= costBs && revenueBs > 0) {
+    profitabilitySemaphore = {
+      status: 'verde',
+      badge: `🟢 YA EN GANANCIA (+${netProfitBs.toFixed(2)} Bs)`,
+      detail: `Costo: ${costBs.toFixed(2)} Bs | Recuperado: ${revenueBs.toFixed(2)} Bs (${occupiedCount} vendido${occupiedCount === 1 ? '' : 's'}) | Ya estás +${netProfitBs.toFixed(2)} Bs en ganancia`,
+    };
+  } else if (revenueBs > 0) {
+    profitabilitySemaphore = {
+      status: 'amarillo',
+      badge: `🟡 RECUPERANDO (${recoveryPct}%)`,
+      detail: `Costo: ${costBs.toFixed(2)} Bs | Recuperado: ${revenueBs.toFixed(2)} Bs | Faltan ${missingToRecoverBs.toFixed(2)} Bs para cubrir costo`,
+    };
+  }
+
   return {
     costBs,
     defaultSlotPrice,
@@ -1423,6 +1598,17 @@ function calculateVaultAccountFinancials(acc = {}, nowMs = Date.now()) {
     occupiedCount,
     fallenCount,
     isProfitable: netProfitBs >= 0,
+    recoveryPct,
+    recoveryProgressPct: recoveryPct,
+    missingToRecoverBs,
+    profitabilitySemaphore,
+    profitSemaphore:
+      profitabilitySemaphore.status === 'verde'
+        ? 'green'
+        : profitabilitySemaphore.status === 'amarillo'
+        ? 'yellow'
+        : 'red',
+    profitSemaphoreBadge: profitabilitySemaphore.badge,
     providerWarrantyDays,
     providerWarrantyRemainingDays,
     providerWarrantyExpired,
@@ -1697,15 +1883,30 @@ function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommission
  * 2) Registra automáticamente el cliente en Control de Vencimientos (30 días o anual) para avisar 4 días antes,
  * 3) Prepara el objeto para enviar el Proof al canal de Compras en Discord si se marcó la casilla.
  */
-function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = [], payload = {}, nowMs = Date.now()) {
+function registerQuickWhatsAppVaultSale(
+  streamingVault = [],
+  manualRenewals = [],
+  payload = {},
+  nowMs = Date.now(),
+  manualCommissions = null
+) {
   const {
     vaultId,
     slotNumber,
+    profilesCount: rawProfilesCount,
+    selectedSlots: rawSelectedSlots,
     customerName,
     whatsapp,
     salePriceBs,
     costBs,
     billingCycle = 'mensual',
+    customerPaymentMethod = 'qr_yape',
+    soldByType = 'directo',
+    resellerName = '',
+    resellerWhatsapp = '',
+    resellerCommissionBs = 0,
+    resellerCommissionPaymentMethod = 'efectivo',
+    resellerCommissionStatus = 'pendiente',
   } = payload || {};
 
   const acc = (streamingVault || []).find((v) => v && v.id === vaultId);
@@ -1714,16 +1915,45 @@ function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = []
   }
 
   const slotNum = parseInt(slotNumber, 10) || 1;
-  const slot = acc.profiles.find((p) => Number(p.slotNumber) === slotNum) || acc.profiles[0];
-  if (!slot) {
+  const primarySlot = acc.profiles.find((p) => Number(p.slotNumber) === slotNum) || acc.profiles[0];
+  if (!primarySlot) {
     return { ok: false, error: 'Perfil no encontrado en la cuenta.' };
   }
 
+  // #26: Soportar venta manual de 1, 2, 3, 4 o 5 perfiles de un solo saque desde la Bóveda
+  const requestedCount = Math.max(1, Math.min(20, Math.floor(Number(rawProfilesCount || 1) || 1)));
+  let slotsToOccupy = [primarySlot];
+  if (Array.isArray(rawSelectedSlots) && rawSelectedSlots.length > 0) {
+    const picked = acc.profiles.filter((p) =>
+      rawSelectedSlots.map((n) => Number(n)).includes(Number(p.slotNumber))
+    );
+    if (picked.length > 0) slotsToOccupy = picked;
+  } else if (requestedCount > 1) {
+    const otherFreeSlots = acc.profiles.filter(
+      (p) => p.status === 'libre' && Number(p.slotNumber) !== Number(primarySlot.slotNumber)
+    );
+    slotsToOccupy = [primarySlot, ...otherFreeSlots.slice(0, requestedCount - 1)];
+  }
+
+  const effectiveProfilesCount = Math.max(requestedCount, slotsToOccupy.length);
   const cleanCustomer = String(customerName || 'Cliente WhatsApp').trim() || 'Cliente WhatsApp';
   const cleanWa = String(whatsapp || '').replace(/[^\d+]/g, '').trim();
   const fin = calculateVaultAccountFinancials(acc);
+  const isNetflix = /netflix/i.test(String(acc.platform || acc.serviceName || ''));
+
+  const calcDefaultMultiTotal = () => {
+    if (isNetflix && Math.round(fin.defaultSlotPrice) === 144) {
+      if (effectiveProfilesCount === 5) return 600;
+      if (effectiveProfilesCount > 5) {
+        return Math.floor(effectiveProfilesCount / 5) * 600 + (effectiveProfilesCount % 5) * 144;
+      }
+    }
+    return Number((fin.defaultSlotPrice * effectiveProfilesCount).toFixed(2));
+  };
+
   const priceNum = Number(String(salePriceBs ?? '').replace(',', '.'));
-  const finalPriceBs = Number.isFinite(priceNum) && priceNum > 0 ? Number(priceNum.toFixed(2)) : fin.defaultSlotPrice;
+  const finalPriceBs =
+    Number.isFinite(priceNum) && priceNum > 0 ? Number(priceNum.toFixed(2)) : calcDefaultMultiTotal();
 
   if (costBs !== undefined && costBs !== null && String(costBs).trim() !== '') {
     const costNum = Number(String(costBs).replace(',', '.'));
@@ -1732,23 +1962,34 @@ function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = []
     }
   }
 
-  slot.status = 'ocupado';
-  slot.assignedUserNick = cleanCustomer;
-  slot.clientNick = cleanCustomer;
-  slot.assignedWhatsapp = cleanWa || null;
-  slot.salePriceBs = finalPriceBs;
-  slot.costBs = acc.costBs !== undefined ? Number(acc.costBs) : fin.costBs;
-  slot.assignedAt = new Date(nowMs).toISOString();
+  const perSlotPrice = Number((finalPriceBs / Math.max(1, slotsToOccupy.length)).toFixed(2));
+  slotsToOccupy.forEach((sl, idx) => {
+    sl.status = 'ocupado';
+    sl.assignedUserNick = cleanCustomer;
+    sl.clientNick = cleanCustomer;
+    sl.assignedWhatsapp = cleanWa || null;
+    sl.salePriceBs =
+      idx === slotsToOccupy.length - 1
+        ? Number((finalPriceBs - perSlotPrice * (slotsToOccupy.length - 1)).toFixed(2))
+        : perSlotPrice;
+    sl.costBs = acc.costBs !== undefined ? Number(acc.costBs) : fin.costBs;
+    sl.assignedAt = new Date(nowMs).toISOString();
+    sl.soldAt = sl.assignedAt;
+    sl.customerPaymentMethod = customerPaymentMethod;
+  });
 
   const isFull =
     acc.accountMode === 'cuenta_completa' ||
-    slot.isFullAccount ||
-    slot.profileName === 'Cuenta Completa';
+    primarySlot.isFullAccount ||
+    primarySlot.profileName === 'Cuenta Completa' ||
+    effectiveProfilesCount === 5;
   const profLabel = isFull
-    ? 'Cuenta Completa'
+    ? 'Cuenta Completa (5 Perfiles)'
+    : effectiveProfilesCount > 1
+    ? `${effectiveProfilesCount} Perfiles (${slotsToOccupy.map((s) => s.profileName || `Perfil ${s.slotNumber}`).join(', ')})`
     : acc.specificProfileNumber
     ? `Perfil ${acc.specificProfileNumber}`
-    : slot.profileName || `Perfil ${slot.slotNumber}`;
+    : primarySlot.profileName || `Perfil ${primarySlot.slotNumber}`;
 
   const credsText = `Correo: ${acc.email} | Contra: ${acc.password} | ${profLabel}`;
 
@@ -1757,13 +1998,18 @@ function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = []
       customerName: cleanCustomer,
       whatsapp: cleanWa,
       productName: acc.platform || acc.serviceName || 'Streaming',
+      profilesCount: effectiveProfilesCount,
       accountDetails: credsText,
       vaultId: acc.id,
-      slotNumber: slot.slotNumber,
+      slotNumber: primarySlot.slotNumber,
       salePriceBs: finalPriceBs,
-      costBs: slot.costBs,
+      costBs: primarySlot.costBs,
       billingCycle,
       paymentStatus: 'pagado',
+      customerPaymentMethod,
+      soldByType,
+      resellerName,
+      resellerCommissionBs,
     },
     nowMs
   );
@@ -1772,11 +2018,41 @@ function registerQuickWhatsAppVaultSale(streamingVault = [], manualRenewals = []
     manualRenewals.unshift(renewalEntry);
   }
 
+  // #28: Si fue vendido a través de un revendedor (ej. Kennet), registrar su comisión automáticamente
+  let createdCommission = null;
+  const cleanResellerName = String(resellerName || '').trim();
+  const parsedComm = Number(String(resellerCommissionBs ?? '0').replace(',', '.'));
+  if (
+    Array.isArray(manualCommissions) &&
+    (soldByType === 'revendedor' || cleanResellerName) &&
+    Number.isFinite(parsedComm) &&
+    parsedComm > 0
+  ) {
+    createdCommission = createManualCommissionEntry(
+      {
+        recipientName: cleanResellerName || 'Revendedor WhatsApp',
+        recipientType: 'revendedor_wa',
+        whatsapp: resellerWhatsapp || '',
+        amountBs: parsedComm,
+        paymentMethod: resellerCommissionPaymentMethod || 'efectivo',
+        concept: `Comisión por venta (${cleanCustomer} - ${acc.platform || 'Streaming'} · ${profLabel})`,
+        status: resellerCommissionStatus || 'pendiente',
+      },
+      nowMs
+    );
+    createdCommission.relatedRenewalId = renewalEntry.id;
+    createdCommission.relatedCustomerName = cleanCustomer;
+    manualCommissions.unshift(createdCommission);
+  }
+
   return {
     ok: true,
     account: acc,
-    slot,
+    slot: primarySlot,
+    occupiedSlots: slotsToOccupy,
+    profilesCount: effectiveProfilesCount,
     renewalEntry,
+    createdCommission,
     finalPriceBs,
     profLabel,
     credsText,
@@ -2195,7 +2471,8 @@ function buildQuickWhatsappDailyCatalogText(arg1 = [], arg2 = [], arg3 = {}) {
     '',
     '🎬 *STREAMING CON GARANTÍA:*',
     `• *Netflix 4K Ultra HD (1 Perfil · Plan Anual 12 Meses):* 144 Bs ${nfTag}`,
-    `• *Spotify Premium Individual (Mensual):* 50 Bs ${spTag}`,
+    '  ↳ 👥 *Por perfiles:* 2 Perfiles = 288 Bs | 3 Perfiles = 432 Bs | 4 Perfiles = 576 Bs | *5 Perfiles (Cuenta Completa) = 600 Bs* | 6 Perfiles = 744 Bs',
+    `• *Spotify Premium Individual (Mensual):* 50 Bs ${spTag} (2 cuentas = 100 Bs | 3 cuentas = 150 Bs)`,
     '• *YouTube Premium (Plan Anual 12 Meses):* 150 Bs',
     '• *Disney+ Premium (1 Perfil Mensual):* 45 Bs',
     '• *Prime Video / Magis TV Pro (1 Mes):* 35 Bs',
@@ -2206,7 +2483,7 @@ function buildQuickWhatsappDailyCatalogText(arg1 = [], arg2 = [], arg3 = {}) {
     '• Free Fire · Mobile Legends · Roblox · Clash Royale · Brawl Stars · Genshin Impact',
     '',
     '💳 *Pagos en Bolivia:* QR Bancario / Yape (Hector Zelada Vera) o Binance Pay (xzjhoel).',
-    '¿Cuál te activo hoy? Me avisas por aquí 🙌',
+    '¿Cuántos perfiles o cuentas te activo hoy? Me avisas por aquí 🙌',
   ];
 
   const text = lines.join('\n');
@@ -2215,12 +2492,82 @@ function buildQuickWhatsappDailyCatalogText(arg1 = [], arg2 = [], arg3 = {}) {
     text,
     whatsappText: text,
     netflixAnnualPriceBs: 144,
+    netflixFiveProfilesPriceBs: 600,
     spotifyMonthlyPriceBs: 50,
     freeNetflix,
     freeSpotify,
     whatsappShareUrl: `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
     directWaUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`,
   };
+}
+
+/**
+ * Calcula la suma exacta al vender 1, 2, 3, 4, 5, 6 o más perfiles/cuentas:
+ * - Para 1 a 4 perfiles suma el precio unitario (144 + 144 = 288 Bs, 432 Bs, 576 Bs).
+ * - Regla especial de Jhoel: cuando el precio base es 144 Bs (Netflix Anual), los 5 perfiles (Cuenta Completa) se dan a 600 Bs (y 6 perfiles = 600 + 144 = 744 Bs).
+ */
+function calculateMultiProfileStreamingPrice(
+  unitPriceBs = 144,
+  profilesCount = 1,
+  exchangeRate = 12.3,
+  options = {}
+) {
+  const count = Math.max(1, Math.min(100, Math.floor(Number(profilesCount) || 1)));
+  const unit = Math.max(0, Number(Number(unitPriceBs || 0).toFixed(2)));
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const isNetflixAnnualPrice = Math.round(unit) === 144 && options.strictLinearSum !== true;
+  const fivePackBs = Number(options.fiveProfilesPackBs || 600);
+
+  let totalPriceBs = Number((unit * count).toFixed(2));
+  let sumFormula =
+    count === 1
+      ? `${unit} Bs`
+      : count <= 4
+      ? `${Array(count).fill(unit).join(' + ')} = ${totalPriceBs} Bs`
+      : `${unit} × ${count} perfiles = ${totalPriceBs} Bs`;
+
+  if (isNetflixAnnualPrice && count === 5) {
+    totalPriceBs = fivePackBs;
+    sumFormula = `5 Perfiles Cuenta Completa = ${fivePackBs} Bs (Ahorras 120 Bs)`;
+  } else if (isNetflixAnnualPrice && count > 5) {
+    const fullPacks = Math.floor(count / 5);
+    const rem = count % 5;
+    totalPriceBs = Number((fullPacks * fivePackBs + rem * unit).toFixed(2));
+    sumFormula =
+      rem > 0
+        ? `${fullPacks * 5}P (${fullPacks * fivePackBs} Bs) + ${rem}P (${rem * unit} Bs) = ${totalPriceBs} Bs`
+        : `${fullPacks} Cuentas Completas (${count}P) = ${totalPriceBs} Bs`;
+  }
+
+  const totalPriceUsd = Number((totalPriceBs / rate).toFixed(2));
+
+  return {
+    profilesCount: count,
+    unitPriceBs: unit,
+    totalPriceBs,
+    totalPriceUsd,
+    sumFormula,
+    isFiveProfileSpecial: isNetflixAnnualPrice && count === 5,
+    label:
+      count === 1
+        ? `👤 1 Perfil (${totalPriceBs} Bs)`
+        : count === 5 && isNetflixAnnualPrice
+        ? `👑 5 Perfiles · Cuenta Completa (${totalPriceBs} Bs)`
+        : `👥 ${count} Perfiles (${sumFormula})`,
+  };
+}
+
+/**
+ * Construye la tabla de opciones de 1, 2, 3, 4, 5 y 6 perfiles (o más) sumando el precio unitario de 1 perfil
+ * y aplicando 600 Bs en los 5 perfiles de Netflix Anual.
+ */
+function buildStreamingMultiProfileOptions(basePriceBs = 144, maxQuickProfiles = 6, exchangeRate = 12.3) {
+  const limit = Math.max(2, Math.min(20, Math.floor(Number(maxQuickProfiles) || 6)));
+  const list = [];
+  for (let i = 1; i <= limit; i++) {
+    list.push(calculateMultiProfileStreamingPrice(basePriceBs, i, exchangeRate));
+  }
+  return list;
 }
 
 /**
@@ -2933,6 +3280,1479 @@ function calculateMonthlyFinancialBreakdown(
   };
 }
 
+// ============================================================================
+// NUEVO LOTE DE MEJORAS SELECCIONADAS POR JHOEL (WEB + PANEL ADMIN):
+// #2, #4, #5, #6, #7, #9, #10, #15, #16, #17, #18 (5 Perfiles = 600 Bs),
+// #20, #21, #23, #25, #26 (Manual Multi-Perfiles), #27, #28, #29, #30,
+// #32, #35, #38, #39, #42, #43, #50
+// ============================================================================
+
+/**
+ * #2: Calculadora de ahorro anual en Netflix (144 Bs el año = 12 Bs al mes vs pagar mes a mes, y 5 Perfiles a 600 Bs).
+ */
+function calculateNetflixAnnualSavingsComparison(product = {}, exchangeRate = 12.3) {
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const pkgs = Array.isArray(product && product.packages) ? product.packages : [];
+
+  const monthlyPkg = pkgs.find((p) => {
+    const n = String(p.name || '').toLowerCase();
+    return (Number(p.durationMonths) === 1 || n.includes('1 mes')) && !n.includes('2 perfil') && !n.includes('5 perfil');
+  });
+  const annual1pPkg = pkgs.find((p) => {
+    const n = String(p.name || '').toLowerCase();
+    return (Number(p.durationMonths) === 12 || n.includes('anual') || n.includes('12 meses')) && !n.includes('2 perfil') && !n.includes('5 perfil') && !n.includes('completa');
+  });
+  const annual5pPkg = pkgs.find((p) => {
+    const n = String(p.name || '').toLowerCase();
+    return n.includes('5 perfil') || n.includes('cuenta completa');
+  });
+
+  const monthly1pBs = monthlyPkg ? Number(monthlyPkg.priceBs || 35) : 35;
+  const annual1pBs = annual1pPkg ? Number(annual1pPkg.priceBs || 144) : 144;
+  const annual5pBs = annual5pPkg ? Number(annual5pPkg.priceBs || 600) : 600;
+
+  const twelveMonthsSeparateBs = Number((monthly1pBs * 12).toFixed(2));
+  const effectiveMonthlyInAnnualBs = Number((annual1pBs / 12).toFixed(2));
+  const annualSavings1pBs = Math.max(0, Number((twelveMonthsSeparateBs - annual1pBs).toFixed(2)));
+  const annualSavingsPct =
+    twelveMonthsSeparateBs > 0 ? Math.round((annualSavings1pBs / twelveMonthsSeparateBs) * 100) : 66;
+
+  const fiveProfilesSeparateBs = Number((annual1pBs * 5).toFixed(2)); // 720 Bs
+  const fiveProfilesSavingsBs = Math.max(0, Number((fiveProfilesSeparateBs - annual5pBs).toFixed(2))); // 120 Bs
+  const perProfileInFullPackYearBs = Number((annual5pBs / 5).toFixed(2)); // 120 Bs/año c/u
+  const perProfileInFullPackMonthBs = Number((annual5pBs / 5 / 12).toFixed(2)); // 10 Bs/mes c/u
+
+  return {
+    monthly1pBs,
+    twelveMonthsSeparateBs,
+    annual1pBs,
+    annual1pUsd: Number((annual1pBs / rate).toFixed(2)),
+    effectiveMonthlyInAnnualBs,
+    annualSavings1pBs,
+    annualSavingsPct,
+    annual5pBs,
+    annual5pUsd: Number((annual5pBs / rate).toFixed(2)),
+    fiveProfilesSeparateBs,
+    fiveProfilesSavingsBs,
+    perProfileInFullPackYearBs,
+    perProfileInFullPackMonthBs,
+  };
+}
+
+/**
+ * #18: Comparador claro entre 1 Perfil Individual (144 Bs), 2 a 4 Perfiles (288/432/576 Bs) y Cuenta Completa 5 Perfiles (600 Bs).
+ */
+function buildStreamingProfileVsFullComparison(product = {}, exchangeRate = 12.3) {
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const slug = String((product && product.slug) || '').toLowerCase();
+  const isNetflix = slug.includes('netflix') || /netflix/i.test(String(product && product.name));
+
+  if (!isNetflix) {
+    const pkgs = Array.isArray(product && product.packages) ? product.packages : [];
+    const baseBs = pkgs[0] ? Number(pkgs[0].priceBs || 50) : 50;
+    return [
+      {
+        key: '1p',
+        title: '👤 1 Cuenta / Perfil Individual',
+        profilesCount: 1,
+        priceBs: baseBs,
+        priceUsd: Number((baseBs / rate).toFixed(2)),
+        perProfileBs: baseBs,
+        devicesText: '1 dispositivo / uso personal',
+        pinText: 'Acceso privado garantizado',
+        idealFor: 'Uso personal',
+        highlight: false,
+      },
+      {
+        key: '2p',
+        title: '👥 2 Cuentas / Perfiles',
+        profilesCount: 2,
+        priceBs: Number((baseBs * 2).toFixed(2)),
+        priceUsd: Number(((baseBs * 2) / rate).toFixed(2)),
+        perProfileBs: baseBs,
+        devicesText: '2 dispositivos simultáneos',
+        pinText: '2 accesos independientes',
+        idealFor: 'Pareja / Amigos',
+        highlight: true,
+      },
+      {
+        key: '3p',
+        title: '👥 3 Cuentas / Perfiles',
+        profilesCount: 3,
+        priceBs: Number((baseBs * 3).toFixed(2)),
+        priceUsd: Number(((baseBs * 3) / rate).toFixed(2)),
+        perProfileBs: baseBs,
+        devicesText: '3 dispositivos simultáneos',
+        pinText: '3 accesos independientes',
+        idealFor: 'Familia / Hermanos',
+        highlight: false,
+      },
+    ];
+  }
+
+  return [
+    {
+      key: '1p',
+      title: '👤 1 Perfil Individual · 1 Año',
+      profilesCount: 1,
+      priceBs: 144,
+      priceUsd: Number((144 / rate).toFixed(2)),
+      perProfileBs: 144,
+      monthlyEquivBs: 12,
+      devicesText: '1 pantalla a la vez en 4K Ultra HD',
+      pinText: '1 Perfil con tu propio PIN de 4 dígitos',
+      idealFor: 'Uso personal todo el año (Sale a 12 Bs/mes)',
+      badge: '🔥 Más Vendido · 12 Bs/mes',
+      highlight: false,
+    },
+    {
+      key: '2p_4p',
+      title: '👥 2, 3 o 4 Perfiles · 1 Año',
+      profilesCount: 2,
+      priceBs: 288,
+      priceRangeLabel: '2P: 288 Bs · 3P: 432 Bs · 4P: 576 Bs',
+      priceUsd: Number((288 / rate).toFixed(2)),
+      perProfileBs: 144,
+      monthlyEquivBs: 12,
+      devicesText: '2 a 4 pantallas simultáneas en 4K',
+      pinText: 'Cada perfil con su propio PIN privado',
+      idealFor: 'Pareja, hermanos o compartir gastos (144 Bs c/u)',
+      badge: '144 + 144 = 288 Bs',
+      highlight: false,
+    },
+    {
+      key: '5p_full',
+      title: '👑 Cuenta Completa (5 Perfiles) · 1 Año',
+      profilesCount: 5,
+      priceBs: 600,
+      regularSumBs: 720,
+      savingsBs: 120,
+      priceUsd: Number((600 / rate).toFixed(2)),
+      perProfileBs: 120,
+      monthlyEquivBs: 10,
+      devicesText: 'Los 5 perfiles completos de la cuenta 4K',
+      pinText: '5 perfiles con PIN para toda tu familia',
+      idealFor: 'Casa completa o entre 5 amigos (Sale a 120 Bs el año c/u = 10 Bs/mes)',
+      badge: '💎 Promo 5 Perfiles a 600 Bs (Ahorras 120 Bs)',
+      highlight: true,
+    },
+  ];
+}
+
+/**
+ * #21: Separa un texto de credenciales entregadas en Correo, Contraseña, Perfil y PIN
+ * para mostrar botones de copiado de 1 toque en el celular.
+ */
+function parseCredentialsParts(rawCredentials = '') {
+  const raw = String(rawCredentials || '').trim();
+  if (!raw) {
+    return { raw: '', email: '', password: '', profile: '', pin: '', hasParts: false };
+  }
+
+  const emailMatch =
+    raw.match(/(?:correo|email|usuario|user|cuenta)\s*[:=-]\s*([^\s|,;]+)/i) ||
+    raw.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  const passMatch = raw.match(/(?:contra(?:seña|sena)?|clave|pass(?:word)?)\s*[:=-]\s*([^\s|,;]+)/i);
+  const pinMatch = raw.match(/(?:pin)\s*[:=-]?\s*(\d{4,6})/i);
+  const profMatch =
+    raw.match(/(?:perfil|acceso|slot)\s*[:=-]?\s*([^|\n,;]+)/i) ||
+    (raw.toLowerCase().includes('cuenta completa') ? [null, 'Cuenta Completa'] : null);
+
+  const email = emailMatch ? String(emailMatch[1]).trim() : '';
+  const password = passMatch ? String(passMatch[1]).trim() : '';
+  const pin = pinMatch ? String(pinMatch[1]).trim() : '';
+  const profile = profMatch ? String(profMatch[1]).trim() : '';
+
+  return {
+    raw,
+    email,
+    password,
+    profile,
+    pin,
+    hasParts: Boolean(email || password || pin),
+  };
+}
+
+/**
+ * #17: Detector automático de errores de dedo al escribir correos (@gamil.com, @hotmial.com, etc.).
+ */
+const EMAIL_DOMAIN_TYPO_MAP = {
+  'gamil.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'hotmial.com': 'hotmail.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'hotmai.com': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outlook.con': 'outlook.com',
+  'yaho.com': 'yahoo.com',
+  'yahoo.con': 'yahoo.com',
+  'icloud.con': 'icloud.com',
+};
+
+function detectEmailTypoSuggestion(rawInput = '') {
+  const text = String(rawInput || '').trim();
+  if (!text || !text.includes('@')) {
+    return { hasTypo: false, originalEmail: text, suggestedEmail: null, message: '' };
+  }
+
+  // Extraer posible correo dentro del texto
+  const emailMatch = text.match(/([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+)/);
+  if (!emailMatch) {
+    return { hasTypo: false, originalEmail: text, suggestedEmail: null, message: '' };
+  }
+
+  const localPart = emailMatch[1];
+  const domainPart = String(emailMatch[2] || '').toLowerCase();
+  const fixedDomain = EMAIL_DOMAIN_TYPO_MAP[domainPart];
+
+  if (!fixedDomain) {
+    return { hasTypo: false, originalEmail: emailMatch[0], suggestedEmail: null, message: '' };
+  }
+
+  const suggestedEmail = `${localPart}@${fixedDomain}`;
+  const replacedFullText = text.replace(emailMatch[0], suggestedEmail);
+
+  return {
+    hasTypo: true,
+    originalEmail: emailMatch[0],
+    wrongDomain: domainPart,
+    fixedDomain,
+    suggestedEmail,
+    replacedFullText,
+    message: `⚠️ Ojo: escribiste "@${domainPart}". ¿Quisiste poner "${suggestedEmail}"?`,
+  };
+}
+
+/**
+ * #6: Buscador rápido de pedidos por número de WhatsApp, Correo o Código #GR-...
+ * (sin exponer contraseñas completas en la consulta pública, solo estado y resumen).
+ */
+function searchOrdersByContactOrCode(db = {}, queryRaw = '') {
+  const q = String(queryRaw || '').trim().toLowerCase();
+  if (!q || q.length < 3) {
+    return { ok: false, query: queryRaw, matches: [], error: 'Ingresa al menos 3 letras o números.' };
+  }
+
+  const qDigits = q.replace(/\D/g, '');
+  const orders = Array.isArray(db.orders) ? db.orders : [];
+  const renewals = Array.isArray(db.manualRenewals) ? db.manualRenewals : [];
+  const matches = [];
+
+  for (const ord of orders) {
+    if (!ord) continue;
+    const code = String(ord.code || '').toLowerCase();
+    const email = String(ord.userEmail || '').toLowerCase();
+    const player = String(ord.playerId || '').toLowerCase();
+    const nick = String(ord.userNick || '').toLowerCase();
+    const playerDigits = player.replace(/\D/g, '');
+
+    const isMatch =
+      code.includes(q) ||
+      email.includes(q) ||
+      player.includes(q) ||
+      nick.includes(q) ||
+      (qDigits.length >= 6 && playerDigits.includes(qDigits));
+
+    if (isMatch) {
+      const statusLabel =
+        ord.status === 'entregado'
+          ? '✅ ¡Entregado!'
+          : ord.status === 'rechazado'
+          ? '❌ Rechazado / Observado'
+          : '⏳ En revisión por Caja (Jhoel)';
+      matches.push({
+        source: 'pedido_web',
+        code: ord.code || '#GR-WEB',
+        customerLabel: ord.userNick || ord.userEmail || 'Cliente',
+        gameName: ord.gameName || 'Producto',
+        packageName: ord.packageName || '',
+        amountBs: Number(ord.amountBs || 0),
+        status: ord.status || 'pendiente',
+        statusLabel,
+        dateDisplay: formatDateDmy(ord.deliveredAt || ord.createdAt),
+        hasCredentials: Boolean(ord.deliveredCredentials && ord.status === 'entregado'),
+      });
+    }
+  }
+
+  for (const ren of renewals) {
+    if (!ren || ren.status === 'libre') continue;
+    const cName = String(ren.customerName || '').toLowerCase();
+    const wa = String(ren.whatsapp || '').replace(/\D/g, '');
+    const accDet = String(ren.accountDetails || '').toLowerCase();
+
+    const isMatch =
+      cName.includes(q) ||
+      (qDigits.length >= 6 && wa.includes(qDigits)) ||
+      (q.includes('@') && accDet.includes(q));
+
+    if (isMatch) {
+      const enriched = enrichManualRenewalItem(ren);
+      matches.push({
+        source: 'suscripcion_activa',
+        code: `VENC-${String(ren.id || '').slice(-4).toUpperCase()}`,
+        customerLabel: ren.customerName || 'Cliente WhatsApp',
+        gameName: ren.productName || 'Streaming',
+        packageName: `${enriched.billingCycleLabel} · Vence: ${enriched.expiresAtDisplay} (${enriched.daysLeft}d)`,
+        amountBs: enriched.salePriceBs,
+        status: 'entregado',
+        statusLabel: `✅ Activo · Vence el ${enriched.expiresAtDisplay}`,
+        dateDisplay: enriched.expiresAtDisplay,
+        hasCredentials: true,
+      });
+    }
+  }
+
+  return {
+    ok: true,
+    query: queryRaw,
+    count: matches.length,
+    matches: matches.slice(0, 15),
+  };
+}
+
+/**
+ * #7: Calcula hace cuánto tiempo salió la última entrega real (global y por producto).
+ */
+function computeLastRealDeliveryStats(db = {}, nowMs = Date.now()) {
+  const orders = Array.isArray(db.orders) ? db.orders : [];
+  const vault = Array.isArray(db.streamingVault) ? db.streamingVault : [];
+  const renewals = Array.isArray(db.manualRenewals) ? db.manualRenewals : [];
+
+  const formatAgo = (tsMs) => {
+    if (!tsMs || !Number.isFinite(tsMs)) return 'Entregas activas hoy';
+    const diffMin = Math.max(2, Math.floor((nowMs - tsMs) / 60000));
+    if (diffMin < 60) return `Hace ${diffMin} min`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `Hace ${diffHours} h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return diffDays === 1 ? 'Ayer' : `Hace ${diffDays} días`;
+  };
+
+  const byProductKey = {};
+  let latestGlobalMs = 0;
+  let totalDeliveredCount = 0;
+
+  const registerTs = (nameOrSlug, isoStr) => {
+    const ms = isoStr ? new Date(isoStr).getTime() : 0;
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    totalDeliveredCount += 1;
+    if (ms > latestGlobalMs) latestGlobalMs = ms;
+    const key = String(nameOrSlug || '').toLowerCase();
+    if (!byProductKey[key] || ms > byProductKey[key]) {
+      byProductKey[key] = ms;
+    }
+  };
+
+  for (const o of orders) {
+    if (o && o.status === 'entregado') {
+      registerTs(o.gameSlug || o.gameName, o.deliveredAt || o.createdAt);
+    }
+  }
+  for (const acc of vault) {
+    if (!acc) continue;
+    for (const s of acc.profiles || acc.slots || []) {
+      if (s && s.status === 'ocupado') {
+        registerTs(acc.platform || acc.serviceName, s.soldAt || s.assignedAt || acc.createdAt);
+      }
+    }
+  }
+  for (const r of renewals) {
+    if (r && r.status !== 'libre') {
+      registerTs(r.productName, r.createdAt);
+    }
+  }
+
+  return {
+    totalDeliveredCount,
+    latestGlobalAgo: formatAgo(latestGlobalMs),
+    getForProduct(product = {}) {
+      const slug = String(product.slug || '').toLowerCase();
+      const name = String(product.name || '').toLowerCase();
+      let bestMs = byProductKey[slug] || byProductKey[name] || 0;
+      if (!bestMs) {
+        for (const [k, ms] of Object.entries(byProductKey)) {
+          if ((slug && k.includes(slug)) || (name && k.includes(name.split(' ')[0]))) {
+            if (ms > bestMs) bestMs = ms;
+          }
+        }
+      }
+      return {
+        hasRecent: bestMs > 0,
+        agoLabel: bestMs > 0 ? `⚡ Última entrega real: ${formatAgo(bestMs)}` : '⚡ Entrega verificada en ~4 min por Caja',
+      };
+    },
+  };
+}
+
+/**
+ * #10: Construye la fila destacada de "Cuentas y Planes Anuales (1 Año)" para la portada.
+ */
+function buildAnnualPlansShowcase(products = [], exchangeRate = 12.3) {
+  const rate = Number(exchangeRate) > 0 ? Number(exchangeRate) : 12.3;
+  const items = [];
+
+  for (const prod of products || []) {
+    if (!prod || prod.status === 'oculto') continue;
+    const pkgs = Array.isArray(prod.packages) ? prod.packages : [];
+    for (const pkg of pkgs) {
+      if (!pkg) continue;
+      const n = String(pkg.name || '').toLowerCase();
+      const isAnnual =
+        Number(pkg.durationMonths) === 12 ||
+        n.includes('anual') ||
+        n.includes('12 meses') ||
+        n.includes('1 año') ||
+        n.includes('3 años');
+      if (!isAnnual) continue;
+
+      const isFiveProfilesNf =
+        String(prod.slug || '').includes('netflix') && (n.includes('5 perfil') || n.includes('cuenta completa'));
+      const priceBs = isFiveProfilesNf ? 600 : Number(pkg.priceBs || 144);
+      const monthlyEquivalentBs = Number((priceBs / 12).toFixed(2));
+
+      items.push({
+        productId: prod.id,
+        productSlug: prod.slug,
+        productName: prod.name,
+        productImage: prod.image,
+        section: prod.section || 'streaming',
+        packageId: pkg.id,
+        packageName: pkg.name,
+        priceBs,
+        priceUsd: Number((priceBs / rate).toFixed(2)),
+        monthlyEquivalentBs,
+        bonus: isFiveProfilesNf
+          ? '👑 5 Perfiles a 600 Bs (10 Bs/mes c/u)'
+          : pkg.bonus || `Sale a ${monthlyEquivalentBs} Bs/mes`,
+        inStock: prod.inStock !== false,
+      });
+    }
+  }
+
+  return items;
+}
+
+/**
+ * #15: Plantillas de Tarjeta de Regalo Personalizada para Cumpleaños / Amigos / Pareja.
+ */
+const GIFT_CARD_TEMPLATES = [
+  {
+    id: 'cumple_gamer',
+    label: '🎂 ¡Feliz Cumpleaños Gamer!',
+    badge: '🎂 Cumpleaños',
+    defaultMessage: '¡Feliz cumple bro! Que disfrutes tu cuenta / recarga al máximo 🎮🔥',
+  },
+  {
+    id: 'duo_squad',
+    label: '🔥 Para mi Dúo / Squad VIP',
+    badge: '🔥 Dúo / Squad',
+    defaultMessage: 'Un regalito para que viciemos o maratoneemos sin excusas ⚡🙌',
+  },
+  {
+    id: 'regalo_especial',
+    label: '💖 Regalo Especial para Ti',
+    badge: '💖 Especial',
+    defaultMessage: 'Te mando este regalo con mucho cariño, ¡que lo disfrutes! ✨',
+  },
+];
+
+function normalizeOrderGiftCard(payload = {}) {
+  const isGift =
+    payload.isGiftCard === '1' ||
+    payload.isGiftCard === 'true' ||
+    payload.isGiftCard === true ||
+    payload.modality === 'gift';
+  if (!isGift) return null;
+
+  const tplId = String(payload.giftTemplateId || 'cumple_gamer').trim();
+  const tpl = GIFT_CARD_TEMPLATES.find((t) => t.id === tplId) || GIFT_CARD_TEMPLATES[0];
+  const fromName = String(payload.giftFromName || '').trim().slice(0, 50) || 'Un amigo';
+  const toName = String(payload.giftToName || '').trim().slice(0, 50) || 'Para ti';
+  const message =
+    String(payload.giftMessage || '').trim().slice(0, 220) || tpl.defaultMessage;
+
+  return {
+    enabled: true,
+    templateId: tpl.id,
+    templateLabel: tpl.label,
+    badge: tpl.badge,
+    fromName,
+    toName,
+    message,
+  };
+}
+
+/**
+ * #16: Devuelve preguntas reales respondidas por Jhoel para mostrar debajo de los planes en la ficha de producto.
+ */
+function buildAnsweredCustomerQuestionsForProduct(product = {}, customerQuestions = []) {
+  const slug = String((product && product.slug) || '').toLowerCase();
+  const section = String((product && product.section) || '').toLowerCase();
+
+  const fromDb = (customerQuestions || [])
+    .filter((q) => q && q.answer && String(q.answer).trim() !== '')
+    .filter((q) => {
+      if (!q.gameSlug) return true;
+      return String(q.gameSlug).toLowerCase() === slug;
+    })
+    .map((q) => ({
+      id: q.id,
+      userNick: q.userNick || 'Cliente Verificado',
+      question: q.question,
+      answer: q.answer,
+      answeredBy: q.answeredBy || 'Jhoel (Caja)',
+      dateDisplay: formatDateDmy(q.answeredAt || q.createdAt),
+    }));
+
+  const curated = [];
+  if (slug.includes('netflix')) {
+    curated.push(
+      {
+        id: 'faq-nf-1',
+        userNick: 'Sebastián M.',
+        question: '¿Si llevo 2, 3 o 4 perfiles cómo sale el precio? ¿Y los 5 perfiles?',
+        answer:
+          'Cada perfil anual cuesta 144 Bs (así que 2 perfiles = 288 Bs, 3 perfiles = 432 Bs, 4 perfiles = 576 Bs). Y si te llevas la Cuenta Completa de 5 Perfiles por 1 Año te la dejo en 600 Bs (te ahorras 120 Bs).',
+        answeredBy: 'Jhoel · Caja Oficial',
+        dateDisplay: 'Verificado',
+      },
+      {
+        id: 'faq-nf-2',
+        userNick: 'Carla R.',
+        question: '¿El perfil tiene mi propio PIN y funciona en Smart TV en Bolivia?',
+        answer:
+          'Sí, cada perfil viene con su propio PIN privado de 4 dígitos en calidad 4K Ultra HD y cuenta con garantía real durante todo el tiempo contratado.',
+        answeredBy: 'Jhoel · Caja Oficial',
+        dateDisplay: 'Verificado',
+      }
+    );
+  } else if (slug.includes('spotify')) {
+    curated.push({
+      id: 'faq-sp-1',
+      userNick: 'Tareck',
+      question: '¿El Spotify de 50 Bs es sin anuncios y puedo descargar música?',
+      answer:
+        'Sí bro, es Spotify Premium Individual a 50 Bs el mes, cero anuncios, saltos ilimitados y descargas offline activas desde el primer minuto.',
+      answeredBy: 'Jhoel · Caja Oficial',
+      dateDisplay: 'Verificado',
+    });
+  } else if (section === 'streaming') {
+    curated.push({
+      id: 'faq-str-1',
+      userNick: 'Cliente Bolivia',
+      question: '¿En cuánto tiempo me entregas los datos una vez mando el QR o Yape?',
+      answer:
+        'Apenas verifico tu QR o Binance te paso el correo, contraseña y perfil directo a tu cuenta y por WhatsApp en unos 4 minutos.',
+      answeredBy: 'Jhoel · Caja Oficial',
+      dateDisplay: 'Verificado',
+    });
+  } else {
+    curated.push({
+      id: 'faq-game-1',
+      userNick: 'Gamer BO',
+      question: '¿Necesito pasar mi contraseña del juego para recargar?',
+      answer:
+        'En los paquetes por UID solo pones tu ID de jugador y te llega directo a tu cuenta sin pedirte contraseña.',
+      answeredBy: 'Jhoel · Caja Oficial',
+      dateDisplay: 'Verificado',
+    });
+  }
+
+  return [...fromDb, ...curated].slice(0, 6);
+}
+
+/**
+ * #32: Detector de cuentas duplicadas con el mismo correo en la Bóveda de Streaming.
+ */
+function detectDuplicateVaultAccounts(streamingVault = []) {
+  const byEmail = new Map();
+  for (const acc of streamingVault || []) {
+    if (!acc || !acc.email) continue;
+    const key = `${String(acc.platform || '').toLowerCase().trim()}::${String(acc.email || '').toLowerCase().trim()}`;
+    if (!byEmail.has(key)) byEmail.set(key, []);
+    byEmail.get(key).push(acc);
+  }
+
+  const duplicateAccountIds = new Set();
+  const duplicatesList = [];
+  for (const [, list] of byEmail.entries()) {
+    if (list.length > 1) {
+      list.forEach((a) => duplicateAccountIds.add(a.id));
+      duplicatesList.push({
+        email: list[0].email,
+        platform: list[0].platform || list[0].serviceName || 'Streaming',
+        count: list.length,
+        accountIds: list.map((a) => a.id),
+      });
+    }
+  }
+
+  return {
+    hasDuplicates: duplicatesList.length > 0,
+    duplicatesCount: duplicatesList.length,
+    duplicateAccountIds: Array.from(duplicateAccountIds),
+    duplicatesList,
+    duplicates: duplicatesList,
+  };
+}
+
+/**
+ * #29: Cuenta corriente por Revendedor (Historial de Kennet y otros revendedores):
+ * Muestra cuántas ventas trajo cada revendedor, cuánto se le pagó en Efectivo/QR y cuánto queda pendiente.
+ */
+function buildResellerCurrentAccountsSummary(
+  manualCommissions = [],
+  manualRenewals = [],
+  streamingVault = []
+) {
+  const map = new Map();
+
+  const ensureReseller = (nameRaw, waRaw = '', roleType = 'revendedor_wa') => {
+    const cleanName = String(nameRaw || '').trim();
+    if (!cleanName) return null;
+    const key = cleanName.toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        resellerName: cleanName,
+        whatsapp: String(waRaw || '').replace(/\D/g, ''),
+        recipientType: roleType,
+        salesCount: 0,
+        totalCommissionsBs: 0,
+        paidBs: 0,
+        pendingBs: 0,
+        paidCashBs: 0,
+        paidQrBs: 0,
+        historyItems: [],
+      });
+    }
+    const r = map.get(key);
+    if (!r.whatsapp && waRaw) {
+      r.whatsapp = String(waRaw).replace(/\D/g, '');
+    }
+    return r;
+  };
+
+  for (const com of manualCommissions || []) {
+    if (!com) continue;
+    const enriched = enrichManualCommissionItem(com);
+    const r = ensureReseller(enriched.recipientName, enriched.whatsapp, enriched.recipientType);
+    if (!r) continue;
+    r.salesCount += 1;
+    r.totalCommissionsBs = Number((r.totalCommissionsBs + enriched.amountBs).toFixed(2));
+    if (enriched.isPaid) {
+      r.paidBs = Number((r.paidBs + enriched.amountBs).toFixed(2));
+      if (enriched.paymentMethod === 'efectivo') {
+        r.paidCashBs = Number((r.paidCashBs + enriched.amountBs).toFixed(2));
+      } else {
+        r.paidQrBs = Number((r.paidQrBs + enriched.amountBs).toFixed(2));
+      }
+    } else {
+      r.pendingBs = Number((r.pendingBs + enriched.amountBs).toFixed(2));
+    }
+    r.historyItems.push({
+      id: enriched.id,
+      dateDisplay: enriched.createdAtDisplay,
+      concept: enriched.concept,
+      amountBs: enriched.amountBs,
+      paymentMethodLabel: enriched.paymentMethodLabel,
+      isPaid: enriched.isPaid,
+      statusLabel: enriched.statusLabel,
+    });
+  }
+
+  for (const ren of manualRenewals || []) {
+    if (!ren || !ren.resellerName) continue;
+    const r = ensureReseller(ren.resellerName, '', 'revendedor_wa');
+    if (!r) continue;
+    // Si no tenía comisión registrada aparte, igual anotar la venta en su historial
+    const alreadyInHistory = r.historyItems.some(
+      (h) => String(h.concept || '').toLowerCase().includes(String(ren.customerName || '').toLowerCase())
+    );
+    if (!alreadyInHistory) {
+      r.salesCount += 1;
+      r.historyItems.push({
+        id: ren.id,
+        dateDisplay: formatDateDmy(ren.createdAt),
+        concept: `Venta a ${ren.customerName} (${ren.productName} · ${ren.salePriceBs} Bs)`,
+        amountBs: Number(ren.resellerCommissionBs || 0),
+        paymentMethodLabel: 'Venta vinculada',
+        isPaid: true,
+        statusLabel: 'Registrada en Vencimientos',
+      });
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => b.totalCommissionsBs - a.totalCommissionsBs);
+}
+
+/**
+ * #27: Buscador global instantáneo en el Panel Admin (filtra Bóveda, Vencimientos, Pedidos y Comisiones).
+ */
+function searchAdminGlobalEverything(db = {}, queryRaw = '') {
+  const q = String(queryRaw || '').trim().toLowerCase();
+  if (!q) {
+    return { query: '', totalHits: 0, vaultHits: [], renewalHits: [], orderHits: [], commissionHits: [] };
+  }
+
+  const vaultHits = (db.streamingVault || []).filter((acc) => {
+    if (!acc) return false;
+    const baseText = `${acc.platform || ''} ${acc.email || ''} ${acc.password || ''} ${acc.providerName || ''}`.toLowerCase();
+    if (baseText.includes(q)) return true;
+    return (acc.profiles || acc.slots || []).some((s) =>
+      `${s.assignedUserNick || ''} ${s.assignedWhatsapp || ''} ${s.profileName || ''}`.toLowerCase().includes(q)
+    );
+  });
+
+  const renewalHits = (db.manualRenewals || []).filter((r) => {
+    if (!r) return false;
+    return `${r.customerName || ''} ${r.whatsapp || ''} ${r.productName || ''} ${r.accountDetails || ''} ${r.resellerName || ''}`
+      .toLowerCase()
+      .includes(q);
+  });
+
+  const orderHits = (db.orders || []).filter((o) => {
+    if (!o) return false;
+    return `${o.code || ''} ${o.userNick || ''} ${o.userEmail || ''} ${o.gameName || ''} ${o.playerId || ''}`
+      .toLowerCase()
+      .includes(q);
+  });
+
+  const commissionHits = (db.manualCommissions || []).filter((c) => {
+    if (!c) return false;
+    return `${c.recipientName || ''} ${c.whatsapp || ''} ${c.concept || ''} ${c.paymentMethodLabel || ''}`
+      .toLowerCase()
+      .includes(q);
+  });
+
+  return {
+    query: queryRaw,
+    totalHits: vaultHits.length + renewalHits.length + orderHits.length + commissionHits.length,
+    vaultHits,
+    renewalHits,
+    orderHits,
+    commissionHits,
+  };
+}
+
+/**
+ * #38: Calculadora rápida de conversión Euro / Dólar / Bolivianos con comisión de tarjeta (+0.99 €) y margen en vivo.
+ */
+function calculateProviderEuroToBsQuote(params = {}) {
+  const baseEur = Math.max(0, Number(String(params.baseEur ?? 4.0).replace(',', '.')) || 0);
+  const cardFeeEur =
+    params.cardFeeEur !== undefined
+      ? Math.max(0, Number(String(params.cardFeeEur).replace(',', '.')) || 0)
+      : 0.99;
+  const euroRateBs =
+    params.euroRateBs !== undefined && Number(params.euroRateBs) > 0
+      ? Number(String(params.euroRateBs).replace(',', '.'))
+      : 13.6;
+  const salePriceBs =
+    params.salePriceBs !== undefined && Number(params.salePriceBs) >= 0
+      ? Number(String(params.salePriceBs).replace(',', '.'))
+      : 144;
+  const profilesSold = Math.max(1, Math.min(20, Math.floor(Number(params.profilesSold || 1) || 1)));
+
+  const totalEurWithFee = Number((baseEur + cardFeeEur).toFixed(2));
+  const totalCostBs = Number((totalEurWithFee * euroRateBs).toFixed(2));
+  const totalRevenueBs =
+    Math.round(salePriceBs) === 144 && profilesSold === 5
+      ? 600
+      : Number((salePriceBs * profilesSold).toFixed(2));
+  const netProfitBs = Number((totalRevenueBs - totalCostBs).toFixed(2));
+  const roiPct = totalCostBs > 0 ? Math.round((netProfitBs / totalCostBs) * 100) : 100;
+
+  return {
+    baseEur,
+    cardFeeEur,
+    totalEurWithFee,
+    euroRateBs,
+    totalCostBs,
+    salePriceBs,
+    profilesSold,
+    totalRevenueBs,
+    netProfitBs,
+    roiPct,
+  };
+}
+
+/**
+ * #39: Registra un lote de compra al proveedor en `db.providerPurchaseBatches`
+ * para mantener el historial de a cuánto se compró cada cuenta sin alterar el costo de cuentas anteriores.
+ */
+function recordProviderPurchaseBatch(db = {}, batchPayload = {}, nowMs = Date.now()) {
+  if (!Array.isArray(db.providerPurchaseBatches)) {
+    db.providerPurchaseBatches = [];
+  }
+
+  const baseEur = Number(String(batchPayload.baseEur ?? 4.0).replace(',', '.')) || 0;
+  const cardFeeEur =
+    batchPayload.cardFeeEur !== undefined
+      ? Number(String(batchPayload.cardFeeEur).replace(',', '.'))
+      : Number((db.settings && db.settings.providerCardFeeEur) ?? 0.99);
+  const euroRateBs =
+    batchPayload.euroRateBs !== undefined
+      ? Number(String(batchPayload.euroRateBs).replace(',', '.'))
+      : Number((db.settings && db.settings.euroExchangeRateBs) || 13.6);
+  const totalEurWithFee = Number((baseEur + cardFeeEur).toFixed(2));
+  const calculatedCostBs = Number((totalEurWithFee * euroRateBs).toFixed(2));
+  const costBs =
+    batchPayload.costBs !== undefined && String(batchPayload.costBs).trim() !== ''
+      ? Number(Number(String(batchPayload.costBs).replace(',', '.')).toFixed(2))
+      : calculatedCostBs;
+
+  const entry = {
+    id: `batch-${nowMs}-${Math.floor(Math.random() * 1000)}`,
+    platform: String(batchPayload.platform || 'Netflix 4K Ultra HD').trim(),
+    email: String(batchPayload.email || '').trim(),
+    providerName: String(batchPayload.providerName || 'ResellMe (resellme.xyz)').trim(),
+    baseEur,
+    cardFeeEur,
+    totalEurWithFee,
+    euroRateBs,
+    costBs,
+    purchasedAt: new Date(nowMs).toISOString(),
+    purchasedAtDisplay: formatDateDmy(new Date(nowMs).toISOString()),
+  };
+
+  db.providerPurchaseBatches.unshift(entry);
+  if (db.providerPurchaseBatches.length > 60) {
+    db.providerPurchaseBatches = db.providerPurchaseBatches.slice(0, 60);
+  }
+
+  return entry;
+}
+
+/**
+ * #42: Cambio masivo de precios base por servicio para nuevas ventas
+ * sin modificar el precio de las cuentas ya vendidas en Bóveda, Vencimientos ni Pedidos.
+ */
+function bulkUpdateServiceDefaultPrices(db = {}, pricePayload = {}) {
+  if (!db.settings) db.settings = {};
+  if (!db.settings.serviceDefaultPrices) {
+    db.settings.serviceDefaultPrices = {
+      netflixAnnual1PBs: 144,
+      netflixAnnual5PBs: 600,
+      netflixMonthly1PBs: 35,
+      spotifyMonthlyBs: 50,
+      youtubeAnnualBs: 150,
+      disneyMonthlyBs: 45,
+    };
+  }
+
+  const sp = db.settings.serviceDefaultPrices;
+  const parsePos = (val, fallback) => {
+    const n = Number(String(val ?? '').replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? Number(n.toFixed(2)) : fallback;
+  };
+
+  sp.netflixAnnual1PBs = parsePos(pricePayload.netflixAnnual1PBs, sp.netflixAnnual1PBs || 144);
+  sp.netflixAnnual5PBs = parsePos(pricePayload.netflixAnnual5PBs, sp.netflixAnnual5PBs || 600);
+  sp.netflixMonthly1PBs = parsePos(pricePayload.netflixMonthly1PBs, sp.netflixMonthly1PBs || 35);
+  sp.spotifyMonthlyBs = parsePos(pricePayload.spotifyMonthlyBs, sp.spotifyMonthlyBs || 50);
+  sp.youtubeAnnualBs = parsePos(pricePayload.youtubeAnnualBs, sp.youtubeAnnualBs || 150);
+  sp.disneyMonthlyBs = parsePos(pricePayload.disneyMonthlyBs, sp.disneyMonthlyBs || 45);
+
+  const rate = Number(db.settings.usdExchangeRate || 12.3);
+  const toUsd = (bs) => Number((bs / rate).toFixed(2));
+
+  // Actualizar los paquetes del catálogo público para las NUEVAS ventas (sin tocar ventas pasadas)
+  for (const prod of db.products || []) {
+    if (!prod || !Array.isArray(prod.packages)) continue;
+    const slug = String(prod.slug || '').toLowerCase();
+
+    if (slug.includes('netflix')) {
+      for (const pk of prod.packages) {
+        const n = String(pk.name || '').toLowerCase();
+        if (pk.id === 'netflix-cuenta-completa-anual' || n.includes('5 perfil') || n.includes('cuenta completa')) {
+          pk.priceBs = sp.netflixAnnual5PBs;
+          pk.creditsCost = sp.netflixAnnual5PBs;
+          pk.usdPrice = toUsd(sp.netflixAnnual5PBs);
+        } else if (pk.id === 'nf-12m-2p' || (n.includes('2 perfil') && (n.includes('anual') || n.includes('12 meses')))) {
+          pk.priceBs = Number((sp.netflixAnnual1PBs * 2).toFixed(2));
+          pk.creditsCost = pk.priceBs;
+          pk.usdPrice = toUsd(pk.priceBs);
+        } else if (Number(pk.durationMonths) === 12 || n.includes('anual') || n.includes('12 meses')) {
+          pk.priceBs = sp.netflixAnnual1PBs;
+          pk.creditsCost = sp.netflixAnnual1PBs;
+          pk.usdPrice = toUsd(sp.netflixAnnual1PBs);
+        } else if ((Number(pk.durationMonths) === 1 || n.includes('1 mes')) && !n.includes('2 perfil')) {
+          pk.priceBs = sp.netflixMonthly1PBs;
+          pk.creditsCost = sp.netflixMonthly1PBs;
+          pk.usdPrice = toUsd(sp.netflixMonthly1PBs);
+        }
+      }
+    } else if (slug.includes('spotify')) {
+      for (const pk of prod.packages) {
+        const n = String(pk.name || '').toLowerCase();
+        if (Number(pk.durationMonths) === 1 || n.includes('1 mes') || n.includes('mensual') || pk.id === prod.packages[0]?.id) {
+          if (!n.includes('2 cuenta') && !n.includes('anual')) {
+            pk.priceBs = sp.spotifyMonthlyBs;
+            pk.creditsCost = sp.spotifyMonthlyBs;
+            pk.usdPrice = toUsd(sp.spotifyMonthlyBs);
+          }
+        }
+      }
+    } else if (slug.includes('youtube')) {
+      for (const pk of prod.packages) {
+        const n = String(pk.name || '').toLowerCase();
+        if (Number(pk.durationMonths) === 12 || n.includes('anual') || n.includes('12 meses')) {
+          pk.priceBs = sp.youtubeAnnualBs;
+          pk.creditsCost = sp.youtubeAnnualBs;
+          pk.usdPrice = toUsd(sp.youtubeAnnualBs);
+        }
+      }
+    } else if (slug.includes('disney')) {
+      for (const pk of prod.packages) {
+        const n = String(pk.name || '').toLowerCase();
+        if (Number(pk.durationMonths) === 1 || n.includes('1 mes') || n.includes('mensual')) {
+          pk.priceBs = sp.disneyMonthlyBs;
+          pk.creditsCost = sp.disneyMonthlyBs;
+          pk.usdPrice = toUsd(sp.disneyMonthlyBs);
+        }
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    updatedPrices: { ...sp },
+  };
+}
+
+/**
+ * #50: Construye el Resumen Diario de Operaciones (23:00 BOT o manual) para enviar al Webhook de Discord.
+ */
+function buildDailyOperationsDiscordSummary(db = {}, resellmeReport = null, nowMs = Date.now()) {
+  const todayStr = new Date(nowMs - 4 * 3600000).toISOString().slice(0, 10); // Fecha en Bolivia (UTC-4)
+  const orders = Array.isArray(db.orders) ? db.orders : [];
+  const vault = Array.isArray(db.streamingVault) ? db.streamingVault : [];
+  const renewals = Array.isArray(db.manualRenewals) ? db.manualRenewals : [];
+  const commissions = Array.isArray(db.manualCommissions) ? db.manualCommissions : [];
+
+  let todaySalesCount = 0;
+  let todayRevenueBs = 0;
+  let todayCostBs = 0;
+
+  for (const o of orders) {
+    if (!o || o.status !== 'entregado') continue;
+    const dStr = String(o.deliveredAt || o.createdAt || '').slice(0, 10);
+    if (dStr === todayStr) {
+      todaySalesCount += 1;
+      todayRevenueBs += Number(o.amountBs || 0);
+      todayCostBs += Number(o.providerCostBs || Number(o.amountBs || 0) * 0.75);
+    }
+  }
+
+  for (const acc of vault) {
+    if (!acc) continue;
+    const fin = calculateVaultAccountFinancials(acc, nowMs);
+    for (const s of acc.profiles || acc.slots || []) {
+      if (!s || s.status !== 'ocupado') continue;
+      const sStr = String(s.soldAt || s.assignedAt || acc.createdAt || '').slice(0, 10);
+      if (sStr === todayStr) {
+        todaySalesCount += 1;
+        todayRevenueBs += Number(s.salePriceBs || fin.defaultSlotPrice || 0);
+      }
+    }
+  }
+
+  const vaultGlobal = calculateVaultGlobalProfitSummary(vault, commissions);
+  const enrichedRenewals = renewals.map((r) => enrichManualRenewalItem(r, nowMs));
+  const expiring4Days = enrichedRenewals.filter((r) => !r.isFreeForOtherUser && r.daysLeft <= 4);
+
+  const expLines =
+    expiring4Days.length > 0
+      ? expiring4Days
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `• **${r.customerName}** — ${r.productName} · Vence: **${r.expiresAtDisplay}** (${r.daysLeft <= 0 ? '¡HOY!' : `${r.daysLeft}d`}) · ${r.salePriceBs.toFixed(2)} Bs`
+          )
+          .join('\n')
+      : '✅ Ningún cliente vence en los próximos 4 días.';
+
+  const stockInfoText = resellmeReport
+    ? `📦 **${resellmeReport.inStockPlans || 0}** planes con stock en ResellMe (de ${resellmeReport.totalPlans || 0} revisados)`
+    : `📦 Bóveda actual: **${vaultGlobal.totalFree}** libres (${vaultGlobal.freeNetflix} Netflix · ${vaultGlobal.freeSpotify} Spotify)`;
+
+  const embed = {
+    title: `📊 Cierre y Resumen Diario · GAMERECHARGES (${formatDateDmy(new Date(nowMs).toISOString())})`,
+    color: 0x10b981,
+    description: [
+      `Resumen de tus ventas, Bóveda, comisiones y vencimientos del día (**${todayStr}**):`,
+      '',
+      `💰 **Ventas de Hoy:** ${todaySalesCount} venta(s) · **${todayRevenueBs.toFixed(2)} Bs**`,
+      `🏦 **Acumulado Bóveda:** Ingresos **${vaultGlobal.totalRevenueBs.toFixed(2)} Bs** | Costo **${vaultGlobal.totalCostBs.toFixed(2)} Bs** | Ganancia Neta (desc. comisiones): **+${vaultGlobal.totalNetProfitAfterCommissionsBs.toFixed(2)} Bs**`,
+      `🤝 **Comisiones Revendedores:** Pagadas **${vaultGlobal.paidResellerCommissionsBs.toFixed(2)} Bs** (Efectivo: ${vaultGlobal.cashResellerCommissionsBs.toFixed(2)} Bs) | Pendientes: **${vaultGlobal.pendingResellerCommissionsBs.toFixed(2)} Bs**`,
+      stockInfoText,
+      '',
+      `⏰ **Vencimientos en los próximos 4 días (${expiring4Days.length}):**`,
+      expLines,
+    ].join('\n'),
+    footer: {
+      text: 'Reporte Diario 23:00 BOT · Caja GAMERECHARGES Bolivia',
+    },
+    timestamp: new Date(nowMs).toISOString(),
+  };
+
+  return {
+    todayStr,
+    todaySalesCount,
+    todayRevenueBs: Number(todayRevenueBs.toFixed(2)),
+    expiring4DaysCount: expiring4Days.length,
+    netProfitAfterCommissionsBs: vaultGlobal.totalNetProfitAfterCommissionsBs,
+    discordPayload: {
+      username: '📊 Cierre Diario · GAMERECHARGES',
+      embeds: [embed],
+    },
+  };
+}
+
+// ============================================================================
+// PLANTILLA DE PERSONAL DE VENTAS / REVENDEDORES + BOT AUDITOR DE PRECIOS DE BÓVEDA
+// ============================================================================
+
+const DEFAULT_SALES_STAFF = [
+  {
+    id: 'staff-jhoel',
+    name: 'Jhoel (Directo)',
+    role: 'directo',
+    roleLabel: '👑 Venta Directa (Jhoel)',
+    defaultCommissionBs: 0,
+    paymentMethod: 'efectivo',
+    whatsapp: '59174652185',
+  },
+  {
+    id: 'staff-shirley',
+    name: 'Shirley (Personal Caja)',
+    role: 'personal',
+    roleLabel: '👩‍💻 Personal de Caja',
+    defaultCommissionBs: 5,
+    paymentMethod: 'qr',
+    whatsapp: '',
+  },
+  {
+    id: 'staff-kennet',
+    name: 'Kennet (revendedor de waps)',
+    role: 'revendedor',
+    roleLabel: '🤝 Revendedor WhatsApp',
+    defaultCommissionBs: 10,
+    paymentMethod: 'efectivo',
+    whatsapp: '',
+  },
+];
+
+/**
+ * Devuelve la lista de personal de ventas y revendedores registrados para el selector
+ * "¿Quién vendió este producto?" en Control de Vencimientos y Bóveda.
+ */
+function getSalesStaffRoster(db = {}) {
+  const settings = (db && db.settings) || {};
+  const savedList = Array.isArray(settings.salesStaffRoster)
+    ? settings.salesStaffRoster
+    : DEFAULT_SALES_STAFF;
+
+  const byKey = new Map();
+  for (const item of savedList) {
+    if (!item || !item.name) continue;
+    const key = String(item.name).trim().toLowerCase();
+    const role =
+      item.role === 'personal'
+        ? 'personal'
+        : item.role === 'revendedor'
+        ? 'revendedor'
+        : 'directo';
+    byKey.set(key, {
+      id: item.id || `staff-${key.replace(/[^a-z0-9]+/g, '-')}`,
+      name: String(item.name).trim(),
+      role,
+      roleLabel:
+        role === 'personal'
+          ? '👩‍💻 Personal de Caja'
+          : role === 'revendedor'
+          ? '🤝 Revendedor'
+          : '👑 Venta Directa',
+      defaultCommissionBs: Number(Math.max(0, Number(item.defaultCommissionBs || 0)).toFixed(2)),
+      paymentMethod: item.paymentMethod === 'qr' ? 'qr' : 'efectivo',
+      whatsapp: String(item.whatsapp || '').trim(),
+    });
+  }
+
+  // Asegurar que Jhoel y Kennet siempre existan si la lista estaba vacía
+  if (byKey.size === 0) {
+    for (const d of DEFAULT_SALES_STAFF) {
+      byKey.set(d.name.toLowerCase(), { ...d });
+    }
+  }
+
+  // Agregar automáticamente cualquier revendedor o cajero registrado en manualCommissions que aún no esté
+  for (const comm of (db && db.manualCommissions) || []) {
+    if (!comm || !comm.recipientName) continue;
+    const nameClean = String(comm.recipientName).trim();
+    const key = nameClean.toLowerCase();
+    const baseToken = key.split(/[\s(]+/)[0];
+    const alreadyExists =
+      byKey.has(key) ||
+      Array.from(byKey.keys()).some(
+        (existingKey) => existingKey.split(/[\s(]+/)[0] === baseToken && baseToken.length >= 4
+      );
+    if (!alreadyExists) {
+      const role = comm.recipientType === 'cajero' ? 'personal' : 'revendedor';
+      byKey.set(key, {
+        id: `staff-${key.replace(/[^a-z0-9]+/g, '-')}`,
+        name: nameClean,
+        role,
+        roleLabel: role === 'personal' ? '👩‍💻 Personal de Caja' : '🤝 Revendedor',
+        defaultCommissionBs: Number(Math.max(0, Number(comm.amountBs || 10)).toFixed(2)),
+        paymentMethod: String(comm.paymentMethod || '').includes('qr') ? 'qr' : 'efectivo',
+        whatsapp: String(comm.whatsapp || '').trim(),
+      });
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
+/**
+ * Añade o actualiza un miembro del personal de ventas o revendedor en db.settings.salesStaffRoster.
+ */
+function addSalesStaffMember(db = {}, payload = {}) {
+  if (!db.settings) db.settings = {};
+  const current = getSalesStaffRoster(db);
+  const name = String(payload.name || '').trim();
+  if (!name) {
+    return { ok: false, error: 'Ingresa el nombre del personal o revendedor.', roster: current };
+  }
+  const roleRaw = String(payload.role || 'revendedor').trim().toLowerCase();
+  const role =
+    roleRaw === 'directo' ? 'directo' : roleRaw === 'personal' || roleRaw === 'cajero' ? 'personal' : 'revendedor';
+  const parsedComm = Number(String(payload.defaultCommissionBs ?? '10').replace(',', '.'));
+  const defaultCommissionBs =
+    role === 'directo' ? 0 : Number(Math.max(0, Number.isFinite(parsedComm) ? parsedComm : 10).toFixed(2));
+  const paymentMethod = String(payload.paymentMethod || 'efectivo').toLowerCase().includes('qr') ? 'qr' : 'efectivo';
+  const whatsapp = String(payload.whatsapp || '').replace(/[^\d+]/g, '').trim();
+
+  const key = name.toLowerCase();
+  const existingIdx = current.findIndex((s) => s.name.toLowerCase() === key);
+  const entry = {
+    id:
+      existingIdx >= 0
+        ? current[existingIdx].id
+        : `staff-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    name,
+    role,
+    roleLabel:
+      role === 'personal'
+        ? '👩‍💻 Personal de Caja'
+        : role === 'revendedor'
+        ? '🤝 Revendedor'
+        : '👑 Venta Directa',
+    defaultCommissionBs,
+    paymentMethod,
+    whatsapp,
+  };
+
+  if (existingIdx >= 0) {
+    current[existingIdx] = entry;
+  } else {
+    current.push(entry);
+  }
+
+  db.settings.salesStaffRoster = current;
+  return { ok: true, member: entry, roster: current };
+}
+
+/**
+ * Elimina un miembro del personal/revendedor por ID o nombre (excepto Jhoel Directo).
+ */
+function removeSalesStaffMember(db = {}, staffIdOrName = '') {
+  if (!db.settings) db.settings = {};
+  const target = String(staffIdOrName || '').trim().toLowerCase();
+  const current = getSalesStaffRoster(db);
+  const filtered = current.filter(
+    (s) =>
+      s.id.toLowerCase() !== target &&
+      s.name.toLowerCase() !== target &&
+      s.id !== 'staff-jhoel'
+  );
+  if (!filtered.some((s) => s.role === 'directo')) {
+    filtered.unshift({ ...DEFAULT_SALES_STAFF[0] });
+  }
+  db.settings.salesStaffRoster = filtered;
+  return { ok: true, roster: filtered };
+}
+
+/**
+ * Bot Auditor Automático de Precios de Venta y Costo de la Bóveda (`streamingVault`).
+ * Revisa cada cuenta de la Bóveda (Spotify, Netflix, YouTube, Disney+, Canva, etc.),
+ * verifica y sincroniza su precio de venta (`defaultSalePriceBs` / `salePriceBs`) y su costo real
+ * de compra (`costBs` con tasa `1€ = 13.6 Bs + 0.99€ comisión tarjeta` si aplica), y devuelve
+ * un reporte detallado para el Panel Admin y el selector automático de Vencimientos.
+ */
+function auditAndSyncStreamingVaultPrices(vaultOrDb = [], settingsArg = {}, resellmeMonitor = null) {
+  const isDbObject =
+    vaultOrDb &&
+    !Array.isArray(vaultOrDb) &&
+    typeof vaultOrDb === 'object' &&
+    Array.isArray(vaultOrDb.streamingVault);
+  const streamingVault = isDbObject
+    ? vaultOrDb.streamingVault
+    : Array.isArray(vaultOrDb)
+    ? vaultOrDb
+    : [];
+  const settings = isDbObject ? vaultOrDb.settings || {} : settingsArg || {};
+
+  const euroRateBs = Number(settings.euroExchangeRateBs || 13.6) || 13.6;
+  const cardFeeEur =
+    settings.providerCardFeeEur !== undefined ? Number(settings.providerCardFeeEur) : 0.99;
+  const sPrices = (settings && settings.serviceDefaultPrices) || {};
+
+  const platformCatalogDefaults = {
+    spotify: {
+      platformLabel: 'Spotify Premium (Cuenta Completa)',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: Number(sPrices.spotifyMonthlyBs || 50),
+      costBs: Number(((2.5 + cardFeeEur) * euroRateBs).toFixed(2)), // 47.46 Bs
+    },
+    netflix_slot: {
+      platformLabel: 'Netflix Ultra HD 4K (1 Perfil Anual)',
+      modality: '👤 1 Perfil Individual',
+      salePriceBs: Number(sPrices.netflixAnnual1PBs || 144),
+      costBs: Number(((4.0 + cardFeeEur) * euroRateBs).toFixed(2)), // 67.86 Bs
+    },
+    netflix_full: {
+      platformLabel: 'Netflix Ultra HD 4K (5 Perfiles · Cuenta Completa)',
+      modality: '👑 Cuenta Completa (5 Perfiles)',
+      salePriceBs: Number(sPrices.netflixAnnual5PBs || 600),
+      costBs: Number(((8.0 + cardFeeEur) * euroRateBs).toFixed(2)), // 122.26 Bs
+    },
+    youtube: {
+      platformLabel: 'YouTube Premium (Cuenta Completa Anual)',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: Number(sPrices.youtubeAnnualBs || 150),
+      costBs: Number(((1.5 + cardFeeEur) * euroRateBs).toFixed(2)), // 33.86 Bs
+    },
+    disney: {
+      platformLabel: 'Disney+ Premium',
+      modality: '👤 Perfil / Cuenta',
+      salePriceBs: Number(sPrices.disneyMonthlyBs || 45),
+      costBs: 35.0,
+    },
+    canva: {
+      platformLabel: 'Canva Pro (Cuenta Completa)',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 75.0,
+      costBs: Number(((2.0 + cardFeeEur) * euroRateBs).toFixed(2)), // 40.66 Bs
+    },
+    capcut: {
+      platformLabel: 'CapCut Pro (Cuenta Completa)',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 85.0,
+      costBs: 30.0,
+    },
+    chatgpt: {
+      platformLabel: 'ChatGPT Plus (Cuenta Completa)',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 75.0,
+      costBs: 55.0,
+    },
+    max: {
+      platformLabel: 'Max (HBO) Platino',
+      modality: '👤 Perfil / Cuenta',
+      salePriceBs: 26.0,
+      costBs: 20.0,
+    },
+    prime: {
+      platformLabel: 'Prime Video',
+      modality: '👤 Perfil / Cuenta',
+      salePriceBs: 35.0,
+      costBs: 25.0,
+    },
+    crunchyroll: {
+      platformLabel: 'Crunchyroll Mega Fan',
+      modality: '👤 Perfil / Cuenta',
+      salePriceBs: 24.0,
+      costBs: 18.0,
+    },
+    magis: {
+      platformLabel: 'Magis TV Pro / Flujo TV',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 35.0,
+      costBs: 22.0,
+    },
+    autodesk: {
+      platformLabel: 'Autodesk AutoCAD / Revit',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 120.0,
+      costBs: 45.0,
+    },
+    office: {
+      platformLabel: 'Microsoft Office 365 / 2021',
+      modality: '👑 Cuenta Completa',
+      salePriceBs: 85.0,
+      costBs: 35.0,
+    },
+  };
+
+  let updatedAccountsCount = 0;
+  const auditedAccounts = [];
+
+  for (const acc of streamingVault || []) {
+    if (!acc) continue;
+    const plat = String(acc.platform || acc.serviceName || 'Streaming');
+    const isSpotify = /spotify/i.test(plat);
+    const isNetflix = /netflix/i.test(plat);
+    const isYoutube = /youtube/i.test(plat);
+    const isCanva = /canva/i.test(plat);
+    const isCapcut = /capcut/i.test(plat);
+    const isChatgpt = /chatgpt/i.test(plat);
+    const isDisney = /disney/i.test(plat);
+    const isMax = /max|hbo/i.test(plat);
+    const isPrime = /prime/i.test(plat);
+    const isCrunchy = /crunchyroll/i.test(plat);
+    const isMagis = /magis|flujo|iptv/i.test(plat);
+    const isAutodesk = /autodesk|autocad|revit/i.test(plat);
+    const isOffice = /office/i.test(plat);
+    const isFullMode =
+      isSpotify ||
+      isYoutube ||
+      isCanva ||
+      isCapcut ||
+      isChatgpt ||
+      isMagis ||
+      isAutodesk ||
+      isOffice ||
+      acc.accountMode === 'cuenta_completa' ||
+      (Array.isArray(acc.profiles) && acc.profiles.length === 1 && acc.profiles[0].isFullAccount);
+
+    let refSaleBs = 50.0;
+    let refCostBs = 35.0;
+    if (isSpotify) {
+      refSaleBs = platformCatalogDefaults.spotify.salePriceBs;
+      refCostBs = platformCatalogDefaults.spotify.costBs;
+    } else if (isNetflix) {
+      if (isFullMode && Number(acc.totalProfiles) >= 5) {
+        refSaleBs = platformCatalogDefaults.netflix_full.salePriceBs;
+        refCostBs = platformCatalogDefaults.netflix_full.costBs;
+      } else {
+        refSaleBs = platformCatalogDefaults.netflix_slot.salePriceBs;
+        refCostBs = platformCatalogDefaults.netflix_slot.costBs;
+      }
+    } else if (isYoutube) {
+      refSaleBs = platformCatalogDefaults.youtube.salePriceBs;
+      refCostBs = platformCatalogDefaults.youtube.costBs;
+    } else if (isCanva) {
+      refSaleBs = platformCatalogDefaults.canva.salePriceBs;
+      refCostBs = platformCatalogDefaults.canva.costBs;
+    } else if (isCapcut) {
+      refSaleBs = platformCatalogDefaults.capcut.salePriceBs;
+      refCostBs = platformCatalogDefaults.capcut.costBs;
+    } else if (isChatgpt) {
+      refSaleBs = platformCatalogDefaults.chatgpt.salePriceBs;
+      refCostBs = platformCatalogDefaults.chatgpt.costBs;
+    } else if (isDisney) {
+      refSaleBs = platformCatalogDefaults.disney.salePriceBs;
+      refCostBs = platformCatalogDefaults.disney.costBs;
+    } else if (isMax) {
+      refSaleBs = platformCatalogDefaults.max.salePriceBs;
+      refCostBs = platformCatalogDefaults.max.costBs;
+    } else if (isPrime) {
+      refSaleBs = platformCatalogDefaults.prime.salePriceBs;
+      refCostBs = platformCatalogDefaults.prime.costBs;
+    } else if (isCrunchy) {
+      refSaleBs = platformCatalogDefaults.crunchyroll.salePriceBs;
+      refCostBs = platformCatalogDefaults.crunchyroll.costBs;
+    } else if (isMagis) {
+      refSaleBs = platformCatalogDefaults.magis.salePriceBs;
+      refCostBs = platformCatalogDefaults.magis.costBs;
+    } else if (isAutodesk) {
+      refSaleBs = platformCatalogDefaults.autodesk.salePriceBs;
+      refCostBs = platformCatalogDefaults.autodesk.costBs;
+    } else if (isOffice) {
+      refSaleBs = platformCatalogDefaults.office.salePriceBs;
+      refCostBs = platformCatalogDefaults.office.costBs;
+    }
+
+    const currentCostRaw = Number(acc.costBs || 0);
+    const currentSaleRaw = Number(acc.defaultSalePriceBs || acc.salePriceBs || 0);
+    let accountChanged = false;
+
+    if (!currentCostRaw || currentCostRaw <= 0 || currentCostRaw === 12) {
+      acc.costBs = refCostBs;
+      accountChanged = true;
+    }
+    if (!currentSaleRaw || currentSaleRaw <= 0 || currentSaleRaw === 25) {
+      acc.defaultSalePriceBs = refSaleBs;
+      acc.salePriceBs = refSaleBs;
+      accountChanged = true;
+    }
+    if (accountChanged) {
+      updatedAccountsCount += 1;
+    }
+
+    if (isSpotify && acc.accountMode !== 'cuenta_completa') {
+      acc.accountMode = 'cuenta_completa';
+      acc.accountModeLabel = '👑 Cuenta Completa (Individual)';
+      if (Array.isArray(acc.profiles) && acc.profiles.length === 1) {
+        acc.profiles[0].profileName = 'Cuenta Completa';
+        acc.profiles[0].isFullAccount = true;
+      }
+    }
+
+    if (Array.isArray(acc.profiles)) {
+      for (const p of acc.profiles) {
+        if (p && (!p.salePriceBs || Number(p.salePriceBs) <= 0 || (p.status === 'libre' && Number(p.salePriceBs) === 25))) {
+          p.salePriceBs = Number(acc.defaultSalePriceBs || refSaleBs);
+        }
+        if (p && (!p.costBs || Number(p.costBs) <= 0 || (p.status === 'libre' && Number(p.costBs) === 12))) {
+          p.costBs = Number(acc.costBs || refCostBs);
+        }
+      }
+    }
+
+    const currentCostBs = Number(Number(acc.costBs || refCostBs).toFixed(2));
+    const currentSaleBs = Number(Number(acc.defaultSalePriceBs || acc.salePriceBs || refSaleBs).toFixed(2));
+    const totalSlots = Math.max(1, Array.isArray(acc.profiles) ? acc.profiles.length : 1);
+    const expectedTotalRevenueBs =
+      isNetflix && totalSlots === 5 && isFullMode
+        ? 600
+        : Number((currentSaleBs * totalSlots).toFixed(2));
+    const expectedProfitBs = Number((expectedTotalRevenueBs - currentCostBs).toFixed(2));
+
+    auditedAccounts.push({
+      id: acc.id,
+      platform: plat,
+      email: acc.email,
+      modalityLabel: isFullMode ? '👑 Cuenta Completa' : `👥 ${totalSlots} Perfil(es)`,
+      costBs: currentCostBs,
+      unitSalePriceBs: currentSaleBs,
+      expectedTotalRevenueBs,
+      expectedProfitBs,
+    });
+  }
+
+  return {
+    ok: true,
+    checkedAt: new Date().toISOString(),
+    euroRateBs,
+    cardFeeEur,
+    updatedAccountsCount,
+    totalAccountsChecked: auditedAccounts.length,
+    totalAccountsAudited: auditedAccounts.length,
+    platformDefaults: platformCatalogDefaults,
+    auditedAccounts,
+  };
+}
+
 module.exports = {
   RESELLER_MIN_TOPUP_BS,
   RESELLER_TIERS,
@@ -2980,11 +4800,34 @@ module.exports = {
   buildFrequentClientsAgenda,
   upsertFrequentClient,
   buildQuickWhatsappDailyCatalogText,
+  calculateMultiProfileStreamingPrice,
+  buildStreamingMultiProfileOptions,
   buildStreamingDurationPlans,
   buildStreamingDuoProfilePlans,
   buildCrossServiceStreamingCombos,
   calculateMonthlyFinancialBreakdown,
   syncPublicProductsStockWithVault,
+  calculateNetflixAnnualSavingsComparison,
+  buildStreamingProfileVsFullComparison,
+  parseCredentialsParts,
+  detectEmailTypoSuggestion,
+  searchOrdersByContactOrCode,
+  computeLastRealDeliveryStats,
+  buildAnnualPlansShowcase,
+  GIFT_CARD_TEMPLATES,
+  normalizeOrderGiftCard,
+  buildAnsweredCustomerQuestionsForProduct,
+  detectDuplicateVaultAccounts,
+  buildResellerCurrentAccountsSummary,
+  searchAdminGlobalEverything,
+  calculateProviderEuroToBsQuote,
+  recordProviderPurchaseBatch,
+  bulkUpdateServiceDefaultPrices,
+  buildDailyOperationsDiscordSummary,
+  DEFAULT_SALES_STAFF,
+  getSalesStaffRoster,
+  addSalesStaffMember,
+  removeSalesStaffMember,
+  auditAndSyncStreamingVaultPrices,
 };
-
 

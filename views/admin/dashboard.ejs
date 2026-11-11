@@ -120,6 +120,202 @@
     </div>
   </div>
 
+  <!-- #27 BUSCADOR GLOBAL INSTANTÁNEO (CTRL+K) + #38 CONVERSOR EURO/USD/BS + #42 CAMBIO MASIVO DE PRECIOS BASE + #50 RESUMEN DIARIO DISCORD -->
+  <div id="herramientas-rapidas-admin" class="rounded-2xl bg-[#0e131d] border border-cyan-500/35 p-4 space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- BUSCADOR GLOBAL INSTANTÁNEO CTRL + K -->
+      <div class="lg:col-span-5 rounded-xl bg-[#090d14] border border-cyan-400/35 p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-display font-black uppercase tracking-wider text-cyan-300">
+            🔎 Buscador Global Admin (Ctrl + K)
+          </span>
+          <span class="text-[10px] font-mono text-gray-400">Bóveda · Vencimientos · Pedidos · Clientes · Comisiones</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            id="admin-global-search-input"
+            oninput="window.runAdminGlobalSearch && window.runAdminGlobalSearch(this.value)"
+            placeholder="Escribe cliente (Tareck, Kennet, gamma), correo, celular o código #GR..."
+            class="flex-1 px-3 py-2 rounded-xl bg-[#111622] border border-cyan-400/40 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-300"
+          />
+          <button
+            type="button"
+            onclick="var inp = document.getElementById('admin-global-search-input'); if(inp){ inp.value=''; window.runAdminGlobalSearch(''); inp.focus(); }"
+            class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gray-300 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="admin-global-search-results" class="hidden max-h-60 overflow-y-auto space-y-1.5 pt-1 border-t border-white/10 text-xs"></div>
+      </div>
+
+      <!-- CALCULADORA RÁPIDA EURO / DÓLAR / BOLIVIANOS (+0.99€ TARJETA) -->
+      <div class="lg:col-span-4 rounded-xl bg-[#090d14] border border-amber-400/35 p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-display font-black uppercase tracking-wider text-amber-300">
+            💶 Conversor Rápido € / $us / Bs
+          </span>
+          <span class="text-[10px] font-mono text-amber-200">1€ = 13.6 Bs · +0.99€ Tarjeta</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-0.5">Monto</label>
+            <input
+              type="number"
+              step="0.01"
+              id="quick-fx-amount"
+              value="4.00"
+              oninput="window.updateQuickFxConverter && window.updateQuickFxConverter()"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-amber-400/40 text-xs font-mono font-bold text-white"
+            />
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-0.5">Moneda</label>
+            <select
+              id="quick-fx-currency"
+              onchange="window.updateQuickFxConverter && window.updateQuickFxConverter()"
+              class="w-full px-2 py-1.5 rounded-lg bg-[#111622] border border-white/15 text-xs font-bold text-amber-200"
+            >
+              <option value="EUR" selected>💶 Euros (€)</option>
+              <option value="USD">💵 Dólares ($)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-0.5">Tasa Bs</label>
+            <input
+              type="number"
+              step="0.1"
+              id="quick-fx-rate"
+              value="13.6"
+              oninput="window.updateQuickFxConverter && window.updateQuickFxConverter()"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-white/15 text-xs font-mono font-bold text-cyan-200"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] font-mono">
+          <div class="rounded-lg bg-amber-500/10 border border-amber-400/30 px-2.5 py-1.5">
+            <span class="text-[10px] text-gray-400 block">💳 Con Tarjeta (+0.99):</span>
+            <strong id="quick-fx-with-fee" class="text-amber-300">67.86 Bs (4.99€)</strong>
+          </div>
+          <div class="rounded-lg bg-cyan-500/10 border border-cyan-400/30 px-2.5 py-1.5">
+            <span class="text-[10px] text-gray-400 block">💶 Sin Comisión:</span>
+            <strong id="quick-fx-no-fee" class="text-cyan-300">54.40 Bs (4.00€)</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESUMEN DIARIO AUTOMÁTICO Y MANUAL A DISCORD -->
+      <div class="lg:col-span-3 rounded-xl bg-[#090d14] border border-emerald-400/35 p-3.5 space-y-2 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-display font-black uppercase tracking-wider text-emerald-300 block">
+            📊 Cierre Diario a Discord (23:00 BOT)
+          </span>
+          <% const dPreview = (typeof dailySummaryPreview !== 'undefined' && dailySummaryPreview) ? dailySummaryPreview : null; %>
+          <% if (dPreview) { %>
+            <p class="text-[11px] text-gray-300 font-mono mt-1">
+              Hoy (<%= dPreview.dateKey %>): <strong class="text-emerald-300"><%= Number(dPreview.todayRevenueBs || 0).toFixed(0) %> Bs</strong> vendidos · Neto: <strong class="text-cyan-300">+<%= Number(dPreview.todayNetProfitBs || 0).toFixed(0) %> Bs</strong> · Vencen ≤4d: <strong class="text-amber-300"><%= dPreview.expiringWithin4DaysCount || 0 %></strong>
+            </p>
+          <% } %>
+        </div>
+        <form action="/admin/discord/resumen-diario" method="POST">
+          <button
+            type="submit"
+            class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-black text-xs uppercase tracking-wider cursor-pointer shadow"
+          >
+            🚀 Enviar Resumen Diario a Discord Ahora
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- CAMBIO MASIVO DE PRECIOS BASE POR SERVICIO (SOLO AFECTA NUEVAS VENTAS, RESPETA LAS YA VENDIDAS) -->
+    <% const sPrices = (typeof serviceDefaultPrices !== 'undefined' && serviceDefaultPrices) ? serviceDefaultPrices : { netflixAnnual1PBs: 144, netflixAnnual5PBs: 600, netflixProviderCostBs: 67.86, spotifyMonthlyBs: 50, spotifyProviderCostBs: 47.46 }; %>
+    <details class="rounded-xl bg-[#090d14] border border-purple-500/30 p-3 text-xs">
+      <summary class="cursor-pointer font-display font-bold text-purple-200 select-none flex flex-wrap items-center justify-between gap-2">
+        <span>⚡ Cambio Masivo de Precios Base para Nuevas Ventas (Netflix 1P = <%= sPrices.netflixAnnual1PBs || 144 %> Bs · 5 Perfiles = <%= sPrices.netflixAnnual5PBs || 600 %> Bs · Spotify = <%= sPrices.spotifyMonthlyBs || 50 %> Bs)</span>
+        <span class="text-[10px] font-mono text-emerald-300">No altera precios de cuentas ya vendidas</span>
+      </summary>
+      <form action="/admin/catalogo/precios-rapidos" method="POST" class="mt-3 grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+        <div>
+          <label class="block text-[10px] text-gray-400 font-bold mb-0.5">Netflix 1 Perfil Anual (Bs)</label>
+          <input type="number" step="0.01" name="netflixAnnual1PBs" value="<%= sPrices.netflixAnnual1PBs || 144 %>" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-emerald-400/40 text-xs font-mono font-bold text-emerald-300" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-amber-300 font-bold mb-0.5">🔥 Netflix 5 Perfiles Anual (Bs)</label>
+          <input type="number" step="0.01" name="netflixAnnual5PBs" value="<%= sPrices.netflixAnnual5PBs || 600 %>" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-amber-400/50 text-xs font-mono font-bold text-amber-300" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-gray-400 font-bold mb-0.5">Costo Prov. Netflix (Bs)</label>
+          <input type="number" step="0.01" name="netflixProviderCostBs" value="<%= sPrices.netflixProviderCostBs || 67.86 %>" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-white/15 text-xs font-mono text-gray-200" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-gray-400 font-bold mb-0.5">Spotify Mensual (Bs)</label>
+          <input type="number" step="0.01" name="spotifyMonthlyBs" value="<%= sPrices.spotifyMonthlyBs || 50 %>" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-cyan-400/40 text-xs font-mono font-bold text-cyan-300" />
+        </div>
+        <div>
+          <label class="block text-[10px] text-gray-400 font-bold mb-0.5">Costo Prov. Spotify (Bs)</label>
+          <input type="number" step="0.01" name="spotifyProviderCostBs" value="<%= sPrices.spotifyProviderCostBs || 47.46 %>" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111622] border border-white/15 text-xs font-mono text-gray-200" />
+        </div>
+        <button type="submit" class="py-2 px-3 rounded-lg bg-purple-500 hover:bg-purple-400 text-black font-display font-black text-xs cursor-pointer">
+          💾 Actualizar Nuevas Ventas
+        </button>
+      </form>
+    </details>
+
+    <script>
+      window.updateQuickFxConverter = function() {
+        var amt = Math.max(0, parseFloat(document.getElementById('quick-fx-amount')?.value || '0') || 0);
+        var cur = document.getElementById('quick-fx-currency')?.value || 'EUR';
+        var rate = Math.max(0.1, parseFloat(document.getElementById('quick-fx-rate')?.value || '13.6') || 13.6);
+        var sym = cur === 'USD' ? '$' : '€';
+        var withFee = (amt + 0.99) * rate;
+        var noFee = amt * rate;
+        var elW = document.getElementById('quick-fx-with-fee');
+        var elN = document.getElementById('quick-fx-no-fee');
+        if (elW) elW.textContent = withFee.toFixed(2) + ' Bs (' + (amt + 0.99).toFixed(2) + sym + ')';
+        if (elN) elN.textContent = noFee.toFixed(2) + ' Bs (' + amt.toFixed(2) + sym + ')';
+      };
+      document.addEventListener('keydown', function(ev) {
+        if ((ev.ctrlKey || ev.metaKey) && String(ev.key || '').toLowerCase() === 'k') {
+          ev.preventDefault();
+          var inp = document.getElementById('admin-global-search-input');
+          if (inp) { inp.focus(); inp.select(); }
+        }
+      });
+      window.runAdminGlobalSearch = function(rawQuery) {
+        var box = document.getElementById('admin-global-search-results');
+        if (!box) return;
+        var q = String(rawQuery || '').trim();
+        if (!q) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        fetch('/admin/api/global-search?q=' + encodeURIComponent(q))
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            box.classList.remove('hidden');
+            var items = (data && Array.isArray(data.results)) ? data.results : [];
+            if (items.length === 0) {
+              box.innerHTML = '<div class="text-gray-400 py-1.5">Sin resultados para "' + q.replace(/</g, '&lt;') + '".</div>';
+              return;
+            }
+            box.innerHTML = items.map(function(it) {
+              return '<a href="' + (it.anchor || '#') + '" class="block px-2.5 py-1.5 rounded-lg bg-[#121826] hover:bg-cyan-500/15 border border-white/10 transition-all">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<strong class="text-white font-display text-[11px]">' + String(it.title || '').replace(/</g, '&lt;') + '</strong>' +
+                  '<span class="text-[10px] font-mono text-cyan-300 uppercase">' + String(it.badge || it.type || '').replace(/</g, '&lt;') + '</span>' +
+                '</div>' +
+                '<div class="text-[10px] text-gray-400 font-mono truncate">' + String(it.subtitle || '').replace(/</g, '&lt;') + '</div>' +
+              '</a>';
+            }).join('');
+          })
+          .catch(function() {});
+      };
+    </script>
+  </div>
+
   <!-- NOTIFICACIONES DE ACCIONES DEL ADMIN -->
   <% if (adminNotice) { %>
     <div class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs sm:text-sm text-emerald-300 font-semibold">
@@ -235,7 +431,7 @@
         <span class="text-lg leading-none">⚠️</span>
         <div>
           <strong class="font-display font-black text-amber-300 uppercase tracking-wider block">
-            Aviso de Stock en Bóveda (#6)
+            Aviso de Stock en Bóveda
           </strong>
           <span><%= topVProfit.lowStockAlert.message %></span>
         </div>
@@ -273,7 +469,7 @@
     </div>
 
     <div class="rounded-2xl bg-[#11151c] border border-cyan-400/30 p-5">
-      <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Ganancia Limpia (Menos Comisiones #8)</span>
+      <span class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Ganancia Limpia (Menos Comisiones)</span>
       <%
         const cleanProfitAfterCom = metrics.netProfitAfterResellerCommissionsBs !== undefined
           ? Number(metrics.netProfitAfterResellerCommissionsBs)
@@ -402,7 +598,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
           <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-display font-black block">
-            📅 #17 RESUMEN DE GANANCIAS POR MES (WEB + BÓVEDA STREAMING)
+            📅 RESUMEN DE GANANCIAS POR MES (WEB + BÓVEDA STREAMING)
           </span>
           <h3 class="font-display font-bold text-sm text-white">
             Comparativa Mensual de Ventas Brutas, Costos de Proveedor y Ganancia Limpia
@@ -766,35 +962,132 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-bold text-gray-300 mb-1">🎬 Producto Vendido *</label>
-          <input
-            type="text"
-            name="productName"
-            list="vencimientos-productos-sugeridos"
-            required
-            placeholder="Ej: Spotify Premium, Netflix..."
-            class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
-          />
+          <label class="block text-[11px] font-bold text-gray-300 mb-1">🎬 Producto Vendido (Selecciona o escribe) *</label>
+          <%
+            const extraCatalogProducts = (Array.isArray(products) ? products : [])
+              .filter(p => p && p.name && (p.section === 'streaming' || p.section === 'software'))
+              .map(p => p.name);
+          %>
+          <select
+            id="admin-vencimiento-product-select"
+            onchange="(function(sel){ var inp = document.getElementById('admin-vencimiento-product-name'); var customWrap = document.getElementById('vencimiento-custom-product-wrap'); if(sel.value === '__custom__'){ if(customWrap) customWrap.classList.remove('hidden'); if(inp){ inp.value = ''; inp.focus(); } } else { if(customWrap) customWrap.classList.add('hidden'); if(inp) inp.value = sel.value; var cyc = sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].getAttribute('data-cycle'); var cycSel = document.getElementById('admin-vencimiento-billing-cycle'); if(cyc && cycSel) cycSel.value = cyc; if(window.onVencimientoProductOrVaultChange) window.onVencimientoProductOrVaultChange(sel.form); } })(this)"
+            class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-cyan-400/40 text-xs text-white font-bold focus:outline-none focus:border-cyan-400"
+          >
+            <optgroup label="🎵 Música & Cuentas Completas">
+              <option value="Spotify Premium" data-cycle="mensual" selected>🎵 Spotify Premium (Cuenta Completa)</option>
+              <option value="YouTube Premium" data-cycle="anual">▶️ YouTube Premium (Cuenta Completa)</option>
+              <option value="Apple TV+ / Apple Music" data-cycle="mensual">🍎 Apple TV+ / Apple Music</option>
+              <option value="Tidal HiFi Plus" data-cycle="mensual">🎧 Tidal HiFi Plus</option>
+            </optgroup>
+            <optgroup label="✂️ Diseño, Edición, IA & Software (CapCut, Canva, ChatGPT, Office)">
+              <option value="CapCut Pro" data-cycle="anual">✂️ CapCut Pro (Cuenta Completa)</option>
+              <option value="Canva Pro" data-cycle="anual">🎨 Canva Pro (Cuenta Completa)</option>
+              <option value="ChatGPT Plus" data-cycle="mensual">🤖 ChatGPT Plus (Cuenta Completa)</option>
+              <option value="Autodesk AutoCAD / Revit" data-cycle="anual">📐 Autodesk AutoCAD / Revit (Cuenta Completa)</option>
+              <option value="Microsoft Office 365" data-cycle="anual">💼 Microsoft Office 365 / 2021 Pro</option>
+              <option value="ESET Internet Security" data-cycle="anual">🛡️ ESET Internet Security (Antivirus)</option>
+              <option value="S10 Presupuestos (Software)" data-cycle="anual">🏗️ S10 Presupuestos (Software)</option>
+              <option value="Windows 11 Pro (Licencia)" data-cycle="anual">🪟 Windows 10 / 11 Pro (Licencia)</option>
+            </optgroup>
+            <optgroup label="🎬 Streaming por Perfiles o Cuenta Completa (Netflix, Disney+, Max, Prime)">
+              <option value="Netflix Ultra HD 4K" data-cycle="anual">🎬 Netflix Ultra HD 4K (1 a 5 Perfiles)</option>
+              <option value="Disney+ Premium" data-cycle="mensual">🏰 Disney+ Premium (Perfil / Cuenta)</option>
+              <option value="Max (HBO) Platino" data-cycle="mensual">💜 Max (HBO) Platino (Perfil / Cuenta)</option>
+              <option value="Prime Video" data-cycle="mensual">📦 Prime Video (Perfil / Cuenta)</option>
+              <option value="Crunchyroll Mega Fan" data-cycle="mensual">🍥 Crunchyroll Mega Fan (Perfil / Cuenta)</option>
+              <option value="Paramount+ Premium" data-cycle="mensual">⛰️ Paramount+ Premium</option>
+              <option value="ViX Plus Premium" data-cycle="mensual">⚽ ViX Plus Premium</option>
+              <option value="Magis TV Pro" data-cycle="mensual">📺 Magis TV Pro (Cuenta Completa)</option>
+              <option value="Flujo TV" data-cycle="mensual">📡 Flujo TV (Cuenta Completa)</option>
+              <option value="IPTV Premium" data-cycle="mensual">🌐 IPTV Premium</option>
+            </optgroup>
+            <optgroup label="👾 Membresías, VPN & Gaming">
+              <option value="Discord Nitro" data-cycle="mensual">👾 Discord Nitro</option>
+              <option value="Telegram Premium" data-cycle="mensual">✈️ Telegram Premium</option>
+              <option value="Xbox Game Pass Ultimate" data-cycle="mensual">🎮 Xbox Game Pass Ultimate</option>
+              <option value="PlayStation Plus" data-cycle="mensual">🕹️ PlayStation Plus (PS Plus)</option>
+              <option value="NordVPN / ExpressVPN" data-cycle="anual">🔒 NordVPN / ExpressVPN / Surfshark</option>
+            </optgroup>
+            <% if (extraCatalogProducts.length > 0) { %>
+              <optgroup label="📦 Todos los Productos del Catálogo">
+                <% extraCatalogProducts.forEach(function(cProdName) { %>
+                  <option value="<%= cProdName %>" data-cycle="mensual">📦 <%= cProdName %></option>
+                <% }); %>
+              </optgroup>
+            <% } %>
+            <option value="__custom__">✏️ Escribir otro producto manualmente...</option>
+          </select>
+
+          <div id="vencimiento-custom-product-wrap" class="hidden mt-1.5">
+            <input
+              type="text"
+              name="productName"
+              id="admin-vencimiento-product-name"
+              list="vencimientos-productos-sugeridos"
+              required
+              value="Spotify Premium"
+              placeholder="Escribe el nombre del producto..."
+              oninput="window.onVencimientoProductOrVaultChange && window.onVencimientoProductOrVaultChange(this.form)"
+              class="w-full px-3 py-1.5 rounded-xl bg-[#11151c] border border-cyan-400/50 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
           <datalist id="vencimientos-productos-sugeridos">
             <option value="Spotify Premium"></option>
             <option value="Netflix Ultra HD 4K"></option>
-            <option value="Disney+ Premium"></option>
-            <option value="YouTube Premium"></option>
-            <option value="Max (HBO) Platino"></option>
-            <option value="Crunchyroll Mega Fan"></option>
-            <option value="Prime Video"></option>
-            <option value="Canva Pro"></option>
             <option value="CapCut Pro"></option>
+            <option value="Canva Pro"></option>
+            <option value="ChatGPT Plus"></option>
+            <option value="YouTube Premium"></option>
+            <option value="Disney+ Premium"></option>
+            <option value="Max (HBO) Platino"></option>
+            <option value="Prime Video"></option>
+            <option value="Crunchyroll Mega Fan"></option>
+            <option value="Magis TV Pro"></option>
+            <option value="Flujo TV"></option>
+            <option value="ViX Plus Premium"></option>
+            <option value="Paramount+ Premium"></option>
             <option value="Autodesk AutoCAD / Revit"></option>
             <option value="Microsoft Office 365"></option>
-            <option value="ChatGPT Plus"></option>
+            <option value="ESET Internet Security"></option>
+            <option value="Discord Nitro"></option>
+            <option value="Telegram Premium"></option>
+            <option value="Xbox Game Pass Ultimate"></option>
           </datalist>
+
+          <div class="flex flex-wrap items-center gap-1 mt-1.5">
+            <% [
+              { label: '🎵 Spotify', val: 'Spotify Premium', cycle: 'mensual' },
+              { label: '🎬 Netflix', val: 'Netflix Ultra HD 4K', cycle: 'anual' },
+              { label: '✂️ CapCut Pro', val: 'CapCut Pro', cycle: 'anual' },
+              { label: '🎨 Canva Pro', val: 'Canva Pro', cycle: 'anual' },
+              { label: '🤖 ChatGPT', val: 'ChatGPT Plus', cycle: 'mensual' },
+              { label: '▶️ YouTube', val: 'YouTube Premium', cycle: 'anual' },
+              { label: '🏰 Disney+', val: 'Disney+ Premium', cycle: 'mensual' },
+              { label: '💜 Max (HBO)', val: 'Max (HBO) Platino', cycle: 'mensual' },
+              { label: '📦 Prime Video', val: 'Prime Video', cycle: 'mensual' },
+              { label: '🍥 Crunchyroll', val: 'Crunchyroll Mega Fan', cycle: 'mensual' },
+              { label: '📺 Magis TV', val: 'Magis TV Pro', cycle: 'mensual' },
+              { label: '📡 Flujo TV', val: 'Flujo TV', cycle: 'mensual' },
+              { label: '📐 Autodesk', val: 'Autodesk AutoCAD / Revit', cycle: 'anual' },
+              { label: '💼 Office 365', val: 'Microsoft Office 365', cycle: 'anual' },
+              { label: '🛡️ ESET', val: 'ESET Internet Security', cycle: 'anual' },
+              { label: '👾 Nitro', val: 'Discord Nitro', cycle: 'mensual' }
+            ].forEach(function(qp) { %>
+              <button
+                type="button"
+                onclick="var f = this.closest('form'); if(f){ var p = document.getElementById('admin-vencimiento-product-name'); var sel = document.getElementById('admin-vencimiento-product-select'); var c = f.querySelector('select[name=billingCycle]'); var cWrap = document.getElementById('vencimiento-custom-product-wrap'); if(cWrap) cWrap.classList.add('hidden'); if(p) p.value = <%= JSON.stringify(qp.val) %>; if(sel) sel.value = <%= JSON.stringify(qp.val) %>; if(c) c.value = <%= JSON.stringify(qp.cycle) %>; if(window.onVencimientoProductOrVaultChange) window.onVencimientoProductOrVaultChange(f); }"
+                class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-cyan-500/20 border border-white/10 text-[10px] text-gray-300 hover:text-cyan-200 cursor-pointer"
+              ><%= qp.label %></button>
+            <% }); %>
+          </div>
         </div>
 
         <div>
           <label class="block text-[11px] font-bold text-cyan-300 mb-1">🗓️ Duración del Producto *</label>
           <select
             name="billingCycle"
+            id="admin-vencimiento-billing-cycle"
+            onchange="window.onVencimientoProductOrVaultChange && window.onVencimientoProductOrVaultChange(this.form)"
             class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-cyan-400/40 text-xs text-white font-bold focus:outline-none focus:border-cyan-400"
           >
             <option value="mensual" selected>📅 Mensual (1 Mes / 30 días)</option>
@@ -816,6 +1109,20 @@
           </select>
         </div>
 
+        <!-- MÉTODO DE COBRO AL CLIENTE -->
+        <div>
+          <label class="block text-[11px] font-bold text-cyan-300 mb-1">📲 Método de Cobro al Cliente *</label>
+          <select
+            name="customerPaymentMethod"
+            class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-cyan-400/40 text-xs text-white font-bold focus:outline-none focus:border-cyan-400"
+          >
+            <option value="qr" selected>📲 QR Simple / Yape</option>
+            <option value="efectivo">💵 En Efectivo</option>
+            <option value="binance">🪙 Binance USDT</option>
+            <option value="saldo">💳 Saldo Web</option>
+          </select>
+        </div>
+
         <div>
           <label class="block text-[11px] font-bold text-gray-300 mb-1">📆 Fecha Exacta Vencimiento (Opcional)</label>
           <input
@@ -828,34 +1135,194 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-bold text-gray-300 mb-1">🔐 Cuenta / Correo / Perfil (Opcional)</label>
-          <input
-            type="text"
-            name="accountDetails"
-            id="manual-renewal-account-details"
-            placeholder="Ej: Correo: spot1@gmail.com | Clave: ... | Cuenta Completa / Perfil 1"
-            class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
-          />
-        </div>
-
-        <div>
           <label class="block text-[11px] font-bold text-purple-300 mb-1">🔗 Seleccionar Cuenta / Perfil de Bóveda (Opcional)</label>
           <select
             name="vaultSelection"
-            onchange="(function(sel){ var opt = sel.options[sel.selectedIndex]; if(!opt || !opt.value) return; var plat = opt.getAttribute('data-platform'); var creds = opt.getAttribute('data-creds'); var prodInp = sel.form && sel.form.querySelector('input[name=productName]'); var accInp = document.getElementById('manual-renewal-account-details'); if(plat && prodInp && !prodInp.value) prodInp.value = plat; if(creds && accInp) accInp.value = creds; })(this)"
+            id="admin-vencimiento-vault-select"
+            onchange="(function(sel){ var opt = sel.options[sel.selectedIndex]; if(!opt || !opt.value) return; var plat = opt.getAttribute('data-platform'); var creds = opt.getAttribute('data-creds'); var sale = opt.getAttribute('data-sale'); var cost = opt.getAttribute('data-cost'); var prodInp = sel.form && sel.form.querySelector('input[name=productName]'); var accInp = document.getElementById('manual-renewal-account-details'); var saleInp = document.getElementById('admin-vencimiento-sale-bs'); var costInp = document.getElementById('admin-vencimiento-cost-bs'); if(plat && prodInp) prodInp.value = plat; if(creds && accInp) accInp.value = creds; if(sale && saleInp) saleInp.value = Number(sale).toFixed(2); if(cost && costInp) costInp.value = Number(cost).toFixed(2); if(window.onVencimientoProductOrVaultChange) window.onVencimientoProductOrVaultChange(sel.form, true); })(this)"
             class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-purple-400/40 text-xs text-white focus:outline-none focus:border-purple-400"
           >
-            <option value="">-- Seleccionar de Bóveda (Opcional) --</option>
+            <option value="">-- Seleccionar de Bóveda (Sincroniza Venta y Costo) --</option>
             <% if (typeof availableVaultProfiles !== 'undefined' && Array.isArray(availableVaultProfiles)) { %>
               <% availableVaultProfiles.forEach(function(vp) { %>
                 <option
                   value="<%= vp.vaultId %>::<%= vp.slotNumber %>"
                   data-platform="<%= vp.platform %>"
                   data-creds="<%= vp.formattedCredentials %>"
+                  data-sale="<%= vp.salePriceBs || '' %>"
+                  data-cost="<%= vp.costBs || '' %>"
+                  data-full="<%= vp.isFullAccount ? '1' : '0' %>"
                 ><%= vp.label %></option>
               <% }); %>
             <% } %>
           </select>
+        </div>
+      </div>
+
+      <!-- FILA MULTIPRODUCTO UNIVERSAL CON MODALIDAD DINÁMICA (SPOTIFY = CUENTA COMPLETA / NETFLIX = PERFILES) + PRECIOS BÓVEDA AUTOMÁTICOS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-start">
+        <div class="lg:col-span-5">
+          <label class="block text-[11px] font-bold text-gray-300 mb-1">🔐 Cuenta / Correo / Perfil Entregado (Opcional)</label>
+          <input
+            type="text"
+            name="accountDetails"
+            id="manual-renewal-account-details"
+            placeholder="Ej: Correo: cliente@gmail.com | Clave: ... | Cuenta Completa o Perfil"
+            class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+
+        <!-- SELECTOR DINÁMICO: SI ES SPOTIFY/YOUTUBE/CANVA DICE "CUENTA COMPLETA", SI ES NETFLIX DICE "PERFILES (1 A 6)" -->
+        <div class="lg:col-span-3">
+          <input type="hidden" name="profilesCount" id="admin-vencimiento-profiles-count" value="1" />
+          <input type="hidden" name="accountModality" id="admin-vencimiento-account-modality" value="Cuenta Completa" />
+
+          <!-- Vista cuando el producto es de Cuenta Completa (Spotify, YouTube, Canva, etc.) -->
+          <div id="vencimiento-modality-spotify-wrap">
+            <label id="vencimiento-modality-spotify-label" class="block text-[11px] font-bold text-emerald-300 mb-1">
+              🎵 Modalidad del Producto (Cuenta)
+            </label>
+            <select
+              id="admin-vencimiento-spotify-modality-select"
+              onchange="(function(sel){ var modInp = document.getElementById('admin-vencimiento-account-modality'); var cntInp = document.getElementById('admin-vencimiento-profiles-count'); if(modInp) modInp.value = sel.value; if(cntInp) cntInp.value = '1'; if(window.onVencimientoProductOrVaultChange) window.onVencimientoProductOrVaultChange(sel.form); })(this)"
+              class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-emerald-400/40 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-400"
+            >
+              <option value="Cuenta Completa" selected>👑 Cuenta Completa (Individual)</option>
+              <option value="Plan Dúo (2 Cuentas)">👥 Plan Dúo (2 Cuentas)</option>
+              <option value="Plan Familiar (6 Cuentas)">👨‍👩‍👧‍👦 Plan Familiar (6 Cuentas)</option>
+              <option value="Renovación Cuenta Completa">🔄 Renovación Misma Cuenta Completa</option>
+            </select>
+          </div>
+
+          <!-- Vista cuando el producto es por Perfiles (Netflix, Disney+, Max, Prime Video, Crunchyroll) -->
+          <div id="vencimiento-modality-netflix-wrap" class="hidden">
+            <label id="vencimiento-modality-netflix-label" class="block text-[11px] font-bold text-rose-300 mb-1">
+              👥 Perfiles Vendidos (Netflix / Pantallas)
+            </label>
+            <select
+              id="admin-vencimiento-netflix-profiles-select"
+              onchange="(function(sel){ var n = Math.max(1, parseInt(sel.value || '1', 10) || 1); var cntInp = document.getElementById('admin-vencimiento-profiles-count'); var modInp = document.getElementById('admin-vencimiento-account-modality'); if(cntInp) cntInp.value = String(n); if(modInp) modInp.value = n === 5 ? 'Cuenta Completa (5 Perfiles)' : (n + (n === 1 ? ' Perfil' : ' Perfiles')); if(window.onVencimientoProductOrVaultChange) window.onVencimientoProductOrVaultChange(sel.form); })(this)"
+              class="w-full px-3 py-2 rounded-xl bg-[#11151c] border border-rose-400/40 text-xs font-bold text-rose-200 focus:outline-none focus:border-rose-400"
+            >
+              <option value="1" selected>👤 1 Perfil Individual (144 Bs Anual / 35 Bs Mes)</option>
+              <option value="2">👥 2 Perfiles (288 Bs Anual)</option>
+              <option value="3">👥 3 Perfiles (432 Bs Anual)</option>
+              <option value="4">👥 4 Perfiles (576 Bs Anual)</option>
+              <option value="5">👑 5 Perfiles · Cuenta Completa (600 Bs Anual 🔥)</option>
+              <option value="6">👥 6 Perfiles (744 Bs Anual)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-cyan-300 mb-1">💰 Venta Bs (Auto Bóveda / Manual)</label>
+            <input
+              type="number"
+              name="salePriceBs"
+              id="admin-vencimiento-sale-bs"
+              step="0.01"
+              min="0"
+              value="50.00"
+              placeholder="Ej: 50, 144, 600"
+              class="w-full px-2.5 py-2 rounded-xl bg-[#11151c] border border-cyan-400/40 text-xs font-mono font-bold text-cyan-200 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-amber-300 mb-1">💸 Costo Bs (Auto Bóveda / Manual)</label>
+            <input
+              type="number"
+              name="costBs"
+              id="admin-vencimiento-cost-bs"
+              step="0.01"
+              min="0"
+              value="47.46"
+              placeholder="Auto / Manual"
+              class="w-full px-2.5 py-2 rounded-xl bg-[#11151c] border border-amber-400/40 text-xs font-mono font-bold text-amber-200 focus:outline-none focus:border-amber-400"
+            />
+          </div>
+          <div class="col-span-2 flex items-center justify-between text-[10px] font-mono text-emerald-300/90 px-1">
+            <span id="vencimiento-bot-price-hint">🤖 Bot Bóveda: Spotify Cuenta Completa → Venta 50.00 Bs | Costo 47.46 Bs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ¿QUIÉN VENDIÓ ESTE PRODUCTO? (SELECTOR DE PERSONAL Y REVENDEDORES + BOTÓN PARA AÑADIR PERSONAL) -->
+      <% const staffRosterList = (typeof salesStaffRoster !== 'undefined' && Array.isArray(salesStaffRoster)) ? salesStaffRoster : []; %>
+      <div class="rounded-xl bg-[#101521] border border-fuchsia-500/30 p-3 space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-[10px] uppercase font-bold text-fuchsia-300">
+                🤝 ¿Quién vendió este producto? (Personal / Revendedor)
+              </label>
+              <button
+                type="button"
+                onclick="var box = document.getElementById('manage-sales-staff-panel'); if(box){ box.classList.toggle('hidden'); }"
+                class="px-2 py-0.5 rounded bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/40 text-[10px] font-bold text-fuchsia-200 cursor-pointer"
+              >
+                ➕ Añadir / Gestionar Personal
+              </button>
+            </div>
+            <select
+              id="vencimiento-staff-preset-select"
+              onchange="window.onVencimientoStaffSelectChange && window.onVencimientoStaffSelectChange(this)"
+              class="w-full px-2.5 py-2 rounded-lg bg-[#0b0e14] border border-fuchsia-400/40 text-xs text-white font-bold"
+            >
+              <% staffRosterList.forEach(function(st, idx) { %>
+                <option
+                  value="<%= st.id %>"
+                  data-role="<%= st.role %>"
+                  data-name="<%= st.name %>"
+                  data-comm="<%= st.defaultCommissionBs %>"
+                  data-pay="<%= st.paymentMethod %>"
+                  <%= idx === 0 ? 'selected' : '' %>
+                >
+                  <%= st.role === 'directo' ? '👑 ' : st.role === 'personal' ? '👩‍💻 ' : '🤝 ' %><%= st.name %><%= st.defaultCommissionBs > 0 ? ` (${st.defaultCommissionBs} Bs · ${st.paymentMethod === 'qr' ? 'QR' : 'Efectivo'})` : ' (Venta Directa)' %>
+                </option>
+              <% }); %>
+              <option value="__manual__" data-role="revendedor" data-name="" data-comm="10" data-pay="efectivo">
+                ✍️ Otro Personal / Revendedor (Escribir nombre...)
+              </option>
+            </select>
+            <input type="hidden" name="soldByType" id="vencimiento-sold-by-type-hidden" value="directo" />
+          </div>
+
+          <div id="vencimiento-reseller-fields" class="hidden sm:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-fuchsia-300 mb-1">Nombre Personal / Revendedor</label>
+              <input
+                type="text"
+                name="resellerName"
+                id="vencimiento-reseller-name-input"
+                value=""
+                placeholder="Ej: Shirley, Kennet..."
+                class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-fuchsia-400/40 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">Comisión (Bs)</label>
+              <input
+                type="number"
+                step="0.5"
+                name="commissionBs"
+                id="vencimiento-commission-bs-input"
+                value="0"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-amber-400/40 text-xs font-mono font-bold text-amber-300"
+              />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-emerald-300 mb-1">Pago Comisión</label>
+              <select
+                name="commissionPaymentMethod"
+                id="vencimiento-commission-pay-select"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-emerald-400/40 text-xs text-emerald-200 font-bold"
+              >
+                <option value="efectivo" selected>💵 Efectivo</option>
+                <option value="qr">📲 QR</option>
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -873,6 +1340,252 @@
         </button>
       </div>
     </form>
+
+    <!-- PANEL DESPLEGABLE PARA AÑADIR O GESTIONAR PERSONAL DE VENTAS Y REVENDEDORES EN VENCIMIENTOS -->
+    <div id="manage-sales-staff-panel" class="hidden rounded-xl bg-[#111623] border border-fuchsia-400/40 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+        <div>
+          <span class="text-xs font-display font-black uppercase tracking-wider text-fuchsia-300 block">
+            👥 Añadir o Gestionar Personal de Ventas y Revendedores (Para Vencimientos y Bóveda)
+          </span>
+          <p class="text-[11px] text-gray-400">
+            Añade aquí a tus cajeros (personal) o revendedores de WhatsApp con su comisión por defecto para elegirlos con 1 clic en "¿Quién vendió este producto?".
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('manage-sales-staff-panel').classList.add('hidden')"
+          class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-gray-300 cursor-pointer"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+
+      <form action="/admin/vencimientos/personal/agregar" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+        <div class="sm:col-span-4">
+          <label class="block text-[10px] uppercase font-bold text-gray-300 mb-1">👤 Nombre del Personal o Revendedor *</label>
+          <input
+            type="text"
+            name="name"
+            required
+            placeholder="Ej: Shirley, Kennet, Carlos (Caja)..."
+            class="w-full px-3 py-1.5 rounded-lg bg-[#0b0e14] border border-fuchsia-400/40 text-xs text-white"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-[10px] uppercase font-bold text-fuchsia-300 mb-1">🏷️ Rol / Tipo</label>
+          <select name="role" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-white/15 text-xs text-white font-bold">
+            <option value="personal">👩‍💻 Personal de Caja / Admin</option>
+            <option value="revendedor" selected>🤝 Revendedor WhatsApp</option>
+            <option value="directo">👑 Venta Directa (Sin comisión)</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">💰 Comisión (Bs)</label>
+          <input
+            type="number"
+            step="0.5"
+            min="0"
+            name="defaultCommissionBs"
+            value="10"
+            class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-amber-400/40 text-xs font-mono font-bold text-amber-300"
+          />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] uppercase font-bold text-emerald-300 mb-1">📲 Pago Comisión</label>
+          <select name="paymentMethod" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0e14] border border-emerald-400/40 text-xs text-emerald-200 font-bold">
+            <option value="efectivo" selected>💵 Efectivo</option>
+            <option value="qr">📲 QR Simple / Yape</option>
+          </select>
+        </div>
+        <div class="sm:col-span-1">
+          <button
+            type="submit"
+            class="w-full py-1.5 px-2.5 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-black font-display font-black text-xs cursor-pointer shadow"
+          >
+            ➕ Añadir
+          </button>
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <span class="text-[11px] font-bold text-gray-400">Personal y vendedores actuales:</span>
+        <% staffRosterList.forEach(function(st) { %>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0b0e14] border border-white/10 text-xs">
+            <span><%= st.role === 'directo' ? '👑' : st.role === 'personal' ? '👩‍💻' : '🤝' %> <strong class="text-white"><%= st.name %></strong></span>
+            <% if (st.defaultCommissionBs > 0) { %>
+              <span class="text-[10px] font-mono text-amber-300">(<%= st.defaultCommissionBs %> Bs · <%= st.paymentMethod === 'qr' ? 'QR' : 'Efectivo' %>)</span>
+            <% } %>
+            <% if (st.id !== 'staff-jhoel') { %>
+              <form action="/admin/vencimientos/personal/eliminar" method="POST" class="inline">
+                <input type="hidden" name="staffId" value="<%= st.id %>" />
+                <button type="submit" class="text-rose-400 hover:text-rose-300 font-bold text-[11px] cursor-pointer ml-1" title="Quitar de la lista">✕</button>
+              </form>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <script>
+      (function() {
+        var vaultCatalogDefaults = {
+          spotify: { saleMes: 50, saleAnual: 500, cost: 47.46, isFullAccount: true, label: 'Spotify Cuenta Completa' },
+          netflix: { saleMes: 35, saleAnual: 144, sale5PAnual: 600, costSlot: 67.86, costFull: 122.26, isFullAccount: false, label: 'Netflix 4K' },
+          youtube: { saleMes: 25, saleAnual: 150, cost: 33.86, isFullAccount: true, label: 'YouTube Premium Cuenta Completa' },
+          canva: { saleMes: 25, saleAnual: 75, cost: 40.66, isFullAccount: true, label: 'Canva Pro Cuenta Completa' },
+          capcut: { saleMes: 35, saleAnual: 85, cost: 30.00, isFullAccount: true, label: 'CapCut Pro Cuenta Completa' },
+          chatgpt: { saleMes: 75, saleAnual: 165, cost: 55.00, isFullAccount: true, label: 'ChatGPT Plus Cuenta Completa' },
+          disney: { saleMes: 45, saleAnual: 140, cost: 35.00, isFullAccount: false, label: 'Disney+ Premium' },
+          max: { saleMes: 26, saleAnual: 120, cost: 20.00, isFullAccount: false, label: 'Max (HBO)' },
+          crunchyroll: { saleMes: 24, saleAnual: 95, cost: 18.00, isFullAccount: false, label: 'Crunchyroll Mega Fan' },
+          prime: { saleMes: 35, saleAnual: 130, cost: 25.00, isFullAccount: false, label: 'Prime Video' },
+          magis: { saleMes: 35, saleAnual: 160, cost: 22.00, isFullAccount: true, label: 'Magis TV Pro Cuenta Completa' },
+          flujo: { saleMes: 35, saleAnual: 160, cost: 22.00, isFullAccount: true, label: 'Flujo TV Cuenta Completa' },
+          vix: { saleMes: 25, saleAnual: 110, cost: 18.00, isFullAccount: false, label: 'ViX Plus Premium' },
+          paramount: { saleMes: 25, saleAnual: 110, cost: 18.00, isFullAccount: false, label: 'Paramount+ Premium' },
+          apple: { saleMes: 30, saleAnual: 130, cost: 22.00, isFullAccount: false, label: 'Apple TV+ 4K' },
+          autodesk: { saleMes: 65, saleAnual: 140, cost: 45.00, isFullAccount: true, label: 'Autodesk AutoCAD / Revit Licencia' },
+          office: { saleMes: 45, saleAnual: 110, cost: 35.00, isFullAccount: true, label: 'Microsoft Office 365 / 2021' },
+          eset: { saleMes: 35, saleAnual: 85, cost: 25.00, isFullAccount: true, label: 'ESET Internet Security' },
+          s10: { saleMes: 60, saleAnual: 120, cost: 30.00, isFullAccount: true, label: 'S10 Presupuestos' },
+          windows: { saleMes: 50, saleAnual: 90, cost: 25.00, isFullAccount: true, label: 'Windows 10 / 11 Pro' },
+          discord: { saleMes: 40, saleAnual: 160, cost: 30.00, isFullAccount: true, label: 'Discord Nitro' },
+          telegram: { saleMes: 35, saleAnual: 150, cost: 26.00, isFullAccount: true, label: 'Telegram Premium' },
+          xbox: { saleMes: 55, saleAnual: 220, cost: 42.00, isFullAccount: true, label: 'Xbox Game Pass Ultimate' },
+          playstation: { saleMes: 60, saleAnual: 240, cost: 45.00, isFullAccount: true, label: 'PlayStation Plus' },
+          nordvpn: { saleMes: 30, saleAnual: 110, cost: 20.00, isFullAccount: true, label: 'NordVPN / ExpressVPN' },
+          tidal: { saleMes: 30, saleAnual: 130, cost: 20.00, isFullAccount: true, label: 'Tidal HiFi Plus' }
+        };
+
+        window.onVencimientoStaffSelectChange = function(sel) {
+          if (!sel) return;
+          var opt = sel.options[sel.selectedIndex];
+          var role = opt ? (opt.getAttribute('data-role') || 'directo') : 'directo';
+          var name = opt ? (opt.getAttribute('data-name') || '') : '';
+          var comm = opt ? (opt.getAttribute('data-comm') || '0') : '0';
+          var pay = opt ? (opt.getAttribute('data-pay') || 'efectivo') : 'efectivo';
+
+          var roleInp = document.getElementById('vencimiento-sold-by-type-hidden');
+          var wrap = document.getElementById('vencimiento-reseller-fields');
+          var nameInp = document.getElementById('vencimiento-reseller-name-input');
+          var commInp = document.getElementById('vencimiento-commission-bs-input');
+          var paySel = document.getElementById('vencimiento-commission-pay-select');
+
+          if (roleInp) roleInp.value = role;
+          if (wrap) wrap.classList.toggle('hidden', role === 'directo');
+          if (nameInp) nameInp.value = name;
+          if (commInp) commInp.value = comm;
+          if (paySel) paySel.value = pay;
+        };
+
+        window.onVencimientoProductOrVaultChange = function(form, fromVaultSelect) {
+          var prodInp = document.getElementById('admin-vencimiento-product-name');
+          var cycleSel = document.getElementById('admin-vencimiento-billing-cycle');
+          var spotifyWrap = document.getElementById('vencimiento-modality-spotify-wrap');
+          var netflixWrap = document.getElementById('vencimiento-modality-netflix-wrap');
+          var spotifySel = document.getElementById('admin-vencimiento-spotify-modality-select');
+          var netflixSel = document.getElementById('admin-vencimiento-netflix-profiles-select');
+          var cntInp = document.getElementById('admin-vencimiento-profiles-count');
+          var modInp = document.getElementById('admin-vencimiento-account-modality');
+          var saleInp = document.getElementById('admin-vencimiento-sale-bs');
+          var costInp = document.getElementById('admin-vencimiento-cost-bs');
+          var hintEl = document.getElementById('vencimiento-bot-price-hint');
+
+          var pName = String(prodInp ? prodInp.value : '').toLowerCase();
+          var cycle = String(cycleSel ? cycleSel.value : 'mensual').toLowerCase();
+          var isProfileProduct =
+            pName.indexOf('netflix') !== -1 ||
+            pName.indexOf('disney') !== -1 ||
+            pName.indexOf('max') !== -1 ||
+            pName.indexOf('hbo') !== -1 ||
+            pName.indexOf('prime') !== -1 ||
+            pName.indexOf('crunchyroll') !== -1 ||
+            pName.indexOf('vix') !== -1 ||
+            pName.indexOf('paramount') !== -1 ||
+            pName.indexOf('apple tv') !== -1;
+
+          if (spotifyWrap && netflixWrap) {
+            spotifyWrap.classList.toggle('hidden', isProfileProduct);
+            netflixWrap.classList.toggle('hidden', !isProfileProduct);
+          }
+
+          if (isProfileProduct) {
+            var nProf = Math.max(1, parseInt(netflixSel ? netflixSel.value : '1', 10) || 1);
+            if (cntInp) cntInp.value = String(nProf);
+            if (modInp) modInp.value = nProf === 5 ? 'Cuenta Completa (5 Perfiles)' : (nProf + (nProf === 1 ? ' Perfil' : ' Perfiles'));
+
+            if (!fromVaultSelect) {
+              var isNf = pName.indexOf('netflix') !== -1;
+              if (isNf && cycle === 'mensual' && nProf >= 1) {
+                cycle = 'anual';
+                if (cycleSel && nProf > 1) cycleSel.value = 'anual';
+              }
+              var pKey = 'disney';
+              if (isNf) pKey = 'netflix';
+              else if (pName.indexOf('max') !== -1 || pName.indexOf('hbo') !== -1) pKey = 'max';
+              else if (pName.indexOf('crunchyroll') !== -1) pKey = 'crunchyroll';
+              else if (pName.indexOf('prime') !== -1) pKey = 'prime';
+              else if (pName.indexOf('vix') !== -1) pKey = 'vix';
+              else if (pName.indexOf('paramount') !== -1) pKey = 'paramount';
+              else if (pName.indexOf('apple') !== -1) pKey = 'apple';
+
+              var pDef = vaultCatalogDefaults[pKey] || vaultCatalogDefaults.disney;
+              var unitSale = isNf
+                ? (cycle === 'anual' || cycle === 'dos_anos' ? 144 : 35)
+                : (cycle === 'anual' || cycle === 'dos_anos' ? pDef.saleAnual : pDef.saleMes);
+              var unitCost = isNf ? 67.86 : (pDef.cost || 35.0);
+              var totalSale = (isNf && unitSale === 144 && nProf === 5)
+                ? 600
+                : (isNf && unitSale === 144 && nProf > 5)
+                ? (Math.floor(nProf / 5) * 600 + (nProf % 5) * 144)
+                : (unitSale * nProf);
+              var totalCost = (isNf && nProf === 5) ? 122.26 : (unitCost * nProf);
+              if (saleInp) saleInp.value = totalSale.toFixed(2);
+              if (costInp) costInp.value = totalCost.toFixed(2);
+              if (hintEl) {
+                hintEl.textContent = '🤖 Bot Bóveda: ' + pDef.label + ' (' + (nProf === 5 ? '5 Perfiles Cuenta Completa' : nProf + ' Perfil(es)') + ') → Venta ' + totalSale.toFixed(2) + ' Bs | Costo ' + totalCost.toFixed(2) + ' Bs';
+              }
+            }
+          } else {
+            if (cntInp) cntInp.value = '1';
+            var chosenMod = spotifySel ? spotifySel.value : 'Cuenta Completa';
+            if (modInp) modInp.value = chosenMod;
+
+            if (!fromVaultSelect) {
+              var catKey = 'spotify';
+              if (pName.indexOf('youtube') !== -1) catKey = 'youtube';
+              else if (pName.indexOf('canva') !== -1) catKey = 'canva';
+              else if (pName.indexOf('capcut') !== -1) catKey = 'capcut';
+              else if (pName.indexOf('chatgpt') !== -1 || pName.indexOf('openai') !== -1) catKey = 'chatgpt';
+              else if (pName.indexOf('magis') !== -1) catKey = 'magis';
+              else if (pName.indexOf('flujo') !== -1 || pName.indexOf('iptv') !== -1) catKey = 'flujo';
+              else if (pName.indexOf('autodesk') !== -1 || pName.indexOf('autocad') !== -1 || pName.indexOf('revit') !== -1) catKey = 'autodesk';
+              else if (pName.indexOf('office') !== -1 || pName.indexOf('microsoft') !== -1) catKey = 'office';
+              else if (pName.indexOf('eset') !== -1 || pName.indexOf('nod32') !== -1 || pName.indexOf('antivirus') !== -1) catKey = 'eset';
+              else if (pName.indexOf('s10') !== -1) catKey = 's10';
+              else if (pName.indexOf('windows') !== -1) catKey = 'windows';
+              else if (pName.indexOf('discord') !== -1 || pName.indexOf('nitro') !== -1) catKey = 'discord';
+              else if (pName.indexOf('telegram') !== -1) catKey = 'telegram';
+              else if (pName.indexOf('xbox') !== -1 || pName.indexOf('game pass') !== -1) catKey = 'xbox';
+              else if (pName.indexOf('playstation') !== -1 || pName.indexOf('ps plus') !== -1) catKey = 'playstation';
+              else if (pName.indexOf('vpn') !== -1 || pName.indexOf('nord') !== -1) catKey = 'nordvpn';
+              else if (pName.indexOf('tidal') !== -1 || pName.indexOf('deezer') !== -1) catKey = 'tidal';
+
+              var defObj = vaultCatalogDefaults[catKey] || vaultCatalogDefaults.spotify;
+              var saleVal = (cycle === 'anual' || cycle === 'dos_anos') ? defObj.saleAnual : defObj.saleMes;
+              if (catKey === 'spotify' && cycle === 'mensual') saleVal = 50;
+              var costVal = defObj.cost;
+              if (saleInp) saleInp.value = Number(saleVal).toFixed(2);
+              if (costInp) costInp.value = Number(costVal).toFixed(2);
+              if (hintEl) {
+                hintEl.textContent = '🤖 Bot Bóveda: ' + defObj.label + ' (' + chosenMod + ') → Venta ' + Number(saleVal).toFixed(2) + ' Bs | Costo ' + Number(costVal).toFixed(2) + ' Bs';
+              }
+            }
+          }
+        };
+      })();
+    </script>
 
     <!-- TABLA DE PRODUCTOS AGREGADOS EN VENCIMIENTOS (VENTAS POR WHATSAPP / EXTERNAS) -->
     <div class="space-y-3">
@@ -907,7 +1620,7 @@
         </span>
       </div>
 
-      <!-- #9: FILTROS EN VENCIMIENTOS POR "TODOS", "VENCEN ESTE MES (<=30 DÍAS)", "ANUALES", "FALTA PAGAR" Y "LIBRES" + BUSCADOR -->
+      <!-- #9 y #35: FILTROS EN VENCIMIENTOS POR "TODOS", "VENCEN <= 4 DÍAS", "VENCIDOS", "VENCEN <= 30 DÍAS", "ANUALES", "FALTA PAGAR" Y "LIBRES" + BUSCADOR -->
       <% if (manualRenewalsList.length > 0) { %>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#0b0e14] border border-white/10 rounded-xl p-2.5">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -920,8 +1633,22 @@
             </button>
             <button
               type="button"
-              onclick="window.filterManualRenewals('month', this)"
+              onclick="window.filterManualRenewals('urgent4d', this)"
               class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              🔔 Vencen &le; 4 días (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.daysLeft >= 0 && m.daysLeft <= 4).length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('expired', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-300 font-display font-bold text-[11px] cursor-pointer"
+            >
+              ❌ Vencidos (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.daysLeft < 0).length %>)
+            </button>
+            <button
+              type="button"
+              onclick="window.filterManualRenewals('month', this)"
+              class="renewal-filter-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-display font-bold text-[11px] cursor-pointer"
             >
               📅 Vencen &le; 30 días (<%= manualRenewalsList.filter(m => !m.isFreeForOtherUser && m.daysLeft <= 30).length %>)
             </button>
@@ -970,7 +1697,7 @@
               data-days="<%= item.daysLeft %>"
               data-cycle="<%= item.billingCycle %>"
               data-payment="<%= item.paymentStatus %>"
-              data-search="<%= (String(item.customerName || '') + ' ' + String(item.whatsapp || '') + ' ' + String(item.productName || '') + ' ' + String(item.accountDetails || '')).toLowerCase() %>"
+              data-search="<%= (String(item.customerName || '') + ' ' + String(item.whatsapp || '') + ' ' + String(item.productName || '') + ' ' + String(item.accountDetails || '') + ' ' + String(item.soldByLabel || '') + ' ' + String(item.customerPaymentMethodLabel || '')).toLowerCase() %>"
             >
               <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <!-- Columna 1: Estado / Persona / Producto -->
@@ -1001,6 +1728,14 @@
                     <% if (!item.isFreeForOtherUser) { %>
                       <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold <%= item.paymentStatus === 'pagado' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35' : 'bg-amber-500/20 text-amber-300 border border-amber-500/35' %>">
                         <%= item.paymentStatusLabel %>
+                      </span>
+                      <!-- #43: ETIQUETA DE MÉTODO DE COBRO -->
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">
+                        <%= item.customerPaymentMethodLabel || '📲 QR / Yape' %>
+                      </span>
+                      <!-- #28: ETIQUETA DE QUIÉN VENDIÓ LA CUENTA -->
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold <%= item.soldByType === 'revendedor' ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40' : 'bg-white/5 text-gray-300 border border-white/10' %>">
+                        <%= item.soldByLabel || '👑 Directo (Jhoel)' %>
                       </span>
                     <% } %>
                   </div>
@@ -4305,6 +5040,39 @@
               <% }); %>
             <% } %>
           </div>
+
+          <!-- CUENTA CORRIENTE POR REVENDEDOR (HISTORIAL DE KENNET Y OTROS) -->
+          <% const resAccounts = (typeof resellerCurrentAccounts !== 'undefined' && Array.isArray(resellerCurrentAccounts)) ? resellerCurrentAccounts : []; %>
+          <% if (resAccounts.length > 0) { %>
+            <div class="mt-3 pt-3 border-t border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-display font-black uppercase tracking-wider text-amber-300">
+                  📒 Cuenta Corriente por Revendedor (Kennet y Otros)
+                </span>
+                <span class="text-[10px] text-gray-400 font-mono">Ventas traídas · Pagado en efectivo/QR · Saldo pendiente</span>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <% resAccounts.forEach(function(rAcc) { %>
+                  <div class="rounded-xl bg-[#0b0e14] border border-amber-400/35 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                      <strong class="text-white font-display"><%= rAcc.resellerName %></strong>
+                      <span class="text-[10px] text-gray-400 font-mono block">
+                        🛒 Ventas traídas: <strong class="text-cyan-300"><%= rAcc.salesCount || 0 %></strong> (<%= Number(rAcc.salesRevenueBs || 0).toFixed(0) %> Bs) · Registros com.: <%= rAcc.commissionsCount || 0 %>
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+                        ✅ Pagado: <%= Number(rAcc.paidBs || 0).toFixed(0) %> Bs (💵 Efec: <%= Number(rAcc.paidCashBs || 0).toFixed(0) %> · 📲 QR: <%= Number(rAcc.paidQrBs || 0).toFixed(0) %>)
+                      </span>
+                      <span class="px-2 py-0.5 rounded <%= rAcc.pendingBs > 0 ? 'bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold' : 'bg-white/5 border border-white/10 text-gray-400' %>">
+                        ⏳ Saldo Pendiente: <%= Number(rAcc.pendingBs || 0).toFixed(0) %> Bs
+                      </span>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+            </div>
+          <% } %>
         </div>
 
         <!-- Lista de Revendedores y Subadmins actuales -->
@@ -4388,10 +5156,66 @@
       </div>
     </div>
 
+    <!-- BOT AUDITOR AUTOMÁTICO DE PRECIOS DE VENTA Y COSTO DE LA BÓVEDA -->
+    <% const vBotAudit = (typeof vaultBotPriceAudit !== 'undefined' && vaultBotPriceAudit) ? vaultBotPriceAudit : null; %>
+    <div class="rounded-xl bg-gradient-to-r from-[#0d1624] via-[#101828] to-[#0f1420] border border-emerald-400/40 p-3.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono font-bold text-[10px] flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            🤖 Bot Revisor de Precios de Bóveda Activo (Venta y Costo)
+          </span>
+          <span class="text-xs font-display font-bold text-white">
+            Sincronización automática de Precio de Venta y Costo de Compra en Bóveda
+          </span>
+        </div>
+        <form action="/admin/boveda-streaming/revisar-precios-bot" method="POST" class="inline">
+          <button
+            type="submit"
+            class="px-3 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-black font-display font-black text-[11px] cursor-pointer shadow"
+          >
+            🔄 Revisar Precios y Costos de Bóveda Ahora
+          </button>
+        </form>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-[11px] font-mono">
+        <div class="rounded-lg bg-[#090d14] border border-pink-500/40 px-2.5 py-1.5">
+          <span class="text-[10px] text-pink-300 font-bold block">✂️ CapCut Pro (Completa)</span>
+          <span class="text-white">Venta: <strong>35 / 85 Bs</strong> · Costo: <strong class="text-amber-300">30.00 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-purple-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-purple-300 font-bold block">🎨 Canva Pro (Completa)</span>
+          <span class="text-white">Venta: <strong>75 Bs</strong> · Costo: <strong class="text-amber-300">40.66 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-teal-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-teal-300 font-bold block">🤖 ChatGPT Plus (Completa)</span>
+          <span class="text-white">Venta: <strong>75 Bs</strong> · Costo: <strong class="text-amber-300">55.00 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-emerald-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-emerald-300 font-bold block">🎵 Spotify (Cuenta Completa)</span>
+          <span class="text-white">Venta: <strong><%= sPrices.spotifyMonthlyBs || 50 %> Bs</strong> · Costo: <strong class="text-amber-300">47.46 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-rose-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-rose-300 font-bold block">🎬 Netflix (1 Perfil Anual)</span>
+          <span class="text-white">Venta: <strong><%= sPrices.netflixAnnual1PBs || 144 %> Bs</strong> · Costo: <strong class="text-amber-300">67.86 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-amber-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-amber-300 font-bold block">👑 Netflix (5 Perfiles Completa)</span>
+          <span class="text-white">Venta: <strong><%= sPrices.netflixAnnual5PBs || 600 %> Bs</strong> · Costo: <strong class="text-amber-300">122.26 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-cyan-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-cyan-300 font-bold block">▶️ YouTube (Cuenta Completa)</span>
+          <span class="text-white">Venta: <strong><%= sPrices.youtubeAnnualBs || 150 %> Bs</strong> · Costo: <strong class="text-amber-300">33.86 Bs</strong></span>
+        </div>
+        <div class="rounded-lg bg-[#090d14] border border-indigo-500/30 px-2.5 py-1.5">
+          <span class="text-[10px] text-indigo-300 font-bold block">🏰 Disney+ / Max / Prime</span>
+          <span class="text-white">Venta: <strong><%= sPrices.disneyMonthlyBs || 45 %> Bs</strong> · Costo: <strong class="text-amber-300">35.00 Bs</strong></span>
+        </div>
+      </div>
+    </div>
+
     <!-- =========================================================================
          🤖 MONITOR AUTOMÁTICO CON IA DE STOCK Y COSTOS CON TARJETA EN RESELLME
-         (https://resellme.xyz/product/netflix?plan=pv_aeccff8225e0a3c4a113 · 1 € = 13.6 Bs · +0.99 € tarjeta)
-         + #4 CATÁLOGO RÁPIDO DEL DÍA PARA WHATSAPP + #1 AGENDA DE CLIENTES FRECUENTES
          ========================================================================= -->
     <%
       const rmMon = (typeof resellmeMonitor !== 'undefined' && resellmeMonitor) ? resellmeMonitor : null;
@@ -4410,6 +5234,10 @@
               <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-display font-black text-[10px] uppercase tracking-wider">
                 🤖 IA MONITOR COMPLETO · RESELLME.XYZ/PRODUCTS
               </span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono font-bold text-[10px] flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                ⏱️ Auto-Revisión IA cada 30 min ACTIVA
+              </span>
               <span class="text-[11px] font-mono text-amber-300 font-bold">
                 💶 1 € = <%= rmMon ? rmMon.euroRateBs : 13.6 %> Bs · 💳 +<%= rmMon ? rmMon.cardFeeEur : 0.99 %> € comisión tarjeta
               </span>
@@ -4417,6 +5245,9 @@
             <h3 class="font-display font-black text-sm text-white mt-1">
               Auditoría en Vivo de Todos los Productos (<%= rmMon && rmMon.totalProductsCount ? rmMon.totalProductsCount : 37 %> Productos · <%= allRmPlans.length %> Planes)
             </h3>
+            <p class="text-[10px] text-gray-400 font-mono">
+              Última revisión automática: <strong><%= (settings && settings.lastAutoResellMeStockCheckAt) ? new Date(settings.lastAutoResellMeStockCheckAt).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : (rmMon && rmMon.checkedAt ? new Date(rmMon.checkedAt).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Recién sincronizado') %></strong> · Próxima revisión auto en <span id="resellme-auto-30m-countdown" class="text-emerald-300 font-bold">30:00</span> min
+            </p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <a
@@ -4435,15 +5266,34 @@
             >
               🎯 Netflix 4K (4€)
             </a>
-            <form action="/admin/resellme/check-ai-stock" method="POST" class="inline">
+            <form id="resellme-ai-auto-check-form" action="/admin/resellme/check-ai-stock" method="POST" class="inline">
               <button
                 type="submit"
                 class="px-3 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-black font-display font-black text-[11px] cursor-pointer shadow"
               >
-                🔍 Revisar Todos con IA
+                🔍 Revisar Ahora
               </button>
             </form>
-            <!-- #18: MANDAR TODO EL STOCK Y PRECIOS DE RESELLME (EN BS Y EUROS + COMISIÓN) AL WEBHOOK DE STOCK -->
+            <script>
+              (function() {
+                var remainingSec = 30 * 60;
+                var cdEl = document.getElementById('resellme-auto-30m-countdown');
+                setInterval(function() {
+                  remainingSec = Math.max(0, remainingSec - 1);
+                  if (cdEl) {
+                    var m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+                    var s = String(remainingSec % 60).padStart(2, '0');
+                    cdEl.textContent = m + ':' + s;
+                  }
+                  if (remainingSec === 0) {
+                    remainingSec = 30 * 60;
+                    fetch('/admin/resellme/check-ai-stock', { method: 'POST', credentials: 'same-origin' })
+                      .then(function() { window.location.reload(); })
+                      .catch(function() {});
+                  }
+                }, 1000);
+              })();
+            </script>
             <form action="/admin/resellme/send-stock-webhook" method="POST" class="inline">
               <button
                 type="submit"
@@ -4453,7 +5303,6 @@
                 📢 Mandar Todo el Stock a Discord (📦 Monitor de Stock)
               </button>
             </form>
-            <!-- #7: MANDAR SOLO MIS PRODUCTOS FAVORITOS VIGILADOS A DISCORD EN 1 CLIC -->
             <form action="/admin/resellme/send-stock-webhook" method="POST" class="inline">
               <input type="hidden" name="onlyFavorites" value="1" />
               <button
@@ -4560,7 +5409,7 @@
                       <button
                         type="submit"
                         class="px-1.5 py-0.5 rounded text-xs cursor-pointer <%= pl.isFavorite ? 'bg-amber-400/20 text-amber-300 border border-amber-400/50' : 'bg-white/5 text-gray-500 hover:text-amber-300' %>"
-                        title="<%= pl.isFavorite ? 'Quitar de Mis Favoritos Vigilados (#7)' : 'Marcar como Favorito Vigilado (#7) para alertas de stock/precio en Discord' %>"
+                        title="<%= pl.isFavorite ? 'Quitar de Mis Favoritos Vigilados' : 'Marcar como Favorito Vigilado para alertas de stock/precio en Discord' %>"
                       >
                         <%= pl.isFavorite ? '⭐' : '☆' %>
                       </button>
@@ -4627,13 +5476,13 @@
         <% } %>
       </div>
 
-      <!-- #4 Copiador de Catálogo Rápido del Día para WhatsApp + #1 Agenda de Clientes Frecuentes -->
+      <!-- Copiador de Catálogo Rápido del Día para WhatsApp + Agenda de Clientes Frecuentes -->
       <div class="lg:col-span-5 rounded-xl bg-[#0b0e14] border border-emerald-500/35 p-4 space-y-3 flex flex-col justify-between">
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
-                📲 #4 CATÁLOGO RÁPIDO DEL DÍA (WHATSAPP)
+                📲 CATÁLOGO RÁPIDO DEL DÍA (WHATSAPP)
               </span>
               <h3 class="font-display font-black text-sm text-white">
                 Netflix 144 Bs (1 Perfil Anual) · Spotify 50 Bs (Mensual)
@@ -4654,10 +5503,10 @@
           <% } %>
         </div>
 
-        <!-- #1 Agenda de Clientes Frecuentes de WhatsApp -->
+        <!-- Agenda de Clientes Frecuentes de WhatsApp -->
         <div class="pt-2.5 border-t border-white/10 space-y-2">
           <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">
-            📇 #1 Agenda de Clientes Frecuentes de WhatsApp (Autocompletar)
+            📇 Agenda de Clientes Frecuentes de WhatsApp (Autocompletar)
           </span>
           <form action="/admin/clientes-frecuentes/guardar" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
             <input
@@ -4721,11 +5570,11 @@
       </div>
     </div>
 
-    <!-- #8: CALCULADORA RÁPIDA DE EUROS A BOLIVIANOS ARRIBA DE LA BÓVEDA (CON +0.99€ TARJETA Y SIN COMISIÓN) -->
+    <!-- CALCULADORA RÁPIDA DE EUROS A BOLIVIANOS ARRIBA DE LA BÓVEDA (CON +0.99€ TARJETA Y SIN COMISIÓN) -->
     <div id="vault-euro-calculator" class="rounded-xl bg-gradient-to-r from-[#101827] via-[#0d1320] to-[#121624] border border-amber-400/40 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="space-y-0.5">
         <span class="text-[10px] uppercase tracking-wider text-amber-300 font-display font-black block">
-          💶 #8 CALCULADORA RÁPIDA DE EUROS (€) A BOLIVIANOS (BS) · 1 € = 13.6 BS
+          💶 CALCULADORA RÁPIDA DE EUROS (€) A BOLIVIANOS (BS) · 1 € = 13.6 BS
         </span>
         <p class="text-xs text-gray-300">
           Escribe cualquier precio en Euros de ResellMe y mira al instante cuánto te cuesta en <strong>Bs con tarjeta (+0.99€)</strong> o <strong>con saldo sin comisión</strong>.
@@ -4811,7 +5660,8 @@
           <label class="block text-[10px] uppercase font-bold text-purple-300 mb-1">🎬 Seleccionar Cuenta / Plataforma *</label>
           <select
             name="platform"
-            onchange="var customWrap = document.getElementById('vault-custom-platform-wrap'); if(customWrap){ customWrap.classList.toggle('hidden', this.value !== 'otra'); }"
+            id="vault-add-platform-select"
+            onchange="(function(sel){ var customWrap = document.getElementById('vault-custom-platform-wrap'); if(customWrap){ customWrap.classList.toggle('hidden', sel.value !== 'otra'); } var val = String(sel.value || '').toLowerCase(); var profSel = document.getElementById('vault-add-total-profiles-select'); var costInp = document.getElementById('vault-add-cost-bs-input'); var saleInp = sel.form && sel.form.querySelector('input[name=salePriceBs]'); var isFull = val.indexOf('spotify') !== -1 || val.indexOf('youtube') !== -1 || val.indexOf('canva') !== -1 || val.indexOf('capcut') !== -1 || val.indexOf('chatgpt') !== -1; if(profSel){ profSel.value = isFull ? 'cuenta_completa' : '5'; } if(val.indexOf('spotify') !== -1){ if(costInp) costInp.value = '47.46'; if(saleInp) saleInp.value = '50.00'; } else if(val.indexOf('netflix') !== -1){ if(costInp) costInp.value = '67.86'; if(saleInp) saleInp.value = '144.00'; } else if(val.indexOf('youtube') !== -1){ if(costInp) costInp.value = '33.86'; if(saleInp) saleInp.value = '150.00'; } else if(val.indexOf('canva') !== -1){ if(costInp) costInp.value = '40.66'; if(saleInp) saleInp.value = '75.00'; } })(this)"
             class="w-full px-3 py-2 rounded-lg bg-[#121722] border border-purple-400/40 text-xs text-white font-semibold focus:border-purple-400 focus:outline-none"
           >
             <% allVaultPlatformOptions.forEach(function(platName) { %>
@@ -4830,17 +5680,18 @@
         </div>
 
         <div class="lg:col-span-3">
-          <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">👥 N° de Perfiles / Modalidad (Máx. 5) *</label>
+          <label class="block text-[10px] uppercase font-bold text-amber-300 mb-1">👥 Modalidad / N° de Perfiles *</label>
           <select
             name="totalProfiles"
+            id="vault-add-total-profiles-select"
             class="w-full px-3 py-2 rounded-lg bg-[#121722] border border-amber-400/40 text-xs text-white font-bold focus:border-amber-400 focus:outline-none"
           >
-            <option value="cuenta_completa">👑 Cuenta Completa (Spotify / YouTube / Entera)</option>
+            <option value="cuenta_completa" selected>👑 Cuenta Completa (Spotify / YouTube / Entera)</option>
             <option value="1_perfil">👤 1 Perfil (Por separado / Individual)</option>
             <option value="2">👥 2 Perfiles (Por separado)</option>
             <option value="3">👥 3 Perfiles (Por separado)</option>
             <option value="4">👥 4 Perfiles (Por separado)</option>
-            <option value="5" selected>👥 5 Perfiles (Máximo - Por separado)</option>
+            <option value="5">👥 5 Perfiles (Máximo - Por separado)</option>
           </select>
         </div>
 
@@ -4889,11 +5740,10 @@
             <option value="Proveedor Perú #1">🇵🇪 Proveedor Perú #1</option>
             <option value="Cuenta Propia / Local">🇧🇴 Cuenta Propia / Local</option>
           </select>
-          <!-- #14: DÍAS DE GARANTÍA DEL PROVEEDOR -->
           <select
             name="providerWarrantyDays"
             class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-emerald-400/40 text-xs text-emerald-200 font-bold"
-            title="#14 Días de garantía que te da el proveedor en esta cuenta"
+            title="Días de garantía que te da el proveedor en esta cuenta"
           >
             <option value="30">🛡️ Garantía Prov: 30 días</option>
             <option value="90">🛡️ Garantía Prov: 90 días</option>
@@ -4954,11 +5804,54 @@
       </div>
     </form>
 
-    <!-- RESUMEN DE GANANCIA REAL DE LA BÓVEDA (#16 INVERTIDO EN LIBRES VS VENDIDAS + #8 COMISIONES REVENDEDORES + #11 PROVEEDOR + #6 STOCK BAJO) -->
+    <!-- RESUMEN DE GANANCIA REAL DE LA BÓVEDA -->
     <% const vProfit = (typeof vaultProfitSummary !== 'undefined' && vaultProfitSummary) ? vaultProfitSummary : { totalCostBs: 0, totalRevenueBs: 0, totalNetProfitBs: 0, totalNetProfitAfterCommissionsBs: 0, investedInFreeAccountsBs: 0, recoveredCostInSoldAccountsBs: 0, totalResellerCommissionsBs: 0, paidResellerCommissionsBs: 0, pendingResellerCommissionsBs: 0, totalOccupied: 0, totalFree: 0, totalFallen: 0, providerBreakdown: [] }; %>
 
+    <!-- DETECTOR DE CUENTAS DUPLICADAS CON EL MISMO CORREO EN LA BÓVEDA -->
+    <% const dupReport = (typeof duplicateVaultReport !== 'undefined' && duplicateVaultReport) ? duplicateVaultReport : { hasDuplicates: false, duplicates: [] }; %>
+    <% if (dupReport.hasDuplicates) { %>
+      <div class="rounded-xl bg-rose-500/15 border border-rose-400/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-rose-100">
+        <div>
+          <strong class="font-display font-black text-rose-300 block">⚠️ Cuentas Duplicadas Detectadas en Bóveda (<%= dupReport.duplicates.length %> correo(s) repetido(s))</strong>
+          <span class="text-[11px] font-mono">
+            <% dupReport.duplicates.forEach(function(dItem, idx) { %>
+              <%= idx > 0 ? ' · ' : '' %><strong><%= dItem.email %></strong> (<%= dItem.count %> veces: <%= (dItem.platforms || []).join(', ') %>)
+            <% }); %>
+          </span>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/40 text-rose-200 font-mono text-[10px] shrink-0">
+          Revisa antes de vender 2 veces el mismo correo
+        </span>
+      </div>
+    <% } %>
+
+    <!-- HISTORIAL DE PRECIOS DE COMPRA A RESELLME / PROVEEDORES (CONSERVA COSTO FIJO DE LOTES ANTERIORES) -->
+    <% const pBatches = (typeof providerPurchaseBatches !== 'undefined' && Array.isArray(providerPurchaseBatches)) ? providerPurchaseBatches : []; %>
+    <% if (pBatches.length > 0) { %>
+      <details class="rounded-xl bg-[#0b0e14] border border-amber-500/30 p-3 text-xs">
+        <summary class="cursor-pointer font-display font-bold text-amber-300 select-none flex flex-wrap items-center justify-between gap-2">
+          <span>🧾 Historial de Precios de Compra de Cuentas al Proveedor (<%= pBatches.length %> lotes registrados)</span>
+          <span class="text-[10px] font-mono text-gray-400">Cada cuenta conserva fijo el costo en Bs del día en que se compró</span>
+        </summary>
+        <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+          <% pBatches.slice(0, 9).forEach(function(bItem) { %>
+            <div class="rounded-lg bg-[#111622] border border-white/10 px-2.5 py-1.5 font-mono text-[10px] flex items-center justify-between gap-2">
+              <div class="truncate">
+                <strong class="text-white block truncate"><%= bItem.platform %> <%= bItem.accountAlias ? `(${bItem.accountAlias})` : '' %></strong>
+                <span class="text-gray-400"><%= bItem.email || '' %> · <%= bItem.providerName || 'ResellMe' %></span>
+              </div>
+              <div class="text-right shrink-0">
+                <strong class="text-amber-300 block"><%= Number(bItem.costBs || 0).toFixed(2) %> Bs</strong>
+                <span class="text-[9px] text-gray-500"><%= String(bItem.purchasedAt || '').slice(0, 10) %></span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </details>
+    <% } %>
+
     <% if (vProfit.lowStockAlert && vProfit.lowStockAlert.isLow) { %>
-      <!-- #6: AVISO CUANDO QUEDA 0 O SOLO 1 CUENTA LIBRE EN LA BÓVEDA -->
+      <!-- AVISO CUANDO QUEDA 0 O SOLO 1 CUENTA LIBRE EN LA BÓVEDA -->
       <div class="rounded-xl bg-amber-500/15 border border-amber-400/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-100">
         <div class="flex items-center gap-2">
           <span class="text-base">🚨</span>
@@ -4977,23 +5870,23 @@
         <span class="text-[10px] text-gray-400 block mt-0.5">Gasto total proveedor</span>
       </div>
 
-      <!-- #16: CAPITAL INVERTIDO EN CUENTAS LIBRES -->
+      <!-- CAPITAL INVERTIDO EN CUENTAS LIBRES -->
       <div class="rounded-xl bg-[#0b0e14] border border-purple-500/30 p-3">
-        <span class="text-[10px] uppercase tracking-wider text-purple-300 font-bold block">📦 Invertido en Libres (#16)</span>
+        <span class="text-[10px] uppercase tracking-wider text-purple-300 font-bold block">📦 Invertido en Libres</span>
         <span class="font-mono font-extrabold text-base text-purple-200 mt-0.5 block"><%= Number(vProfit.investedInFreeAccountsBs || 0).toFixed(2) %> Bs</span>
         <span class="text-[10px] text-gray-400 block mt-0.5"><%= vProfit.totalFree %> cuenta(s) sin vender aún</span>
       </div>
 
-      <!-- #16: RECUPERADO Y VENDIDO EN CUENTAS OCUPADAS -->
+      <!-- RECUPERADO Y VENDIDO EN CUENTAS OCUPADAS -->
       <div class="rounded-xl bg-[#0b0e14] border border-cyan-500/30 p-3">
-        <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">💰 Total Vendido (#16)</span>
+        <span class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">💰 Total Vendido</span>
         <span class="font-mono font-extrabold text-base text-cyan-300 mt-0.5 block"><%= Number(vProfit.totalRevenueBs || 0).toFixed(2) %> Bs</span>
         <span class="text-[10px] text-gray-400 block mt-0.5">Costo recup.: <%= Number(vProfit.recoveredCostInSoldAccountsBs || 0).toFixed(2) %> Bs</span>
       </div>
 
-      <!-- #8: COMISIONES A REVENDEDORES / CAJEROS -->
+      <!-- COMISIONES A REVENDEDORES / CAJEROS -->
       <div class="rounded-xl bg-[#0b0e14] border border-rose-500/30 p-3">
-        <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold block">🤝 Comisiones Revend. (#8)</span>
+        <span class="text-[10px] uppercase tracking-wider text-rose-300 font-bold block">🤝 Comisiones Personal / Revend.</span>
         <span class="font-mono font-extrabold text-base text-rose-300 mt-0.5 block">-<%= Number(vProfit.totalResellerCommissionsBs || 0).toFixed(2) %> Bs</span>
         <span class="text-[10px] text-gray-400 block mt-0.5">Pagado: <%= Number(vProfit.paidResellerCommissionsBs || 0).toFixed(0) %> · Debe: <%= Number(vProfit.pendingResellerCommissionsBs || 0).toFixed(0) %> Bs</span>
         <% if (Array.isArray(vProfit.commissionsSummaryList) && vProfit.commissionsSummaryList.length > 0) { %>
@@ -5007,10 +5900,10 @@
         <% } %>
       </div>
 
-      <!-- #8: GANANCIA LIMPIA REAL DESCONTANDO COMISIONES A REVENDEDORES -->
+      <!-- GANANCIA LIMPIA REAL DESCONTANDO COMISIONES A REVENDEDORES -->
       <% const netAfterCom = vProfit.totalNetProfitAfterCommissionsBs !== undefined ? Number(vProfit.totalNetProfitAfterCommissionsBs) : Number(vProfit.totalNetProfitBs || 0); %>
       <div class="rounded-xl bg-[#0b0e14] border <%= netAfterCom >= 0 ? 'border-emerald-500/40' : 'border-rose-500/40' %> p-3">
-        <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">📈 Ganancia Limpia Real (#8)</span>
+        <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">📈 Ganancia Limpia Real</span>
         <span class="font-mono font-extrabold text-base <%= netAfterCom >= 0 ? 'text-emerald-400' : 'text-rose-400' %> mt-0.5 block">
           <%= netAfterCom >= 0 ? '+' : '' %><%= netAfterCom.toFixed(2) %> Bs
         </span>
@@ -5026,12 +5919,12 @@
       </div>
     </div>
 
-    <!-- #11: RESUMEN DE GASTO Y GANANCIA POR PROVEEDOR -->
+    <!-- RESUMEN DE GASTO Y GANANCIA POR PROVEEDOR -->
     <% if (Array.isArray(vProfit.providerBreakdown) && vProfit.providerBreakdown.length > 0) { %>
       <div class="rounded-xl bg-[#0b0e14] border border-indigo-500/30 p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[10px] uppercase tracking-wider text-indigo-300 font-display font-black">
-            📦 #11 Resumen de Gasto, Ventas y Ganancia por Proveedor
+            📦 Resumen de Gasto, Ventas y Ganancia por Proveedor
           </span>
           <span class="text-[10px] text-gray-400">Calculado según el proveedor elegido en cada cuenta de la Bóveda</span>
         </div>
@@ -5056,10 +5949,10 @@
       </div>
     <% } %>
 
-    <!-- #3: BUSCADOR EN VIVO EN BÓVEDA POR NOMBRE DEL CLIENTE, CELULAR, CORREO O ETIQUETA + #17 MODO PRIVACIDAD -->
+    <!-- BUSCADOR EN VIVO EN BÓVEDA POR NOMBRE DEL CLIENTE, CELULAR, CORREO O ETIQUETA + MODO PRIVACIDAD -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#0b0e14] border border-purple-500/30 rounded-xl p-3">
       <div class="flex flex-wrap items-center gap-2 flex-1">
-        <span class="text-xs font-display font-bold text-purple-200 shrink-0">🔎 Buscar en Bóveda (#3):</span>
+        <span class="text-xs font-display font-bold text-purple-200 shrink-0">🔎 Buscar en Bóveda:</span>
         <input
           type="text"
           id="vault-live-search-input"
@@ -5090,7 +5983,7 @@
         >
           👤 Vendidas
         </button>
-        <!-- #17: BOTÓN MODO PRIVACIDAD PARA OCULTAR CONTRASEÑAS -->
+        <!-- BOTÓN MODO PRIVACIDAD PARA OCULTAR CONTRASEÑAS -->
         <button
           type="button"
           onclick="window.toggleAdminPrivacyMask()"
@@ -5157,7 +6050,7 @@
                   <span class="px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/30 text-[10px] font-mono text-indigo-200">
                     📦 <%= acc.providerName || 'ResellMe' %>
                   </span>
-                  <!-- #14: BADGE EN VIVO DE DÍAS RESTANTES DE GARANTÍA CON EL PROVEEDOR -->
+                  <!-- BADGE EN VIVO DE DÍAS RESTANTES DE GARANTÍA CON EL PROVEEDOR -->
                   <span
                     class="px-2 py-0.5 rounded text-[10px] font-mono font-bold <%= accFin.providerWarrantyExpired ? 'bg-rose-500/20 border border-rose-400/40 text-rose-300' : 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300' %>"
                     title="Días de garantía restantes con el proveedor para pedir reemplazo gratis si la cuenta cae"
@@ -5166,6 +6059,13 @@
                   </span>
                   <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-gray-300">
                     💸 Costo: <%= Number(accFin.costBs).toFixed(2) %> Bs · 💰 Venta: <%= Number(accFin.revenueBs).toFixed(2) %> Bs · <strong class="<%= accFin.netProfitBs >= 0 ? 'text-emerald-400' : 'text-amber-300' %>"><%= accFin.netProfitBs >= 0 ? '+' : '' %><%= Number(accFin.netProfitBs).toFixed(2) %> Bs</strong>
+                  </span>
+                  <!-- SEMÁFORO DE RENTABILIDAD POR CUENTA MADRE -->
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-mono font-black <%= accFin.profitSemaphore === 'green' ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300' : accFin.profitSemaphore === 'yellow' ? 'bg-amber-500/20 border border-amber-400/40 text-amber-200' : 'bg-rose-500/20 border border-rose-400/40 text-rose-300' %>"
+                    title="Semáforo de rentabilidad de esta cuenta madre (Recuperado: <%= accFin.recoveryProgressPct || 0 %>%)"
+                  >
+                    <%= accFin.profitSemaphoreBadge || '🟡 RECUPERANDO' %> (<%= accFin.recoveryProgressPct || 0 %>%)
                   </span>
                   <% if (expDateVal) { %>
                     <span class="text-[10px] font-mono text-gray-400">📅 Vence: <%= expDateVal %></span>
@@ -5327,7 +6227,7 @@
                       <% } %>
                     </div>
                   <% } else { %>
-                    <!-- VENTA RÁPIDA DE WHATSAPP EN 1 SOLO PASO (BÓVEDA + VENCIMIENTO + PROOF DISCORD) -->
+                    <!-- VENTA RÁPIDA DE WHATSAPP EN 1 SOLO PASO -->
                     <form action="/admin/boveda/venta-rapida" method="POST" class="space-y-1.5 pt-1 border-t border-white/10">
                       <input type="hidden" name="vaultId" value="<%= acc.id %>" />
                       <input type="hidden" name="slotNumber" value="<%= slot.slotNumber %>" />
@@ -5347,6 +6247,33 @@
                           placeholder="📲 WhatsApp (Opc.)"
                           class="px-1.5 py-1 rounded bg-[#0b0e14] border border-white/15 text-[10px] text-white font-mono"
                         />
+                        <label class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded bg-[#0b0e14] border border-cyan-400/35 text-[9px] text-cyan-300 font-mono" title="Cantidad de perfiles o modalidad a vender">
+                          <span><%= slotIsFull ? '🎵 Modalidad:' : '👥 Perfiles:' %></span>
+                          <select
+                            name="profilesCount"
+                            onchange="(function(sel){ var n = Math.max(1, parseInt(sel.value || '1', 10) || 1); var unit = Number(<%= JSON.stringify(accFin.defaultSlotPrice || 144) %>) || 144; var isNf = <%= isNetflixAcc ? 'true' : 'false' %>; var total = (isNf && unit === 144 && n === 5) ? 600 : (unit * n); var sInp = sel.form && sel.form.querySelector('input[name=salePriceBs]'); if(sInp) sInp.value = total.toFixed(2); })(this)"
+                            class="bg-[#0b0e14] text-[10px] text-cyan-200 font-mono font-bold focus:outline-none"
+                          >
+                            <% if (slotIsFull) { %>
+                              <option value="1" selected>👑 Cuenta Completa</option>
+                            <% } else { %>
+                              <option value="1" selected>1P</option>
+                              <option value="2">2P</option>
+                              <option value="3">3P</option>
+                              <option value="4">4P</option>
+                              <option value="5">5P (600 Bs)</option>
+                            <% } %>
+                          </select>
+                        </label>
+                        <select
+                          name="customerPaymentMethod"
+                          class="px-1.5 py-0.5 rounded bg-[#0b0e14] border border-white/15 text-[9px] text-gray-200 font-mono"
+                          title="Método de cobro"
+                        >
+                          <option value="qr" selected>📲 QR / Yape</option>
+                          <option value="efectivo">💵 Efectivo</option>
+                          <option value="binance">🪙 Binance</option>
+                        </select>
                         <label class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded bg-[#0b0e14] border border-emerald-400/35 text-[9px] text-emerald-300 font-mono">
                           <span>Venta Bs:</span>
                           <input
@@ -5368,6 +6295,31 @@
                           />
                         </label>
                       </div>
+                      <!-- ¿QUIÉN VENDIÓ? PERSONAL / REVENDEDOR / DIRECTO -->
+                      <% const quickStaffList = (typeof salesStaffRoster !== 'undefined' && Array.isArray(salesStaffRoster) && salesStaffRoster.length > 0) ? salesStaffRoster : [{ id: 'jhoel-directo', name: 'Jhoel (Directo)', role: 'directo', defaultCommissionBs: 0 }, { id: 'shirley-personal', name: 'Shirley (Personal Caja)', role: 'personal', defaultCommissionBs: 0 }, { id: 'kennet-waps', name: 'Kennet (revendedor de waps)', role: 'revendedor', defaultCommissionBs: 10 }]; %>
+                      <div class="grid grid-cols-2 gap-1">
+                        <select
+                          name="soldByType"
+                          onchange="(function(sel){ var opt = sel.options[sel.selectedIndex]; var role = (opt && opt.getAttribute('data-role')) || sel.value; var sName = (opt && opt.getAttribute('data-name')) || ''; var defCom = (opt && opt.getAttribute('data-com')) || '0'; var cWrap = sel.form.querySelector('.quick-sale-reseller-wrap'); var rInp = sel.form.querySelector('input[name=resellerName]'); var comInp = sel.form.querySelector('input[name=commissionBs]'); if(rInp) rInp.value = role === 'directo' ? '' : sName; if(comInp) comInp.value = role === 'directo' ? '0' : defCom; if(cWrap){ cWrap.classList.toggle('hidden', role === 'directo'); } })(this)"
+                          class="px-1.5 py-0.5 rounded bg-[#0b0e14] border border-fuchsia-400/35 text-[9px] text-fuchsia-200 font-bold"
+                        >
+                          <% quickStaffList.forEach(function(st) { %>
+                            <option
+                              value="<%= st.role %>"
+                              data-role="<%= st.role %>"
+                              data-name="<%= st.name %>"
+                              data-com="<%= Number(st.defaultCommissionBs || 0) %>"
+                              <%= st.role === 'directo' ? 'selected' : '' %>
+                            >
+                              <%= st.role === 'directo' ? '👑 ' : st.role === 'personal' ? '👩‍💻 ' : '🤝 ' %><%= st.name %>
+                            </option>
+                          <% }); %>
+                        </select>
+                        <div class="quick-sale-reseller-wrap hidden flex items-center gap-1">
+                          <input type="hidden" name="resellerName" value="Kennet (revendedor de waps)" />
+                          <input type="number" step="0.5" name="commissionBs" value="10" placeholder="Com. Bs" class="w-full px-1 py-0.5 rounded bg-[#0b0e14] border border-amber-400/40 text-[9px] text-amber-300 font-mono font-bold" title="Comisión en Bs para el personal o revendedor" />
+                        </div>
+                      </div>
                       <div class="flex items-center justify-between gap-1">
                         <label class="inline-flex items-center gap-1 text-[10px] text-gray-300 cursor-pointer">
                           <input type="checkbox" name="sendDiscordProofNow" value="1" checked class="accent-emerald-400" />
@@ -5383,7 +6335,7 @@
               <% }); %>
             </div>
 
-            <!-- #4: HISTORIAL DE CAMBIOS DE CONTRASEÑA Y REEMPLAZOS DE LA CUENTA -->
+            <!-- HISTORIAL DE CAMBIOS DE CONTRASEÑA Y REEMPLAZOS DE LA CUENTA -->
             <% if (historyLogs.length > 0) { %>
               <details class="pt-1 border-t border-white/5 text-[11px]">
                 <summary class="text-cyan-300 hover:text-cyan-200 cursor-pointer font-semibold select-none">
@@ -5405,7 +6357,7 @@
             <!-- Editor rápido de la cuenta en Bóveda -->
             <details class="pt-1 border-t border-white/5 text-xs">
               <summary class="text-[11px] text-purple-300 hover:text-purple-200 cursor-pointer font-semibold select-none">
-                ✏️ Editar Cuenta / Proveedor / Costo / Clave o Registrar Nota en Historial (#4 y #11)
+                ✏️ Editar Cuenta / Proveedor / Costo / Clave o Registrar Nota en Historial
               </summary>
               <form action="/admin/boveda/actualizar-cuenta" method="POST" class="mt-2 p-2.5 rounded-lg bg-[#121722] border border-white/10 space-y-2">
                 <input type="hidden" name="vaultId" value="<%= acc.id %>" />
@@ -5419,7 +6371,7 @@
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[10px] uppercase text-indigo-300 mb-0.5">📦 Proveedor (#11)</label>
+                    <label class="block text-[10px] uppercase text-indigo-300 mb-0.5">📦 Proveedor</label>
                     <select name="providerName" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-indigo-400/40 text-xs text-indigo-200 font-bold">
                       <option value="ResellMe (resellme.xyz)" <%= !acc.providerName || String(acc.providerName).includes('ResellMe') ? 'selected' : '' %>>🌍 ResellMe (Tarjeta +0.99€)</option>
                       <option value="ResellMe (Saldo)" <%= acc.providerName === 'ResellMe (Saldo)' ? 'selected' : '' %>>💶 ResellMe (Saldo)</option>
@@ -5455,7 +6407,7 @@
                     <option value="5" <%= Number(acc.specificProfileNumber) === 5 ? 'selected' : '' %>>🎯 Perfil: 5</option>
                   </select>
                   <input type="number" step="0.01" name="costBs" value="<%= accFin.costBs %>" placeholder="Costo Bs" class="px-2 py-1 rounded bg-[#0b0e14] border border-amber-400/35 text-xs text-amber-200 font-mono" title="Costo proveedor en Bs" />
-                  <select name="providerWarrantyDays" class="px-2 py-1 rounded bg-[#0b0e14] border border-emerald-400/35 text-xs text-emerald-200 font-bold" title="#14 Días de garantía con el proveedor">
+                  <select name="providerWarrantyDays" class="px-2 py-1 rounded bg-[#0b0e14] border border-emerald-400/35 text-xs text-emerald-200 font-bold" title="Días de garantía con el proveedor">
                     <option value="30" <%= Number(acc.providerWarrantyDays) === 30 ? 'selected' : '' %>>🛡️ Garantía 30d</option>
                     <option value="90" <%= Number(acc.providerWarrantyDays) === 90 ? 'selected' : '' %>>🛡️ Garantía 90d</option>
                     <option value="180" <%= Number(acc.providerWarrantyDays) === 180 ? 'selected' : '' %>>🛡️ Garantía 180d</option>
@@ -5507,6 +6459,8 @@
 
           var matchMode =
             window.__currentRenewalFilterMode === 'all' ||
+            (window.__currentRenewalFilterMode === 'urgent4d' && !isFree && days >= 0 && days <= 4) ||
+            (window.__currentRenewalFilterMode === 'expired' && !isFree && days < 0) ||
             (window.__currentRenewalFilterMode === 'month' && !isFree && days <= 30) ||
             (window.__currentRenewalFilterMode === 'annual' && !isFree && cycle === 'anual') ||
             (window.__currentRenewalFilterMode === 'unpaid' && !isFree && payment === 'pendiente') ||
@@ -5777,18 +6731,24 @@
         <p class="text-xs text-gray-400">Cada aprobación de pedido, cambio de rol, ajuste de saldo o cambio de turno quedará registrado aquí con fecha, hora y cajero.</p>
       <% } else { %>
         <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
-          <% auditList.slice(0, 35).forEach(function(log) { %>
+          <% auditList.slice(0, 35).forEach(function(log) {
+               const logDateRaw = log.createdAt || log.timestamp;
+               const logDateObj = logDateRaw ? new Date(logDateRaw) : null;
+               const logTimeStr = (logDateObj && !isNaN(logDateObj.getTime()))
+                 ? logDateObj.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })
+                 : 'Hoy';
+          %>
             <div class="rounded-xl bg-[#0b0e14] border border-white/10 p-2.5 text-xs flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold text-[10px] uppercase"><%= log.action %></span>
-                  <strong class="text-white"><%= log.actorNick %></strong>
-                  <span class="text-gray-500 text-[10px]">(<%= log.actorRole %>)</span>
+                  <strong class="text-white"><%= log.actorNick || log.adminNick || 'Jhoel' %></strong>
+                  <span class="text-gray-500 text-[10px]">(<%= log.actorRole || log.role || 'admin' %>)</span>
                 </div>
-                <p class="text-gray-300 text-[11px] mt-1"><%= log.details %></p>
+                <p class="text-gray-300 text-[11px] mt-1"><%= log.details || log.summary || log.target || '' %></p>
               </div>
               <span class="text-[10px] font-mono text-gray-500 shrink-0">
-                <%= new Date(log.createdAt).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) %>
+                <%= logTimeStr %>
               </span>
             </div>
           <% }); %>

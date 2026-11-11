@@ -1404,7 +1404,7 @@
           gameSlug,
           gameName,
           packageId: pkgId,
-          packageName,
+          packageName: pkgName,
           priceBs: pkgPrice,
           gamerPoints: pkgGp,
           playerId,
