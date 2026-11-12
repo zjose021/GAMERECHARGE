@@ -1,39 +1,41 @@
 /* ==========================================================================
    GAMERECHARGES - Hoja de Estilos Principal (/public/css/styles.css)
-   Diseño RGB / Modo Oscuro (#0d0f12) con Acentos Neón Personalizables
+   Estética Editorial Petrol-Navy & Ice-Blue (Inspirada en ResellMe)
    ========================================================================== */
 
 :root,
 [data-neon="cyan"] {
-  --bg-dark: #0d0f12;
-  --bg-card: #12161c;
-  --bg-card-hover: #171c24;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --neon: #00e5ff;
-  --neon-rgb: 0, 229, 255;
-  --neon-glow: rgba(0, 229, 255, 0.38);
-  --neon-soft: rgba(0, 229, 255, 0.12);
-  --vip-gold: #f59e0b;
+  --bg-dark: #07131e;
+  --bg-card: #0b1724;
+  --bg-card-hover: #102031;
+  --border-subtle: rgba(148, 203, 240, 0.12);
+  --neon: #56ccf2;
+  --neon-rgb: 86, 204, 242;
+  --neon-glow: rgba(86, 204, 242, 0.28);
+  --neon-soft: rgba(86, 204, 242, 0.12);
+  --vip-gold: #eab308;
+  --text-heading: #e8f4fc;
+  --text-body: #9bb0c4;
 }
 
 [data-neon="green"] {
-  --neon: #00ff88;
-  --neon-rgb: 0, 255, 136;
-  --neon-glow: rgba(0, 255, 136, 0.38);
-  --neon-soft: rgba(0, 255, 136, 0.12);
+  --neon: #34d399;
+  --neon-rgb: 52, 211, 153;
+  --neon-glow: rgba(52, 211, 153, 0.28);
+  --neon-soft: rgba(52, 211, 153, 0.12);
 }
 
 [data-neon="violet"] {
-  --neon: #c084fc;
-  --neon-rgb: 192, 132, 252;
-  --neon-glow: rgba(192, 132, 252, 0.38);
-  --neon-soft: rgba(192, 132, 252, 0.12);
+  --neon: #7dd3fc;
+  --neon-rgb: 125, 211, 252;
+  --neon-glow: rgba(125, 211, 252, 0.28);
+  --neon-soft: rgba(125, 211, 252, 0.12);
 }
 
 [data-neon="gold"] {
   --neon: #fbbf24;
   --neon-rgb: 251, 191, 36;
-  --neon-glow: rgba(251, 191, 36, 0.38);
+  --neon-glow: rgba(251, 191, 36, 0.28);
   --neon-soft: rgba(251, 191, 36, 0.12);
 }
 
@@ -43,35 +45,79 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #0d0f12;
-  color: #f3f4f6;
+  background-color: #07131e;
+  color: #e8f4fc;
 }
 
 body {
-  background-color: #0d0f12;
-  color: #f3f4f6;
-  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: #07131e;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 22% 18%, rgba(56, 189, 248, 0.16), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 82% 12%, rgba(14, 116, 144, 0.15), transparent 65%),
+    linear-gradient(180deg, #081726 0%, #07131e 48%, #050d15 100%);
+  background-attachment: fixed;
+  color: #f0f8ff;
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+  position: relative;
+}
+
+/* Cuadrícula arquitectónica sutil */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(165, 216, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(165, 216, 255, 0.032) 1px, transparent 1px);
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Tipografía Display Llamativa, Gruesa y Moderna (Bricolage Grotesque + Outfit) */
+h1,
+h2,
+.font-serif-editorial {
+  font-family: 'Bricolage Grotesque', 'Outfit', system-ui, sans-serif;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(86, 204, 242, 0.22);
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: 'Bricolage Grotesque', 'Outfit', system-ui, sans-serif;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.font-body {
-  font-family: 'Inter', system-ui, sans-serif;
+h1.font-display,
+h2.font-display {
+  font-family: 'Bricolage Grotesque', 'Outfit', system-ui, sans-serif;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+  color: #ffffff;
 }
 
-/* Utilidades de Acento Neón Dinámico */
+.font-body {
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+}
+
+/* Utilidades de Acento Ice-Blue */
 .text-neon {
   color: var(--neon);
 }
 
 .bg-neon {
   background-color: var(--neon);
-  color: #06080a;
+  color: #041019;
 }
 
 .border-neon {
@@ -80,24 +126,27 @@ body {
 
 .glow-neon-text {
   color: var(--neon);
-  text-shadow: 0 0 28px var(--neon-glow), 0 0 8px rgba(var(--neon-rgb), 0.35);
+  text-shadow: 0 0 22px var(--neon-glow);
 }
 
 .glow-neon-box {
   background-color: var(--neon);
-  box-shadow: 0 0 18px var(--neon-glow), 0 0 6px rgba(var(--neon-rgb), 0.5);
+  color: #041019;
+  box-shadow: 0 6px 20px -4px var(--neon-glow);
 }
 
 .btn-neon {
-  background-color: var(--neon);
-  color: #050709;
-  font-weight: 700;
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, filter 0.16s ease;
+  background-color: #56ccf2;
+  color: #041019;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .btn-neon:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 0 22px var(--neon-glow);
+  background-color: #74d7f7;
+  box-shadow: 0 10px 26px -6px rgba(86, 204, 242, 0.45);
   transform: translateY(-1px);
 }
 
@@ -105,64 +154,75 @@ body {
   transform: translateY(0);
 }
 
-/* Fondo Hero con cuadrícula sutil idéntico al diseño de referencia */
+/* Fondo Hero con cuadrícula sutil */
 .hero-grid-overlay {
   background-size: 48px 48px;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(165, 216, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(165, 216, 255, 0.035) 1px, transparent 1px);
 }
 
-/* Tarjetas de Juegos del Catálogo */
+/* Tarjetas de Productos del Catálogo */
 .game-card {
   position: relative;
-  background-color: #11151b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 25, 39, 0.92) 0%, rgba(8, 16, 26, 0.96) 100%);
+  border: 1px solid rgba(148, 203, 240, 0.12);
+  border-radius: 18px;
   overflow: hidden;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 16px 36px -12px rgba(2, 8, 16, 0.78);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.game-card:hover {
+.dedicated-product-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(13, 25, 39, 0.92) 0%, rgba(8, 16, 26, 0.96) 100%);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 16px 36px -12px rgba(2, 8, 16, 0.78);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.game-card:hover,
+.dedicated-product-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(var(--neon-rgb), 0.5);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.75), 0 0 20px -4px var(--neon-glow);
+  box-shadow: 0 22px 44px -12px rgba(2, 8, 16, 0.9);
 }
 
 .game-card-scrim {
   background: linear-gradient(
     to top,
-    #0d0f12 0%,
-    rgba(13, 15, 18, 0.92) 32%,
-    rgba(13, 15, 18, 0.38) 62%,
-    rgba(13, 15, 18, 0.05) 100%
+    #08111b 0%,
+    rgba(8, 17, 27, 0.92) 32%,
+    rgba(8, 17, 27, 0.38) 62%,
+    rgba(8, 17, 27, 0.05) 100%
   );
 }
 
 /* Tarjetas de Paquetes en producto.ejs */
 .package-card {
-  background-color: #11151c;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  background-color: #0b1623;
+  border: 1px solid rgba(148, 203, 240, 0.12);
+  border-radius: 14px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .package-card:hover,
 .package-card.selected {
-  border-color: var(--neon);
-  box-shadow: 0 0 20px -4px var(--neon-glow);
+  background-color: #102033;
+  border-color: #56ccf2;
+  box-shadow: 0 10px 26px -8px rgba(86, 204, 242, 0.28);
   transform: translateY(-2px);
 }
 
 /* Barra de Progreso VIP */
 .vip-progress-track {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(148, 203, 240, 0.1);
   border-radius: 9999px;
   overflow: hidden;
 }
 
 .vip-progress-bar {
-  background: linear-gradient(90deg, var(--neon) 0%, #fbbf24 100%);
+  background: linear-gradient(90deg, #56ccf2 0%, #38bdf8 100%);
   box-shadow: 0 0 12px var(--neon-glow);
   transition: width 0.35s ease;
 }
@@ -186,7 +246,7 @@ body {
    ========================================================================== */
 html[data-device="mobile"],
 body[data-device="mobile"] {
-  -webkit-tap-highlight-color: rgba(0, 229, 255, 0.15);
+  -webkit-tap-highlight-color: rgba(86, 204, 242, 0.15);
   touch-action: manipulation;
 }
 
@@ -209,12 +269,12 @@ body[data-device="mobile"] {
   input[type="number"],
   select,
   textarea {
-    font-size: 16px !important; /* Evita auto-zoom molesto en iOS / Android al tocar un input */
+    font-size: 16px !important;
   }
 }
 
 /* ==========================================================================
-   IDEA 7: MODO LITE / AHORRO DE DATOS Y MEGAS (html[data-lite="true"])
+   MODO LITE / AHORRO DE DATOS Y MEGAS (html[data-lite="true"])
    ========================================================================== */
 html[data-lite="true"] *,
 html[data-lite="true"] *::before,
@@ -241,25 +301,20 @@ html[data-lite="true"] .blur-3xl {
 }
 
 /* ==========================================================================
-   MODO VISUAL "CINE OSCURO VIP" vs "NEÓN GAMER" (html[data-store-style])
+   MODO VISUAL ALTERNATIVO (html[data-store-style])
    ========================================================================== */
 html[data-store-style="cinema"] {
-  --bg-dark: #07060a;
-  --bg-card: #120f16;
-  --bg-card-hover: #1b1622;
-  --neon: #f59e0b;
-  --neon-rgb: 245, 158, 11;
-  --neon-glow: rgba(245, 158, 11, 0.42);
-  --neon-soft: rgba(245, 158, 11, 0.14);
-}
-
-html[data-store-style="cinema"] body {
-  background-color: #07060a;
-  background-image: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.12), rgba(245, 158, 11, 0.06) 35%, #07060a 75%);
+  --bg-dark: #061019;
+  --bg-card: #0a1622;
+  --bg-card-hover: #102030;
+  --neon: #56ccf2;
+  --neon-rgb: 86, 204, 242;
+  --neon-glow: rgba(86, 204, 242, 0.3);
+  --neon-soft: rgba(86, 204, 242, 0.12);
 }
 
 /* ==========================================================================
-   CINTA SUPERIOR ANIMADA DE OFERTAS RELÁMPAGO (TOP MARQUEE)
+   CINTA SUPERIOR ANIMADA (TOP MARQUEE)
    ========================================================================== */
 @keyframes storeMarqueeScroll {
   0% {
@@ -273,7 +328,7 @@ html[data-store-style="cinema"] body {
 .store-marquee-track {
   display: flex;
   width: max-content;
-  animation: storeMarqueeScroll 34s linear infinite;
+  animation: storeMarqueeScroll 36s linear infinite;
 }
 
 .store-marquee-track:hover {
@@ -281,159 +336,48 @@ html[data-store-style="cinema"] body {
 }
 
 /* ==========================================================================
-   BORDES RESPLANDECIENTES POR MARCA (BRAND GLOW)
+   BORDES SUTILES POR MARCA (SIN COLORES CHILLONES DE IA)
    ========================================================================== */
-.brand-glow-netflix:hover {
-  border-color: rgba(229, 9, 20, 0.75) !important;
-  box-shadow: 0 14px 34px -8px rgba(229, 9, 20, 0.45), 0 0 22px -4px rgba(229, 9, 20, 0.5) !important;
-}
-
-.brand-glow-spotify:hover {
-  border-color: rgba(29, 185, 84, 0.75) !important;
-  box-shadow: 0 14px 34px -8px rgba(29, 185, 84, 0.42), 0 0 22px -4px rgba(29, 185, 84, 0.5) !important;
-}
-
-.brand-glow-disney:hover {
-  border-color: rgba(59, 130, 246, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(37, 99, 235, 0.48), 0 0 22px -4px rgba(59, 130, 246, 0.55) !important;
-}
-
-.brand-glow-capcut:hover {
-  border-color: rgba(236, 72, 153, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(236, 72, 153, 0.45), 0 0 24px -4px rgba(6, 182, 212, 0.5) !important;
-}
-
-.brand-glow-canva:hover {
-  border-color: rgba(168, 85, 247, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(168, 85, 247, 0.45), 0 0 22px -4px rgba(6, 182, 212, 0.45) !important;
-}
-
-.brand-glow-max:hover {
-  border-color: rgba(139, 92, 246, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(124, 58, 237, 0.5), 0 0 22px -4px rgba(139, 92, 246, 0.55) !important;
-}
-
-.brand-glow-freefire:hover {
-  border-color: rgba(245, 158, 11, 0.85) !important;
-  box-shadow: 0 14px 34px -8px rgba(245, 158, 11, 0.48), 0 0 24px -4px rgba(239, 68, 68, 0.5) !important;
-}
-
-.brand-glow-youtube:hover {
-  border-color: rgba(239, 68, 68, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(239, 68, 68, 0.45), 0 0 20px -4px rgba(239, 68, 68, 0.5) !important;
-}
-
-.brand-glow-autodesk:hover {
-  border-color: rgba(14, 165, 233, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(14, 165, 233, 0.45), 0 0 22px -4px rgba(14, 165, 233, 0.5) !important;
-}
-
+.brand-glow-netflix:hover,
+.brand-glow-spotify:hover,
+.brand-glow-disney:hover,
+.brand-glow-capcut:hover,
+.brand-glow-canva:hover,
+.brand-glow-max:hover,
+.brand-glow-freefire:hover,
+.brand-glow-youtube:hover,
+.brand-glow-autodesk:hover,
 .brand-glow-chatgpt:hover {
-  border-color: rgba(16, 185, 129, 0.8) !important;
-  box-shadow: 0 14px 34px -8px rgba(16, 185, 129, 0.45), 0 0 22px -4px rgba(20, 184, 166, 0.5) !important;
+  border-color: rgba(86, 204, 242, 0.45) !important;
+  box-shadow: 0 18px 38px -10px rgba(2, 8, 16, 0.85), 0 0 20px -4px rgba(86, 204, 242, 0.25) !important;
 }
 
 /* ==========================================================================
-   INSIGNIAS HOLOGRÁFICAS ("🔥 MÁS VENDIDO" y "⚡ ENTREGA EN 3 MIN")
+   INSIGNIAS SOBRIAS ESTILO MARKETPLACE PREMIUM
    ========================================================================== */
-@keyframes holoShimmer {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
 .badge-holo-fire {
-  background: linear-gradient(120deg, #f59e0b, #ef4444, #ec4899, #f59e0b);
-  background-size: 220% 220%;
-  animation: holoShimmer 4s ease infinite;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+  background: rgba(12, 26, 40, 0.9);
+  border: 1px solid rgba(86, 204, 242, 0.35);
+  color: #e0f2fe;
 }
 
 .badge-holo-fast {
-  background: linear-gradient(120deg, #06b6d4, #10b981, #3b82f6, #06b6d4);
-  background-size: 220% 220%;
-  animation: holoShimmer 4.5s ease infinite;
-  color: #041014;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  background: rgba(12, 26, 40, 0.9);
+  border: 1px solid rgba(148, 203, 240, 0.25);
+  color: #bae6fd;
 }
 
 /* ==========================================================================
-   TARJETAS CON INCLINACIÓN 3D SUAVE (3D TILT CARD)
+   TARJETAS CON ELEVACIÓN SUAVE
    ========================================================================== */
 .card-3d-tilt {
-  transform-style: preserve-3d;
-  will-change: transform;
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .card-3d-tilt:hover {
-  transform: perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-5px);
+  transform: translateY(-4px);
 }
 
-/* ==========================================================================
-   PARTÍCULAS DE LUZ SUAVES EN EL HERO PRINCIPAL
-   ========================================================================== */
-@keyframes floatParticleSlow {
-  0%, 100% {
-    transform: translateY(0px) translateX(0px) scale(1);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translateY(-18px) translateX(8px) scale(1.18);
-    opacity: 0.75;
-  }
-}
-
-.hero-light-particle {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  filter: blur(1px);
-  animation: floatParticleSlow 6s ease-in-out infinite;
-}
-
-/* ==========================================================================
-   ANILLOS DE HISTORIAS INTERACTIVAS (ESTILO STORIES) E ILUMINACIÓN AMBIENTAL
-   ========================================================================== */
 .story-ring-gradient {
-  background: linear-gradient(135deg, #f43f5e, #f59e0b, #10b981, #06b6d4, #8b5cf6);
-  background-size: 200% 200%;
-  animation: holoShimmer 5s ease infinite;
+  background: linear-gradient(135deg, #56ccf2, #0284c7);
 }
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-html[data-category-aura="streaming"] body {
-  background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(225, 29, 72, 0.2), transparent 68%),
-    radial-gradient(ellipse 65% 40% at 88% 12%, rgba(245, 158, 11, 0.14), transparent 62%);
-}
-
-html[data-category-aura="juegos"] body {
-  background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(6, 182, 212, 0.2), transparent 68%),
-    radial-gradient(ellipse 65% 40% at 88% 12%, rgba(139, 92, 246, 0.16), transparent 62%);
-}
-
-html[data-category-aura="software"] body {
-  background-image:
-    radial-gradient(ellipse 80% 42% at 50% -8%, rgba(236, 72, 153, 0.18), transparent 68%),
-    radial-gradient(ellipse 65% 40% at 88% 12%, rgba(14, 165, 233, 0.18), transparent 62%);
-}
-
-
-

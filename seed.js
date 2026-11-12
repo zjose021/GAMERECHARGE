@@ -22,7 +22,7 @@ const INITIAL_GAMES = [
     categoryColor: 'amber',
     currencyName: 'Diamantes',
     status: 'operativo',
-    image: '/images/games/free-fire.jpg',
+    image: '/images/games/free-fire.svg',
     description: 'Recarga Diamantes y Tarjetas de Membresía para Garena Free Fire al instante con tu ID de Jugador.',
     packages: [
       { id: 'ff-100', name: '100 Diamantes', bonus: '+10 bono', type: 'currency', priceBs: 10.0 },
@@ -46,7 +46,7 @@ const INITIAL_GAMES = [
     categoryColor: 'red',
     currencyName: 'Lingotes de Oro',
     status: 'operativo',
-    image: '/images/games/blood-strike.jpg',
+    image: '/images/games/blood-strike.svg',
     description: 'Recarga Lingotes de Oro y Pases de Élite para Blood Strike con entrega directa por User ID.',
     packages: [
       { id: 'bs-100', name: '100 Lingotes de Oro', bonus: '+5 bono', type: 'currency', priceBs: 9.5 },
@@ -65,7 +65,7 @@ const INITIAL_GAMES = [
     categoryColor: 'amber',
     currencyName: 'Unknown Cash (UC)',
     status: 'operativo',
-    image: '/images/games/pubg-mobile.jpg',
+    image: '/images/games/pubg-mobile.svg',
     description: 'Compra Unknown Cash (UC) y Royale Pass para PUBG Mobile en Bolivia.',
     packages: [
       { id: 'pubg-60', name: '60 UC', bonus: null, type: 'currency', priceBs: 10.5 },

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06192e"/>
+      <stop offset="50%" stop-color="#071220"/>
+      <stop offset="100%" stop-color="#0b2545"/>
+    </linearGradient>
+    <linearGradient id="winBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="190" fill="#0ea5e9" opacity="0.16"/>
+  <!-- Logo Windows 11 (4 cuadros simétricos) -->
+  <rect x="285" y="160" width="105" height="105" rx="12" fill="url(#winBlue)"/>
+  <rect x="410" y="160" width="105" height="105" rx="12" fill="url(#winBlue)"/>
+  <rect x="285" y="285" width="105" height="105" rx="12" fill="url(#winBlue)"/>
+  <rect x="410" y="285" width="105" height="105" rx="12" fill="url(#winBlue)"/>
+  <rect x="210" y="445" width="380" height="44" rx="22" fill="#0284c7" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2"/>
+  <text x="400" y="474" text-anchor="middle" fill="#bae6fd" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">LICENCIA PERMANENTE ORIGINAL</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="60" letter-spacing="1">Windows 11 Pro</text>
+  <text x="400" y="615" text-anchor="middle" fill="#38bdf8" font-family="system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="3">ACTIVACIÓN DIRECTA · 1 PC</text>
+</svg>

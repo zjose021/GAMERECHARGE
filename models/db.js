@@ -106,14 +106,36 @@ let backupIntervalId = null;
 let inMemoryDbCache = null;
 let inMemoryDbMtimeMs = 0;
 
+const DEDICATED_SLUG_LOGOS = {
+  'free-fire': '/images/games/free-fire.svg',
+  'blood-strike': '/images/games/blood-strike.svg',
+  'pubg-mobile': '/images/games/pubg-mobile.svg',
+  'spotify': '/images/games/spotify.svg',
+  'windows-11-pro': '/images/games/windows-11-pro.svg',
+  'windows-10-pro-oem': '/images/games/windows-10-pro-oem.svg',
+  'windows-10-11-pro-home': '/images/games/windows-10-11-pro-home.svg',
+  'autodesk-6-meses': '/images/games/autodesk-6-meses.svg',
+  's10-presupuestos': '/images/games/s10-presupuestos.svg',
+  'autodesk-1-ano': '/images/games/autodesk-1-ano.svg',
+  'office-2021-pro-plus': '/images/games/office-2021-pro-plus.svg',
+  'canva-pro-1-ano': '/images/games/canva-pro-1-ano.svg',
+  'capcut-pro-1-ano': '/images/games/capcut-pro-1-ano.svg',
+  'eset-internet-security-1-ano': '/images/games/eset-internet-security-1-ano.svg',
+};
+
 function normalizeParsedDb(parsed) {
   const rawProducts = Array.isArray(parsed && parsed.products) ? parsed.products : [];
   const products = rawProducts.map((prod) => {
-    if (prod && (prod.id === 'stream-netflix' || prod.slug === 'netflix') && Array.isArray(prod.packages)) {
-      return {
-        ...prod,
+    if (!prod) return prod;
+    const slugKey = String(prod.slug || '').toLowerCase();
+    const forcedLogo = DEDICATED_SLUG_LOGOS[slugKey];
+    let updatedProd = forcedLogo ? { ...prod, image: forcedLogo } : prod;
+
+    if ((updatedProd.id === 'stream-netflix' || updatedProd.slug === 'netflix') && Array.isArray(updatedProd.packages)) {
+      updatedProd = {
+        ...updatedProd,
         currencyName: 'Planes 4K (Trimestral / Anual)',
-        packages: prod.packages.filter((pk) => {
+        packages: updatedProd.packages.filter((pk) => {
           const id = String((pk && pk.id) || '').toLowerCase();
           const name = String((pk && pk.name) || '').toLowerCase();
           if (id === 'netflix-perfil-1m' || id === 'netflix-perfil-6m' || id === 'nf-1m-2p') return false;
@@ -122,7 +144,7 @@ function normalizeParsedDb(parsed) {
         }),
       };
     }
-    return prod;
+    return updatedProd;
   });
 
   return {

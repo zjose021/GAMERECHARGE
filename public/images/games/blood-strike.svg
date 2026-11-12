@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#24050a"/>
+      <stop offset="50%" stop-color="#0b111b"/>
+      <stop offset="100%" stop-color="#2c070e"/>
+    </linearGradient>
+    <linearGradient id="crimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="285" r="200" fill="#e11d48" opacity="0.16"/>
+  <!-- Mira táctica y escudo Blood Strike -->
+  <circle cx="400" cy="275" r="125" fill="none" stroke="url(#crimson)" stroke-width="10"/>
+  <circle cx="400" cy="275" r="78" fill="#e11d48" fill-opacity="0.2" stroke="#fda4af" stroke-width="4"/>
+  <line x1="400" y1="115" x2="400" y2="185" stroke="#fb7185" stroke-width="10" stroke-linecap="round"/>
+  <line x1="400" y1="365" x2="400" y2="435" stroke="#fb7185" stroke-width="10" stroke-linecap="round"/>
+  <line x1="240" y1="275" x2="310" y2="275" stroke="#fb7185" stroke-width="10" stroke-linecap="round"/>
+  <line x1="490" y1="275" x2="560" y2="275" stroke="#fb7185" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="385,220 435,220 395,270 430,270 370,340 390,280 360,280" fill="#fde047"/>
+  <rect x="235" y="455" width="330" height="44" rx="22" fill="#e11d48" fill-opacity="0.22" stroke="#fb7185" stroke-width="2"/>
+  <text x="400" y="484" text-anchor="middle" fill="#fecdd3" font-family="system-ui, sans-serif" font-weight="900" font-size="21" letter-spacing="3">NETEASE GAMES</text>
+  <text x="400" y="565" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="62" letter-spacing="2">BLOOD STRIKE</text>
+  <text x="400" y="622" text-anchor="middle" fill="#fde047" font-family="system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="3">OROS Y PASES POR ID</text>
+</svg>

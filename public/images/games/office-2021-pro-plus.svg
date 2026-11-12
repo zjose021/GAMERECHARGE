@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#280b05"/>
+      <stop offset="50%" stop-color="#0b121e"/>
+      <stop offset="100%" stop-color="#2c0e06"/>
+    </linearGradient>
+    <linearGradient id="offGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="270" r="195" fill="#ea580c" opacity="0.16"/>
+  <!-- Logo estilo Microsoft Office -->
+  <path d="M310,165 L435,125 L505,165 L505,355 L435,395 L310,350 L435,365 L435,175 L345,200 L345,320 L310,350 Z" fill="url(#offGrad)"/>
+  <rect x="245" y="445" width="310" height="44" rx="22" fill="#ea580c" fill-opacity="0.22" stroke="#fb923c" stroke-width="2"/>
+  <text x="400" y="474" text-anchor="middle" fill="#fed7aa" font-family="system-ui, sans-serif" font-weight="900" font-size="19" letter-spacing="2">WORD · EXCEL · POWERPOINT</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="54" letter-spacing="1">Office 2021 Pro Plus</text>
+  <text x="400" y="615" text-anchor="middle" fill="#fb923c" font-family="system-ui, sans-serif" font-weight="800" font-size="24" letter-spacing="3">LICENCIA PERMANENTE · PC</text>
+</svg>

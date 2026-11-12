@@ -2,8 +2,8 @@
 
 <main class="flex-1">
 
-  <!-- CABECERA COMPACTA DEL PRODUCTO -->
-  <section class="relative overflow-hidden border-b border-white/[0.08]">
+  <!-- CABECERA COMPACTA DEL PRODUCTO ESTILO RESELLME -->
+  <section class="relative overflow-hidden border-b border-sky-200/[0.08]">
     <div class="absolute inset-0 z-0">
       <img
         src="<%= game.image %>"
@@ -11,12 +11,12 @@
         class="w-full h-full object-cover object-center opacity-15 blur-xl scale-110"
         referrerpolicy="no-referrer"
       />
-      <div class="absolute inset-0 bg-gradient-to-t from-[#0d0f12] via-[#0d0f12]/85 to-[#0d0f12]/70"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#07131e] via-[#07131e]/85 to-[#07131e]/75"></div>
     </div>
 
-    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
       <div class="flex items-center gap-4 sm:gap-5">
-        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-white/15 shadow-xl shrink-0 bg-[#13171f]">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-sky-300/20 shadow-xl shrink-0 bg-[#0a1622]">
           <img
             src="<%= game.image %>"
             alt="<%= game.name %>"
@@ -25,22 +25,22 @@
           />
         </div>
 
-        <div class="min-w-0 flex-1 space-y-1">
+        <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <a href="/" class="text-gray-400 hover:text-white transition-colors font-semibold">← Catálogo</a>
-            <span class="text-gray-600">·</span>
-            <span class="text-amber-400 font-bold uppercase tracking-wider"><%= game.category %></span>
+            <a href="/" class="text-[#9bb0c4] hover:text-white transition-colors font-medium">← Catálogo</a>
+            <span class="text-sky-300/30">·</span>
+            <span class="text-[#56ccf2] font-semibold uppercase tracking-[0.15em] text-[11px]"><%= game.category %></span>
             <% if (typeof game.stockCount === 'number') { %>
-              <span class="text-gray-600">·</span>
+              <span class="text-sky-300/30">·</span>
               <% if (game.stockCount === 0) { %>
-                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold border border-rose-500/40 text-[11px]">🚫 Sin stock hoy (Reserva 48h)</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-medium border border-rose-500/35 text-[11px]">🚫 Sin stock hoy (Reserva 48h)</span>
               <% } else { %>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 text-[11px]">🟢 En Stock (<%= game.stockCount %>)</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#0d2235] text-[#bae6fd] font-medium border border-sky-300/25 text-[11px]">🟢 En Stock (<%= game.stockCount %>)</span>
               <% } %>
             <% } %>
           </div>
 
-          <h1 class="font-display font-black text-xl sm:text-3xl text-white tracking-tight truncate">
+          <h1 class="font-serif-editorial font-semibold text-2xl sm:text-4xl text-[#e6f3fc] tracking-tight truncate">
             <%= game.name %>
           </h1>
         </div>
@@ -53,17 +53,17 @@
 
     <!-- CONFIRMACIÓN DE PEDIDO RECIÉN GENERADO (#GR-XXXX) -->
     <% if (createdOrder) { %>
-      <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/40 p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div class="rounded-2xl bg-[#0a1e2e] border border-[#56ccf2]/40 p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div class="space-y-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+          <span class="text-xs font-semibold uppercase tracking-[0.14em] text-[#56ccf2]">
             ✅ Pedido Registrado Correctamente
           </span>
-          <h2 class="font-display font-black text-xl text-white">
-            Ticket: <span class="text-neon"><%= createdOrder.code %></span>
+          <h2 class="font-serif-editorial font-semibold text-2xl text-white">
+            Ticket: <span class="text-[#56ccf2] font-mono"><%= createdOrder.code %></span>
           </h2>
-          <p class="text-xs sm:text-sm text-gray-300">
-            Plan: <strong><%= createdOrder.packageName %></strong> · Total: <strong><%= formatBs(createdOrder.amountBs) %> Bs</strong>
-            · Destino: <strong><%= createdOrder.playerId %></strong>
+          <p class="text-xs sm:text-sm text-[#b8d0e4]">
+            Plan: <strong class="text-white"><%= createdOrder.packageName %></strong> · Total: <strong class="text-white"><%= formatBs(createdOrder.amountBs) %> Bs</strong>
+            · Destino: <strong class="text-white"><%= createdOrder.playerId %></strong>
           </p>
         </div>
 
@@ -79,13 +79,13 @@
             href="https://wa.me/<%= adminWaClean %>?text=<%= avisarWaText %>"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-black shadow-lg inline-flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] text-xs font-semibold shadow-lg inline-flex items-center gap-1.5"
           >
             <span>📲 Avisar por WhatsApp</span>
           </a>
           <a
             href="/orden/recibo/<%= encodeURIComponent(String(createdOrder.code).replace(/^#/, '')) %>"
-            class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon text-xs font-display font-bold"
+            class="px-5 py-2.5 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/25 text-[#e6f3fc] text-xs font-semibold"
           >
             🧾 Ver Recibo
           </a>
@@ -94,21 +94,21 @@
     <% } %>
 
     <% if (orderError) { %>
-      <div class="rounded-2xl bg-red-500/15 border border-red-500/40 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-red-200 font-semibold">
+      <div class="rounded-2xl bg-red-500/15 border border-red-500/40 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-red-200 font-medium">
         <span>⚠️ <%= orderError %></span>
-        <a href="/creditos" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-bold text-xs whitespace-nowrap">
+        <a href="/creditos" class="px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs whitespace-nowrap">
           💳 Recargar Créditos →
         </a>
       </div>
     <% } %>
 
     <!-- PASO 1: SELECCIONA EL PLAN / PAQUETE -->
-    <div class="rounded-2xl bg-[#11151d] border border-white/10 p-4 sm:p-6 space-y-4">
+    <div class="rounded-2xl bg-[#0a1622]/90 border border-sky-300/15 p-5 sm:p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="font-display font-extrabold text-sm sm:text-base uppercase tracking-wider text-white">
+        <h3 class="font-display font-semibold text-sm sm:text-base uppercase tracking-[0.12em] text-white">
           1. Selecciona tu Plan (<%= game.currencyName %>)
-        </h2>
-        <span class="text-[11px] text-emerald-400 font-semibold">🇧🇴 Precio final en Bs</span>
+        </h3>
+        <span class="text-[11px] text-[#7dd3fc] font-medium">🇧🇴 Precio final en Bs</span>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
@@ -128,34 +128,34 @@
           >
             <div>
               <% if (pkg.bonus) { %>
-                <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold mb-1.5">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-[#0f2438] border border-sky-300/25 text-[#7dd3fc] text-[10px] font-semibold mb-1.5">
                   <%= pkg.bonus %>
                 </span>
               <% } %>
-              <p class="font-semibold text-xs sm:text-sm text-white leading-snug mb-2">
+              <p class="font-medium text-xs sm:text-sm text-white leading-snug mb-2">
                 <%= pkg.name %>
               </p>
             </div>
 
-            <div class="w-full pt-2 border-t border-white/[0.06] flex items-baseline justify-between gap-1">
+            <div class="w-full pt-2 border-t border-sky-200/[0.08] flex items-baseline justify-between gap-1">
               <span
-                class="font-display font-extrabold text-sm sm:text-lg text-neon tabular-nums"
+                class="font-display font-bold text-sm sm:text-lg text-[#56ccf2] tabular-nums"
                 data-price-bs="<%= effectivePrice %>"
                 data-price-usd="<%= pkgUsdVal %>"
               >
                 <%= formatBs(effectivePrice) %> Bs
               </span>
-              <span class="text-[10px] font-mono text-amber-300 font-bold">($<%= pkgUsdVal %>)</span>
+              <span class="text-[10px] font-mono text-[#9bb0c4] font-medium">($<%= pkgUsdVal %>)</span>
             </div>
           </button>
         <% }); %>
       </div>
 
       <% if (passPackages && passPackages.length > 0) { %>
-        <div class="pt-3 border-t border-white/10">
-          <h3 class="font-display font-bold text-xs uppercase tracking-wider text-gray-300 mb-2.5">
+        <div class="pt-3 border-t border-sky-200/[0.08]">
+          <h4 class="font-display font-semibold text-xs uppercase tracking-[0.14em] text-[#9bb0c4] mb-2.5">
             Tarjetas y Pases
-          </h3>
+          </h4>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
             <% passPackages.forEach(function(pkg) { %>
               <% const effectivePrice = pkg.effectivePriceBs || pkg.priceBs; %>
@@ -172,23 +172,23 @@
                 class="package-card text-left p-3.5 sm:p-4 flex flex-col justify-between cursor-pointer"
               >
                 <div>
-                  <span class="inline-block px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold mb-1.5">
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-[#0f2438] border border-sky-300/25 text-[#7dd3fc] text-[10px] font-semibold mb-1.5">
                     Pase VIP
                   </span>
-                  <p class="font-semibold text-xs sm:text-sm text-white leading-snug mb-2">
+                  <p class="font-medium text-xs sm:text-sm text-white leading-snug mb-2">
                     <%= pkg.name %>
                   </p>
                 </div>
 
-                <div class="w-full pt-2 border-t border-white/[0.06] flex items-baseline justify-between gap-1">
+                <div class="w-full pt-2 border-t border-sky-200/[0.08] flex items-baseline justify-between gap-1">
                   <span
-                    class="font-display font-extrabold text-sm sm:text-lg text-neon tabular-nums"
+                    class="font-display font-bold text-sm sm:text-lg text-[#56ccf2] tabular-nums"
                     data-price-bs="<%= effectivePrice %>"
                     data-price-usd="<%= passUsdVal %>"
                   >
                     <%= formatBs(effectivePrice) %> Bs
                   </span>
-                  <span class="text-[10px] font-mono text-amber-300 font-bold">($<%= passUsdVal %>)</span>
+                  <span class="text-[10px] font-mono text-[#9bb0c4] font-medium">($<%= passUsdVal %>)</span>
                 </div>
               </button>
             <% }); %>
@@ -203,21 +203,21 @@
       <% const defaultEffectivePrice = defaultPkg.effectivePriceBs || defaultPkg.priceBs; %>
       <div
         id="selected-package-summary"
-        class="rounded-2xl bg-[#11151d] border border-white/15 p-4 sm:p-6 space-y-5"
+        class="rounded-2xl bg-[#0a1622]/90 border border-sky-300/15 p-5 sm:p-6 space-y-5 shadow-xl"
       >
         <!-- Resumen compacto del plan elegido -->
-        <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div class="flex items-center justify-between gap-3 pb-4 border-b border-sky-200/[0.08]">
           <div class="min-w-0">
-            <span class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">Plan seleccionado:</span>
-            <h3 id="summary-pkg-name" class="font-display font-extrabold text-base sm:text-lg text-white truncate">
+            <span class="text-[11px] uppercase tracking-[0.14em] text-[#8ba5bd] font-medium block">Plan seleccionado:</span>
+            <h3 id="summary-pkg-name" class="font-display font-semibold text-base sm:text-lg text-white truncate">
               <%= defaultPkg.name %>
             </h3>
             <span id="summary-pkg-credits" class="hidden"><%= formatBs(defaultEffectivePrice) %> Créditos (Bs)</span>
             <span id="summary-pkg-gp" class="hidden">+<%= defaultPkg.gamerPointsEarned.toLocaleString('es-BO') %> GP</span>
           </div>
           <div class="text-right shrink-0">
-            <span class="text-[11px] text-gray-400 block">Total a Pagar</span>
-            <span id="summary-pkg-price" class="font-display font-black text-xl sm:text-2xl text-neon tabular-nums">
+            <span class="text-[11px] text-[#8ba5bd] block">Total a Pagar</span>
+            <span id="summary-pkg-price" class="font-display font-bold text-xl sm:text-2xl text-[#56ccf2] tabular-nums">
               <%= formatBs(defaultEffectivePrice) %> Bs
             </span>
           </div>
@@ -225,12 +225,12 @@
 
         <% if (!user) { %>
           <div class="py-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p class="text-xs sm:text-sm text-gray-300">
-              Inicia sesión para poner tus datos y pagar directo por <strong>QR / Yape</strong>, <strong>Binance Pay</strong> o <strong>Créditos de la página</strong>.
+            <p class="text-xs sm:text-sm text-[#b8d0e4]">
+              Inicia sesión para poner tus datos y pagar directo por <strong class="text-white">QR / Yape</strong>, <strong class="text-white">Binance Pay</strong> o <strong class="text-white">Créditos de la página</strong>.
             </p>
             <a
               href="/login"
-              class="btn-neon px-6 py-3 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wider whitespace-nowrap"
+              class="btn-neon px-6 py-3 rounded-full font-display font-semibold text-xs sm:text-sm uppercase tracking-wider whitespace-nowrap"
             >
               Iniciar sesión para comprar
             </a>
@@ -246,13 +246,13 @@
 
             <!-- PASO 2: PON TUS DATOS -->
             <div class="space-y-3">
-              <h4 class="font-display font-extrabold text-sm sm:text-base uppercase tracking-wider text-white">
+              <h4 class="font-display font-semibold text-sm sm:text-base uppercase tracking-[0.12em] text-white">
                 2. Ingresa tus Datos de Entrega
               </h4>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div id="field-account-player" class="space-y-1.5">
-                  <label for="input-player-id" class="block text-xs font-semibold text-gray-300">
+                  <label for="input-player-id" class="block text-xs font-medium text-[#b8d0e4]">
                     <% if (game.section === 'streaming') { %>
                       📧 Correo o WhatsApp para recibir tu cuenta
                     <% } else if (game.section === 'software') { %>
@@ -271,26 +271,26 @@
                       required
                       value="<%= (savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '' %>"
                       placeholder="<%= (game.section === 'streaming' || game.section === 'software') ? 'Ej: correo@gmail.com o 74652185' : 'Ej: 1948291042' %>"
-                      class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+                      class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#061019] border border-sky-300/15 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
                     />
                     <% if (game.section === 'games') { %>
                       <button
                         type="button"
                         id="btn-verify-nick"
                         data-game-slug="<%= game.slug %>"
-                        class="px-3 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-neon font-display font-bold text-xs whitespace-nowrap cursor-pointer"
+                        class="px-3.5 py-2.5 rounded-xl bg-[#0f2236] hover:bg-[#162f47] border border-sky-300/25 text-[#56ccf2] font-display font-semibold text-xs whitespace-nowrap cursor-pointer"
                       >
                         🔍 Verificar
                       </button>
                     <% } %>
                   </div>
 
-                  <div id="verified-nick-badge" class="hidden p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center justify-between">
+                  <div id="verified-nick-badge" class="hidden p-2 rounded-xl bg-[#0c2231] border border-sky-300/25 text-xs flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
-                      <span class="text-gray-300">Jugador:</span>
-                      <strong id="verified-nick-text" class="text-emerald-300 font-display font-bold"></strong>
+                      <span class="text-[#9bb0c4]">Jugador:</span>
+                      <strong id="verified-nick-text" class="text-[#56ccf2] font-display font-semibold"></strong>
                     </div>
-                    <span id="verified-region-text" class="text-[11px] text-gray-400"></span>
+                    <span id="verified-region-text" class="text-[11px] text-[#9bb0c4]"></span>
                   </div>
 
                   <% if (savedGamePlayerIds && savedGamePlayerIds.length > 0) { %>
@@ -299,7 +299,7 @@
                         <button
                           type="button"
                           data-select-saved-id="<%= saved.playerId %>"
-                          class="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-[11px] font-display font-bold text-neon cursor-pointer"
+                          class="px-2.5 py-1 rounded-lg bg-[#0f2236] hover:bg-[#162f47] border border-sky-300/20 text-[11px] font-display font-semibold text-[#7dd3fc] cursor-pointer"
                         >
                           <%= saved.label %>: <span class="text-white"><%= saved.playerId %></span>
                         </button>
@@ -309,7 +309,7 @@
                 </div>
 
                 <div class="space-y-1.5">
-                  <label for="input-whatsapp" class="block text-xs font-semibold text-gray-300">
+                  <label for="input-whatsapp" class="block text-xs font-medium text-[#b8d0e4]">
                     📲 Tu WhatsApp (Para avisarte la entrega)
                   </label>
                   <input
@@ -319,15 +319,15 @@
                     value="<%= user.whatsapp || '' %>"
                     required
                     placeholder="Ej: 59170000000"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#061019] border border-sky-300/15 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
                   />
                 </div>
               </div>
             </div>
 
-            <!-- PASO 3: MÉTODO DE PAGO DIRECTO (QR / YAPE, BINANCE O CRÉDITOS DE LA PÁGINA) -->
-            <div class="space-y-3 pt-2 border-t border-white/10">
-              <h4 class="font-display font-extrabold text-sm sm:text-base uppercase tracking-wider text-white">
+            <!-- PASO 3: MÉTODO DE PAGO DIRECTO -->
+            <div class="space-y-3 pt-2 border-t border-sky-200/[0.08]">
+              <h4 class="font-display font-semibold text-sm sm:text-base uppercase tracking-[0.12em] text-white">
                 3. Elige cómo Pagar
               </h4>
 
@@ -336,12 +336,12 @@
                   type="button"
                   id="btn-select-qr-payment"
                   data-payment-method-btn="qr"
-                  class="payment-method-tab p-3.5 rounded-xl border border-cyan-400 bg-cyan-500/10 text-left transition-all cursor-pointer"
+                  class="payment-method-tab p-3.5 rounded-xl border border-[#56ccf2] bg-[#0f2236] text-left transition-all cursor-pointer"
                 >
-                  <span class="font-display font-bold text-xs sm:text-sm text-neon block">
+                  <span class="font-display font-semibold text-xs sm:text-sm text-[#56ccf2] block">
                     📱 QR / Yape Bolivia
                   </span>
-                  <span class="text-[11px] text-gray-300 mt-0.5 block">
+                  <span class="text-[11px] text-[#b8d0e4] mt-0.5 block">
                     <%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %>
                   </span>
                 </button>
@@ -350,12 +350,12 @@
                   type="button"
                   id="btn-select-binance-payment"
                   data-payment-method-btn="binance"
-                  class="payment-method-tab p-3.5 rounded-xl border border-white/10 bg-[#0d0f12] text-left transition-all cursor-pointer"
+                  class="payment-method-tab p-3.5 rounded-xl border border-sky-300/15 bg-[#061019] text-left transition-all cursor-pointer"
                 >
-                  <span class="font-display font-bold text-xs sm:text-sm text-amber-300 block">
+                  <span class="font-display font-semibold text-xs sm:text-sm text-[#e6f3fc] block">
                     🪙 Binance Pay (USDT)
                   </span>
-                  <span class="text-[11px] text-gray-300 mt-0.5 block">
+                  <span class="text-[11px] text-[#9bb0c4] mt-0.5 block">
                     Alias: xzjhoel · ID: 1054706158
                   </span>
                 </button>
@@ -363,21 +363,21 @@
                 <button
                   type="button"
                   data-payment-method-btn="credits"
-                  class="payment-method-tab p-3.5 rounded-xl border border-white/10 bg-[#0d0f12] text-left transition-all cursor-pointer"
+                  class="payment-method-tab p-3.5 rounded-xl border border-sky-300/15 bg-[#061019] text-left transition-all cursor-pointer"
                 >
-                  <span class="font-display font-bold text-xs sm:text-sm text-emerald-300 block">
+                  <span class="font-display font-semibold text-xs sm:text-sm text-[#e6f3fc] block">
                     💳 Créditos de la Página
                   </span>
-                  <span class="text-[11px] text-gray-300 mt-0.5 block">
-                    Tu saldo: <strong class="text-emerald-400"><%= formatBs(user.credits || 0) %> Bs</strong>
+                  <span class="text-[11px] text-[#9bb0c4] mt-0.5 block">
+                    Tu saldo: <strong class="text-[#56ccf2]"><%= formatBs(user.credits || 0) %> Bs</strong>
                   </span>
                 </button>
               </div>
 
-              <!-- PANEL QR / YAPE BOLIVIA (VISIBLE POR DEFECTO Y DIRECTO) -->
-              <div id="qr-payment-panel" class="rounded-2xl bg-[#0d0f12] border border-cyan-400/40 p-4 space-y-4">
+              <!-- PANEL QR / YAPE BOLIVIA -->
+              <div id="qr-payment-panel" class="rounded-2xl bg-[#061019] border border-sky-300/20 p-4 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div class="sm:col-span-5 flex flex-col items-center text-center bg-[#141923] border border-white/10 rounded-2xl p-3">
+                  <div class="sm:col-span-5 flex flex-col items-center text-center bg-[#0a1826] border border-sky-300/15 rounded-2xl p-3">
                     <div class="w-44 h-44 sm:w-48 sm:h-48 rounded-xl overflow-hidden bg-white p-1.5 shadow-lg">
                       <img
                         src="<%= typeof officialQrImagePath !== 'undefined' ? officialQrImagePath : '/assets/aistudio/qr_1792969528225_455af176.png' %>"
@@ -385,20 +385,20 @@
                         class="w-full h-full object-contain"
                       />
                     </div>
-                    <p class="text-xs font-display font-bold text-white mt-2">
-                      Titular: <span class="text-neon"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></span>
+                    <p class="text-xs font-display font-semibold text-white mt-2">
+                      Titular: <span class="text-[#56ccf2]"><%= typeof officialQrRecipient !== 'undefined' ? officialQrRecipient : 'Hector Zelada Vera' %></span>
                     </p>
                     <a
                       href="<%= typeof officialQrImagePath !== 'undefined' ? officialQrImagePath : '/assets/aistudio/qr_1792969528225_455af176.png' %>"
                       download="QR-Yape-Gamerecharges.png"
-                      class="mt-2 px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-neon font-display font-bold text-[11px]"
+                      class="mt-2 px-3 py-1.5 rounded-full bg-[#0f2438] hover:bg-[#16314a] border border-sky-300/25 text-[#56ccf2] font-display font-semibold text-[11px]"
                     >
                       ⬇️ Descargar QR
                     </a>
                   </div>
 
                   <div class="sm:col-span-7 space-y-3" id="product-receipt-uploader-box">
-                    <p class="text-xs text-gray-200">
+                    <p class="text-xs text-[#d8ecf8]">
                       1. Escanea el QR y transfiere el monto exacto.<br>
                       2. Sube aquí la captura de tu comprobante:
                     </p>
@@ -413,12 +413,12 @@
                       data-target-preview="product-receipt-preview"
                       data-target-ref="product-receipt-reference"
                       data-target-submit="dual-checkout-submit-btn"
-                      class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-cyan-500/20 file:text-neon hover:file:bg-cyan-500/30 cursor-pointer"
+                      class="block w-full text-xs text-[#b8d0e4] file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-display file:font-semibold file:bg-[#56ccf2] file:text-[#041019] hover:file:bg-[#74d7f7] cursor-pointer"
                     />
 
                     <div id="product-receipt-preview" class="hidden flex items-center gap-3">
-                      <img src="" alt="Comprobante" class="w-12 h-12 rounded-lg object-cover border border-white/20" />
-                      <span class="text-xs text-emerald-300 font-semibold">✓ Captura lista para enviar</span>
+                      <img src="" alt="Comprobante" class="w-12 h-12 rounded-lg object-cover border border-sky-300/25" />
+                      <span class="text-xs text-[#56ccf2] font-medium">✓ Captura lista para enviar</span>
                     </div>
 
                     <div id="product-ai-receipt-status" class="hidden rounded-xl p-3 text-xs border"></div>
@@ -428,38 +428,38 @@
                       id="product-receipt-reference"
                       name="receiptReference"
                       placeholder="Nro. de referencia / operación (Opcional)"
-                      class="w-full px-3.5 py-2 rounded-xl bg-[#131822] border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+                      class="w-full px-3.5 py-2 rounded-xl bg-[#0a1826] border border-sky-300/15 text-xs text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
                     />
                   </div>
                 </div>
               </div>
 
-              <!-- PANEL BINANCE PAY (DIRECTO) -->
-              <div id="binance-payment-panel" class="hidden rounded-2xl bg-[#0d0f12] border border-amber-500/40 p-4 space-y-4">
+              <!-- PANEL BINANCE PAY -->
+              <div id="binance-payment-panel" class="hidden rounded-2xl bg-[#061019] border border-sky-300/20 p-4 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div class="sm:col-span-5 flex flex-col items-center text-center bg-[#141923] border border-amber-400/30 rounded-2xl p-3">
-                    <div class="w-44 h-56 rounded-xl overflow-hidden bg-[#181e27] p-1 shadow-lg">
+                  <div class="sm:col-span-5 flex flex-col items-center text-center bg-[#0a1826] border border-sky-300/15 rounded-2xl p-3">
+                    <div class="w-44 h-56 rounded-xl overflow-hidden bg-[#0e1c2b] p-1 shadow-lg">
                       <img
                         src="/assets/aistudio/image_5bd10551.png"
                         alt="QR Binance Pay"
                         class="w-full h-full object-contain rounded-lg"
                       />
                     </div>
-                    <p class="text-xs font-display font-bold text-white mt-2">
-                      Alias: <span class="text-amber-300">xzjhoel</span> · ID: <span class="font-mono text-amber-200">1054706158</span>
+                    <p class="text-xs font-display font-semibold text-white mt-2">
+                      Alias: <span class="text-[#56ccf2]">xzjhoel</span> · ID: <span class="font-mono text-[#bae6fd]">1054706158</span>
                     </p>
                     <button
                       type="button"
                       data-copy-text="1054706158"
-                      class="mt-1.5 px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold cursor-pointer"
+                      class="mt-1.5 px-3 py-1 rounded-full bg-[#0f2438] border border-sky-300/25 text-[#56ccf2] text-[11px] font-semibold cursor-pointer"
                     >
                       📋 Copiar ID: 1054706158
                     </button>
                   </div>
 
                   <div class="sm:col-span-7 space-y-3">
-                    <p class="text-xs text-gray-200">
-                      Envía <strong class="text-amber-300 font-mono" id="binance-equiv-usd-display">$<%= ((defaultEffectivePrice || 0) / ((settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.3)).toFixed(2) %> USDT</strong> a <strong>xzjhoel (1054706158)</strong> y sube tu captura:
+                    <p class="text-xs text-[#d8ecf8]">
+                      Envía <strong class="text-[#56ccf2] font-mono" id="binance-equiv-usd-display">$<%= ((defaultEffectivePrice || 0) / ((settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate) : 12.3)).toFixed(2) %> USDT</strong> a <strong>xzjhoel (1054706158)</strong> y sube tu captura:
                     </p>
 
                     <input
@@ -471,12 +471,12 @@
                       data-target-status="binance-receipt-status"
                       data-target-preview="binance-receipt-preview"
                       data-target-submit="dual-checkout-submit-btn"
-                      class="block w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-display file:font-bold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
+                      class="block w-full text-xs text-[#b8d0e4] file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-display file:font-semibold file:bg-[#56ccf2] file:text-[#041019] hover:file:bg-[#74d7f7] cursor-pointer"
                     />
 
                     <div id="binance-receipt-preview" class="hidden flex items-center gap-3">
-                      <img src="" alt="Comprobante Binance" class="w-12 h-12 rounded-lg object-cover border border-amber-400/40" />
-                      <span class="text-xs text-amber-300 font-semibold">✓ Captura Binance lista</span>
+                      <img src="" alt="Comprobante Binance" class="w-12 h-12 rounded-lg object-cover border border-sky-300/25" />
+                      <span class="text-xs text-[#56ccf2] font-medium">✓ Captura Binance lista</span>
                     </div>
 
                     <div id="binance-receipt-status" class="hidden rounded-xl p-3 text-xs border"></div>
@@ -484,27 +484,27 @@
                 </div>
               </div>
 
-              <!-- PANEL CRÉDITOS DE LA PÁGINA (DIRECTO) -->
-              <div id="credits-payment-panel" class="hidden rounded-xl bg-[#0d0f12] border border-emerald-500/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <!-- PANEL CRÉDITOS DE LA PÁGINA -->
+              <div id="credits-payment-panel" class="hidden rounded-xl bg-[#061019] border border-sky-300/20 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <span class="font-display font-bold text-xs sm:text-sm text-white block">
+                  <span class="font-display font-semibold text-xs sm:text-sm text-white block">
                     💳 Pagar con Créditos de la Página (1 Crédito = 1 Bs)
                   </span>
-                  <span class="text-xs text-gray-400 mt-0.5 block">
-                    Tu saldo disponible: <strong class="text-emerald-400"><%= formatBs(user.credits || 0) %> Bs</strong>
+                  <span class="text-xs text-[#9bb0c4] mt-0.5 block">
+                    Tu saldo disponible: <strong class="text-[#56ccf2]"><%= formatBs(user.credits || 0) %> Bs</strong>
                   </span>
                 </div>
                 <a
                   href="/creditos"
-                  class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-display font-bold text-xs whitespace-nowrap"
+                  class="px-4 py-2 rounded-full bg-[#0f2438] hover:bg-[#16314a] border border-sky-300/25 text-[#56ccf2] font-display font-semibold text-xs whitespace-nowrap"
                 >
                   + Cargar Créditos
                 </a>
               </div>
             </div>
 
-            <!-- CUPÓN O GAMERPOINTS COMPACTO (OPCIONAL EN 1 LÍNEA) -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-white/10">
+            <!-- CUPÓN O GAMERPOINTS COMPACTO -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-sky-200/[0.08]">
               <% if (typeof isCouponAllowed !== 'undefined' && isCouponAllowed) { %>
                 <div class="flex items-center gap-2 flex-1">
                   <input
@@ -512,20 +512,20 @@
                     name="couponCode"
                     id="product-coupon-input"
                     placeholder="🎟️ ¿Tienes cupón? (Ej: DISCORD5)"
-                    class="flex-1 sm:max-w-xs px-3 py-2 rounded-xl bg-[#0d0f12] border border-white/15 text-xs font-mono uppercase text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                    class="flex-1 sm:max-w-xs px-3 py-2 rounded-xl bg-[#061019] border border-sky-300/15 text-xs font-mono uppercase text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
                   />
                 </div>
               <% } %>
 
               <% if (availableDiscountBs > 0) { %>
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-gray-200">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-[#d8ecf8]">
                   <input
                     type="checkbox"
                     name="useGpDiscount"
                     id="checkbox-gp-discount"
                     value="true"
                     data-available-discount="<%= availableDiscountBs %>"
-                    class="w-4 h-4 rounded accent-cyan-400"
+                    class="w-4 h-4 rounded accent-[#56ccf2]"
                   />
                   <span>💎 Usar mis GP (-<%= formatBs(availableDiscountBs) %> Bs)</span>
                 </label>
@@ -537,7 +537,7 @@
               <button
                 type="button"
                 id="btn-add-to-cart-detail"
-                class="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#1b2333] hover:bg-[#253046] border border-cyan-400/40 text-cyan-200 font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
+                class="w-full sm:w-auto px-6 py-3 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/25 text-[#e6f3fc] font-display font-semibold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
               >
                 <span>🛒 Agregar al Carrito</span>
               </button>
@@ -545,7 +545,7 @@
               <button
                 type="submit"
                 id="dual-checkout-submit-btn"
-                class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-xl font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+                class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-full font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
               >
                 ⚡ Confirmar y Enviar Pedido
               </button>

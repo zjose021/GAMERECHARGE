@@ -475,20 +475,20 @@
         href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20quiero%20consultar%20por%20un%20producto%20de%20la%20tienda"
         target="_blank"
         rel="noopener noreferrer"
-        class="hidden md:inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-black text-xs shadow-xl shadow-emerald-500/25 transition-transform hover:-translate-y-0.5"
+        class="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-display font-bold text-xs shadow-xl shadow-sky-950/60 transition-transform hover:-translate-y-0.5"
         title="Consultar directamente por WhatsApp sobre lo que estás viendo"
       >
         <span>📲</span>
         <span class="text-left leading-tight">
-          <span id="smart-wa-context-label" class="block text-[11px] font-black text-slate-950">WhatsApp Directo</span>
-          <span class="block text-[9px] font-bold text-slate-900">Atención en Caja</span>
+          <span id="smart-wa-context-label" class="block text-[11px] font-bold text-[#041019]">WhatsApp Directo</span>
+          <span class="block text-[9px] font-medium text-[#072033]">Atención en Caja</span>
         </span>
       </a>
 
       <button
         type="button"
         id="open-ai-support"
-        class="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#141923]/95 hover:bg-[#1c2331] text-white border border-cyan-400/45 font-display font-bold text-xs shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0a1622]/95 hover:bg-[#112437] text-[#e6f3fc] border border-sky-300/25 font-display font-semibold text-xs shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
         aria-label="Abrir Mesa de Ayuda"
       >
         <span class="relative flex h-2.5 w-2.5 shrink-0">
@@ -496,8 +496,8 @@
           <span class="relative inline-flex rounded-full h-2.5 w-2.5 <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %>"></span>
         </span>
         <span class="text-left leading-tight hidden sm:inline">
-          <span class="block text-[11px] font-extrabold text-white">💬 Ayuda</span>
-          <span id="live-attention-hours-badge" class="block text-[9px] font-semibold text-emerald-300">En línea</span>
+          <span class="block text-[11px] font-semibold text-white">💬 Ayuda</span>
+          <span id="live-attention-hours-badge" class="block text-[9px] font-medium text-[#7dd3fc]">En línea</span>
         </span>
         <span class="sm:hidden text-xs">💬</span>
       </button>
@@ -509,12 +509,12 @@
   <nav
     id="mobile-bottom-nav"
     aria-label="Navegación rápida en celular"
-    class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0b0e14]/95 backdrop-blur-lg border-t border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
+    class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#06101a]/95 backdrop-blur-lg border-t border-sky-200/10 shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
   >
     <div class="grid grid-cols-5 items-center h-16 max-w-md mx-auto px-1">
       <a
         href="/"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath === '/' ? 'text-neon font-bold' : 'text-gray-400 hover:text-white' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath === '/' ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
       >
         <span class="text-base leading-none">🏠</span>
         <span class="text-[10px] tracking-tight mt-1">Inicio</span>
@@ -522,7 +522,7 @@
 
       <a
         href="/catalogo/streaming"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/streaming') === 0 ? 'text-rose-400 font-bold' : 'text-gray-400 hover:text-rose-300' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/streaming') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
       >
         <span class="text-base leading-none">🎬</span>
         <span class="text-[10px] tracking-tight mt-1">Streaming</span>
@@ -530,7 +530,7 @@
 
       <a
         href="/catalogo/juegos"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/juegos') === 0 ? 'text-cyan-400 font-bold' : 'text-gray-400 hover:text-cyan-300' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/juegos') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
       >
         <span class="text-base leading-none">🎮</span>
         <span class="text-[10px] tracking-tight mt-1">Recargas</span>
@@ -538,7 +538,7 @@
 
       <a
         href="/carrito"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/carrito') === 0 ? 'text-amber-300 font-bold' : 'text-gray-400 hover:text-amber-300' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/carrito') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
       >
         <span class="text-base leading-none">🛒</span>
         <span class="text-[10px] tracking-tight mt-1">Carrito</span>
@@ -549,7 +549,7 @@
         href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20tengo%20una%20consulta"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[#56ccf2] hover:text-white font-medium transition-colors"
       >
         <span class="text-base leading-none">💬</span>
         <span class="text-[10px] tracking-tight mt-1">WhatsApp</span>
@@ -558,28 +558,28 @@
   </nav>
 
   <!-- FOOTER PRINCIPAL -->
-  <footer class="mt-auto border-t border-white/[0.07] bg-[#0a0c0e] py-8">
+  <footer class="mt-auto border-t border-sky-200/[0.08] bg-[#050d15] py-8">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
       <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 text-center md:text-left">
-        <span class="font-display font-extrabold text-sm tracking-wider text-white">
-          GAME<span class="text-neon">RECHARGES</span>
+        <span class="font-display font-semibold text-sm tracking-tight text-white">
+          Game<span class="text-[#56ccf2] font-normal">Recharges</span>
         </span>
-        <span class="text-gray-600 hidden sm:inline">•</span>
-        <span class="text-xs text-amber-300 font-medium">
-          🪙 Binance Pay: <strong>Alias: xzjhoel</strong> (ID: <span class="font-mono">1054706158</span>)
+        <span class="text-sky-300/20 hidden sm:inline">•</span>
+        <span class="text-xs text-[#9bb0c4] font-medium">
+          🪙 Binance Pay: <strong class="text-white">Alias: xzjhoel</strong> (ID: <span class="font-mono text-[#7dd3fc]">1054706158</span>)
         </span>
-        <span class="text-gray-600 hidden sm:inline">•</span>
-        <span class="text-xs text-emerald-300 font-semibold">
+        <span class="text-sky-300/20 hidden sm:inline">•</span>
+        <span class="text-xs text-[#d8ecf8] font-medium">
           🇧🇴 Precio Final en Bs · Sin Recargos Ocultos
         </span>
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs text-gray-400">
-        <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-white font-semibold">
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs text-[#8ba5bd]">
+        <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="text-[#7dd3fc] hover:text-white font-medium">
           👾 Discord Oficial
         </a>
         <a href="/proofs" class="hover:text-white">Comprobantes (#proofs)</a>
         <a href="/resenas" class="hover:text-white">Valoraciones</a>
-        <span class="text-gray-500">© 2026 GAMERECHARGES Bolivia</span>
+        <span class="text-[#64829a]">© 2026 GAMERECHARGES Bolivia</span>
       </div>
     </div>
   </footer>

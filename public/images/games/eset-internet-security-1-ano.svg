@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#042222"/>
+      <stop offset="50%" stop-color="#07131c"/>
+      <stop offset="100%" stop-color="#062c28"/>
+    </linearGradient>
+    <linearGradient id="esetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="270" r="195" fill="#14b8a6" opacity="0.16"/>
+  <!-- Escudo Antivirus ESET -->
+  <path d="M400,130 L525,180 L525,275 C525,355 468,405 400,428 C332,405 275,355 275,275 L275,180 Z" fill="url(#esetGrad)" stroke="#99f6e4" stroke-width="6"/>
+  <text x="400" y="312" text-anchor="middle" fill="#042f2e" font-family="system-ui, sans-serif" font-weight="900" font-size="76" letter-spacing="2">ESET</text>
+  <rect x="210" y="455" width="380" height="44" rx="22" fill="#14b8a6" fill-opacity="0.22" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="400" y="484" text-anchor="middle" fill="#99f6e4" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">ANTIVIRUS &amp; PROTECCIÓN WEB</text>
+  <text x="400" y="560" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="50" letter-spacing="1">ESET Internet Security</text>
+  <text x="400" y="618" text-anchor="middle" fill="#2dd4bf" font-family="system-ui, sans-serif" font-weight="800" font-size="24" letter-spacing="3">LICENCIA 1 AÑO · 1 PC</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#041f12"/>
+      <stop offset="50%" stop-color="#07131c"/>
+      <stop offset="100%" stop-color="#052916"/>
+    </linearGradient>
+    <linearGradient id="spGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="285" r="200" fill="#1db954" opacity="0.16"/>
+  <!-- Logo Oficial Estilo Spotify -->
+  <circle cx="400" cy="275" r="130" fill="url(#spGreen)" stroke="#86efac" stroke-width="5"/>
+  <path d="M320,235 C375,215 445,220 490,248" fill="none" stroke="#04130a" stroke-width="20" stroke-linecap="round"/>
+  <path d="M332,278 C378,262 435,266 475,290" fill="none" stroke="#04130a" stroke-width="17" stroke-linecap="round"/>
+  <path d="M345,318 C382,306 425,310 458,328" fill="none" stroke="#04130a" stroke-width="14" stroke-linecap="round"/>
+  <rect x="215" y="455" width="370" height="44" rx="22" fill="#1db954" fill-opacity="0.22" stroke="#4ade80" stroke-width="2"/>
+  <text x="400" y="484" text-anchor="middle" fill="#bbf7d0" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">CUENTA COMPLETA · GARANTÍA</text>
+  <text x="400" y="565" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="60" letter-spacing="1">Spotify Premium</text>
+  <text x="400" y="622" text-anchor="middle" fill="#4ade80" font-family="system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="3">MÚSICA SIN ANUNCIOS · 50 BS</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071b30"/>
+      <stop offset="50%" stop-color="#091322"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="dualWin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="270" r="195" fill="#06b6d4" opacity="0.15"/>
+  <rect x="280" y="155" width="108" height="108" rx="14" fill="url(#dualWin)"/>
+  <rect x="412" y="155" width="108" height="108" rx="14" fill="url(#dualWin)"/>
+  <rect x="280" y="285" width="108" height="108" rx="14" fill="url(#dualWin)"/>
+  <rect x="412" y="285" width="108" height="108" rx="14" fill="url(#dualWin)"/>
+  <rect x="220" y="445" width="360" height="44" rx="22" fill="#06b6d4" fill-opacity="0.22" stroke="#22d3ee" stroke-width="2"/>
+  <text x="400" y="474" text-anchor="middle" fill="#a5f3fc" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">EDICIONES PRO &amp; HOME</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="54" letter-spacing="1">Win 10 / 11 Pro &amp; Home</text>
+  <text x="400" y="615" text-anchor="middle" fill="#22d3ee" font-family="system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="3">LICENCIA OEM / RETAIL</text>
+</svg>

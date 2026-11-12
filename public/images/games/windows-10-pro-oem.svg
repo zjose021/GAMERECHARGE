@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#08142c"/>
+      <stop offset="50%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#111c38"/>
+    </linearGradient>
+    <linearGradient id="w10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="190" fill="#3b82f6" opacity="0.16"/>
+  <!-- Logo Windows 10 en perspectiva -->
+  <polygon points="275,185 385,168 385,268 275,268" fill="url(#w10)"/>
+  <polygon points="402,165 525,145 525,268 402,268" fill="url(#w10)"/>
+  <polygon points="275,285 385,285 385,385 275,368" fill="url(#w10)"/>
+  <polygon points="402,285 525,285 525,405 402,388" fill="url(#w10)"/>
+  <rect x="210" y="445" width="380" height="44" rx="22" fill="#2563eb" fill-opacity="0.25" stroke="#60a5fa" stroke-width="2"/>
+  <text x="400" y="474" text-anchor="middle" fill="#bfdbfe" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">KEY OEM PERMANENTE</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="56" letter-spacing="1">Windows 10 Pro OEM</text>
+  <text x="400" y="615" text-anchor="middle" fill="#60a5fa" font-family="system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="3">LICENCIA VITALICIA · 1 PC</text>
+</svg>

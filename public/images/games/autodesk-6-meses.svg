@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#051c24"/>
+      <stop offset="50%" stop-color="#08131f"/>
+      <stop offset="100%" stop-color="#0b2832"/>
+    </linearGradient>
+    <linearGradient id="adk" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="50%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="195" fill="#0ea5e9" opacity="0.15"/>
+  <!-- Emblema Geométrico A de Autodesk -->
+  <polygon points="400,135 520,375 458,375 400,255 342,375 280,375" fill="url(#adk)"/>
+  <polygon points="348,315 452,315 472,355 328,355" fill="#e0f2fe"/>
+  <rect x="200" y="445" width="400" height="44" rx="22" fill="#0ea5e9" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2"/>
+  <text x="400" y="474" text-anchor="middle" fill="#bae6fd" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">AUTOCAD · REVIT · CIVIL 3D</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="52" letter-spacing="1">Autodesk Original 6M</text>
+  <text x="400" y="615" text-anchor="middle" fill="#2dd4bf" font-family="system-ui, sans-serif" font-weight="800" font-size="24" letter-spacing="3">6 MESES · A TU CORREO PERSONAL</text>
+</svg>

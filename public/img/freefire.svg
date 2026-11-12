@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f0d04"/>
+      <stop offset="50%" stop-color="#0d131f"/>
+      <stop offset="100%" stop-color="#291103"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="diamond" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="300" r="210" fill="#f59e0b" opacity="0.14"/>
+  <circle cx="400" cy="300" r="145" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.45"/>
+  <!-- Emblema Diamante + Llama Free Fire -->
+  <polygon points="400,130 510,235 400,395 290,235" fill="url(#diamond)" stroke="#e0f2fe" stroke-width="5"/>
+  <polygon points="400,130 455,235 400,395 345,235" fill="#bae6fd" opacity="0.35"/>
+  <line x1="290" y1="235" x2="510" y2="235" stroke="#e0f2fe" stroke-width="4" opacity="0.7"/>
+  <!-- Llamas laterales -->
+  <path d="M235,340 C210,260 250,185 300,150 C275,215 280,275 315,325 Z" fill="url(#gold)"/>
+  <path d="M565,340 C590,260 550,185 500,150 C525,215 520,275 485,325 Z" fill="url(#gold)"/>
+  <rect x="230" y="435" width="340" height="44" rx="22" fill="#f59e0b" fill-opacity="0.2" stroke="#fbbf24" stroke-width="2"/>
+  <text x="400" y="464" text-anchor="middle" fill="#fde047" font-family="system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="3">GARENA OFICIAL</text>
+  <text x="400" y="555" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="68" letter-spacing="2">FREE FIRE</text>
+  <text x="400" y="615" text-anchor="middle" fill="#7dd3fc" font-family="system-ui, sans-serif" font-weight="800" font-size="26" letter-spacing="3">DIAMANTES DIRECTOS POR ID</text>
+</svg>

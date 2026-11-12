@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#081b33"/>
+      <stop offset="50%" stop-color="#081220"/>
+      <stop offset="100%" stop-color="#132a4a"/>
+    </linearGradient>
+    <linearGradient id="adk1y" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="270" r="195" fill="#38bdf8" opacity="0.16"/>
+  <polygon points="400,125 520,355 458,355 400,240 342,355 280,355" fill="url(#adk1y)"/>
+  <polygon points="348,298 452,298 472,336 328,336" fill="#ffffff"/>
+  <!-- Badges AutoCAD / Revit / Civil 3D -->
+  <rect x="235" y="375" width="95" height="36" rx="8" fill="#ef4444"/><text x="282" y="399" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-weight="900" font-size="16">AutoCAD</text>
+  <rect x="352" y="375" width="95" height="36" rx="8" fill="#3b82f6"/><text x="400" y="399" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-weight="900" font-size="16">Revit</text>
+  <rect x="470" y="375" width="95" height="36" rx="8" fill="#f59e0b"/><text x="517" y="399" text-anchor="middle" fill="#000" font-family="system-ui, sans-serif" font-weight="900" font-size="16">Inventor</text>
+  <rect x="210" y="450" width="380" height="44" rx="22" fill="#38bdf8" fill-opacity="0.2" stroke="#38bdf8" stroke-width="2"/>
+  <text x="400" y="479" text-anchor="middle" fill="#bae6fd" font-family="system-ui, sans-serif" font-weight="900" font-size="20" letter-spacing="3">SUITE AUTODESK EDU / ANUAL</text>
+  <text x="400" y="558" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="900" font-size="56" letter-spacing="1">Autodesk 1 Año</text>
+  <text x="400" y="618" text-anchor="middle" fill="#38bdf8" font-family="system-ui, sans-serif" font-weight="800" font-size="24" letter-spacing="3">12 MESES · A TU CORREO</text>
+</svg>
