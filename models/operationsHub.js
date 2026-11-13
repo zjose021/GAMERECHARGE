@@ -581,6 +581,8 @@ function createStreamingVaultAccount(payload = {}) {
       ? 47.46
       : /netflix/i.test(platform)
       ? 67.86
+      : /youtube/i.test(platform)
+      ? 24.6
       : 35.0;
   const costBs = Number(Math.max(0, Number.isFinite(parsedCost) ? parsedCost : 0).toFixed(2));
 
@@ -591,12 +593,19 @@ function createStreamingVaultAccount(payload = {}) {
       ? 50.0
       : /netflix/i.test(platform)
       ? 144.0
+      : /youtube/i.test(platform)
+      ? 150.0
       : 45.0;
   const defaultSalePriceBs = Number(Math.max(0, Number.isFinite(parsedSale) ? parsedSale : 50.0).toFixed(2));
 
   for (const p of profiles) {
-    if (p && p.status === 'ocupado' && !p.salePriceBs) {
-      p.salePriceBs = defaultSalePriceBs;
+    if (p) {
+      if (!p.salePriceBs) {
+        p.salePriceBs = defaultSalePriceBs;
+      }
+      if (p.costBs === undefined || p.costBs === null) {
+        p.costBs = costBs;
+      }
     }
   }
 
@@ -618,6 +627,7 @@ function createStreamingVaultAccount(payload = {}) {
     adminOtpPortalUrl,
     costBs,
     defaultSalePriceBs,
+    salePriceBs: defaultSalePriceBs,
     email,
     password,
     providerName,
@@ -630,6 +640,7 @@ function createStreamingVaultAccount(payload = {}) {
     createdAt: payload.createdAt || nowIso,
     expiresAt: expiresIso,
     profiles,
+    slots: profiles,
   };
 }
 
@@ -1517,6 +1528,8 @@ function calculateVaultAccountFinancials(acc = {}, nowMs = Date.now()) {
       ? 47.46
       : platLower.includes('netflix')
       ? 67.86
+      : platLower.includes('youtube')
+      ? 24.6
       : 35.0;
   const costBs = Number(Math.max(0, Number.isFinite(defaultCost) ? defaultCost : 0).toFixed(2));
 
@@ -1524,6 +1537,8 @@ function calculateVaultAccountFinancials(acc = {}, nowMs = Date.now()) {
     ? 50.0
     : platLower.includes('netflix')
     ? 144.0
+    : platLower.includes('youtube')
+    ? 150.0
     : 45.0;
 
   let revenueBs = 0;
@@ -1763,6 +1778,8 @@ function calculateVaultGlobalProfitSummary(streamingVault = [], manualCommission
     const rawProv = String(acc.providerName || 'ResellMe').trim() || 'ResellMe';
     const provCategory = rawProv.toLowerCase().includes('resellme')
       ? 'ResellMe (resellme.xyz)'
+      : rawProv.toLowerCase().includes('tokopro') || rawProv.toLowerCase().includes('nuevo proveedor')
+      ? 'Nuevo Proveedor (TokoPro)'
       : rawProv.toLowerCase().includes('per')
       ? 'Proveedor Perú #1'
       : rawProv.toLowerCase().includes('propia') || rawProv.toLowerCase().includes('local')
@@ -4104,15 +4121,22 @@ function recordProviderPurchaseBatch(db = {}, batchPayload = {}, nowMs = Date.no
       : Number((db.settings && db.settings.euroExchangeRateBs) || 13.6);
   const totalEurWithFee = Number((baseEur + cardFeeEur).toFixed(2));
   const calculatedCostBs = Number((totalEurWithFee * euroRateBs).toFixed(2));
-  const costBs =
+  const rawCostCandidate =
     batchPayload.costBs !== undefined && String(batchPayload.costBs).trim() !== ''
-      ? Number(Number(String(batchPayload.costBs).replace(',', '.')).toFixed(2))
+      ? batchPayload.costBs
+      : batchPayload.totalCostBs !== undefined && String(batchPayload.totalCostBs).trim() !== ''
+      ? batchPayload.totalCostBs
+      : null;
+  const costBs =
+    rawCostCandidate !== null
+      ? Number(Number(String(rawCostCandidate).replace(',', '.')).toFixed(2))
       : calculatedCostBs;
 
   const entry = {
     id: `batch-${nowMs}-${Math.floor(Math.random() * 1000)}`,
-    platform: String(batchPayload.platform || 'Netflix 4K Ultra HD').trim(),
-    email: String(batchPayload.email || '').trim(),
+    platform: String(batchPayload.platform || batchPayload.serviceName || 'Netflix 4K Ultra HD').trim(),
+    accountAlias: String(batchPayload.accountAlias || batchPayload.note || '').trim(),
+    email: String(batchPayload.email || batchPayload.accountEmail || '').trim(),
     providerName: String(batchPayload.providerName || 'ResellMe (resellme.xyz)').trim(),
     baseEur,
     cardFeeEur,
@@ -4539,7 +4563,7 @@ function auditAndSyncStreamingVaultPrices(vaultOrDb = [], settingsArg = {}, rese
       platformLabel: 'YouTube Premium (Cuenta Completa Anual)',
       modality: '👑 Cuenta Completa',
       salePriceBs: Number(sPrices.youtubeAnnualBs || 150),
-      costBs: Number(((1.5 + cardFeeEur) * euroRateBs).toFixed(2)), // 33.86 Bs
+      costBs: Number(sPrices.youtubeProviderCostBs || 24.6), // 24.60 Bs (Nuevo Proveedor)
     },
     disney: {
       platformLabel: 'Disney+ Premium',

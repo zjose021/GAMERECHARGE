@@ -1432,7 +1432,7 @@
         var vaultCatalogDefaults = {
           spotify: { saleMes: 50, saleAnual: 500, cost: 47.46, isFullAccount: true, label: 'Spotify Cuenta Completa' },
           netflix: { saleMes: 35, saleAnual: 144, sale5PAnual: 600, costSlot: 67.86, costFull: 122.26, isFullAccount: false, label: 'Netflix 4K' },
-          youtube: { saleMes: 25, saleAnual: 150, cost: 33.86, isFullAccount: true, label: 'YouTube Premium Cuenta Completa' },
+          youtube: { saleMes: 25, saleAnual: 150, cost: 24.60, isFullAccount: true, label: 'YouTube Premium Cuenta Completa' },
           canva: { saleMes: 25, saleAnual: 75, cost: 40.66, isFullAccount: true, label: 'Canva Pro Cuenta Completa' },
           capcut: { saleMes: 35, saleAnual: 85, cost: 30.00, isFullAccount: true, label: 'CapCut Pro Cuenta Completa' },
           chatgpt: { saleMes: 75, saleAnual: 165, cost: 55.00, isFullAccount: true, label: 'ChatGPT Plus Cuenta Completa' },
@@ -1770,8 +1770,8 @@
 
                   <% if (!item.isFreeForOtherUser) { %>
                     <%
-                      const itemSaleBs = (item.salePriceBs !== undefined && item.salePriceBs !== null) ? Number(item.salePriceBs) : (/netflix/i.test(String(item.productName || '')) ? 144 : 50);
-                      const itemCostBs = (item.costBs !== undefined && item.costBs !== null) ? Number(item.costBs) : (/netflix/i.test(String(item.productName || '')) ? 67.86 : 47.46);
+                      const itemSaleBs = (item.salePriceBs !== undefined && item.salePriceBs !== null) ? Number(item.salePriceBs) : (/youtube/i.test(String(item.productName || '')) ? 150 : /netflix/i.test(String(item.productName || '')) ? 144 : 50);
+                      const itemCostBs = (item.costBs !== undefined && item.costBs !== null) ? Number(item.costBs) : (/youtube/i.test(String(item.productName || '')) ? 24.6 : /netflix/i.test(String(item.productName || '')) ? 67.86 : 47.46);
                       const itemProfitBs = Number((itemSaleBs - itemCostBs).toFixed(2));
                     %>
                     <p class="text-[11px] text-gray-400">
@@ -1825,7 +1825,7 @@
                           type="number"
                           step="0.01"
                           name="salePriceBs"
-                          value="<%= (item.salePriceBs !== undefined && item.salePriceBs !== null) ? Number(item.salePriceBs) : (/netflix/i.test(String(item.productName || '')) ? 144 : 50) %>"
+                          value="<%= (item.salePriceBs !== undefined && item.salePriceBs !== null) ? Number(item.salePriceBs) : (/youtube/i.test(String(item.productName || '')) ? 150 : /netflix/i.test(String(item.productName || '')) ? 144 : 50) %>"
                           class="w-16 bg-transparent text-[11px] text-emerald-300 font-mono font-bold focus:outline-none"
                         />
                       </div>
@@ -1836,7 +1836,7 @@
                           type="number"
                           step="0.01"
                           name="costBs"
-                          value="<%= (item.costBs !== undefined && item.costBs !== null) ? Number(item.costBs) : (/netflix/i.test(String(item.productName || '')) ? 67.86 : 47.46) %>"
+                          value="<%= (item.costBs !== undefined && item.costBs !== null) ? Number(item.costBs) : (/youtube/i.test(String(item.productName || '')) ? 24.6 : /netflix/i.test(String(item.productName || '')) ? 67.86 : 47.46) %>"
                           class="w-16 bg-transparent text-[11px] text-amber-300 font-mono font-bold focus:outline-none"
                         />
                       </div>
@@ -5205,7 +5205,7 @@
         </div>
         <div class="rounded-lg bg-[#090d14] border border-cyan-500/30 px-2.5 py-1.5">
           <span class="text-[10px] text-cyan-300 font-bold block">▶️ YouTube (Cuenta Completa)</span>
-          <span class="text-white">Venta: <strong><%= sPrices.youtubeAnnualBs || 150 %> Bs</strong> · Costo: <strong class="text-amber-300">33.86 Bs</strong></span>
+          <span class="text-white">Venta: <strong><%= sPrices.youtubeAnnualBs || 150 %> Bs</strong> · Costo: <strong class="text-amber-300">24.60 Bs</strong></span>
         </div>
         <div class="rounded-lg bg-[#090d14] border border-indigo-500/30 px-2.5 py-1.5">
           <span class="text-[10px] text-indigo-300 font-bold block">🏰 Disney+ / Max / Prime</span>
@@ -5661,7 +5661,7 @@
           <select
             name="platform"
             id="vault-add-platform-select"
-            onchange="(function(sel){ var customWrap = document.getElementById('vault-custom-platform-wrap'); if(customWrap){ customWrap.classList.toggle('hidden', sel.value !== 'otra'); } var val = String(sel.value || '').toLowerCase(); var profSel = document.getElementById('vault-add-total-profiles-select'); var costInp = document.getElementById('vault-add-cost-bs-input'); var saleInp = sel.form && sel.form.querySelector('input[name=salePriceBs]'); var isFull = val.indexOf('spotify') !== -1 || val.indexOf('youtube') !== -1 || val.indexOf('canva') !== -1 || val.indexOf('capcut') !== -1 || val.indexOf('chatgpt') !== -1; if(profSel){ profSel.value = isFull ? 'cuenta_completa' : '5'; } if(val.indexOf('spotify') !== -1){ if(costInp) costInp.value = '47.46'; if(saleInp) saleInp.value = '50.00'; } else if(val.indexOf('netflix') !== -1){ if(costInp) costInp.value = '67.86'; if(saleInp) saleInp.value = '144.00'; } else if(val.indexOf('youtube') !== -1){ if(costInp) costInp.value = '33.86'; if(saleInp) saleInp.value = '150.00'; } else if(val.indexOf('canva') !== -1){ if(costInp) costInp.value = '40.66'; if(saleInp) saleInp.value = '75.00'; } })(this)"
+            onchange="(function(sel){ var customWrap = document.getElementById('vault-custom-platform-wrap'); if(customWrap){ customWrap.classList.toggle('hidden', sel.value !== 'otra'); } var val = String(sel.value || '').toLowerCase(); var profSel = document.getElementById('vault-add-total-profiles-select'); var costInp = document.getElementById('vault-add-cost-bs-input'); var saleInp = sel.form && sel.form.querySelector('input[name=salePriceBs]'); var provSel = sel.form && sel.form.querySelector('select[name=providerName]'); var isFull = val.indexOf('spotify') !== -1 || val.indexOf('youtube') !== -1 || val.indexOf('canva') !== -1 || val.indexOf('capcut') !== -1 || val.indexOf('chatgpt') !== -1; if(profSel){ profSel.value = isFull ? 'cuenta_completa' : '5'; } if(val.indexOf('spotify') !== -1){ if(costInp) costInp.value = '47.46'; if(saleInp) saleInp.value = '50.00'; } else if(val.indexOf('netflix') !== -1){ if(costInp) costInp.value = '67.86'; if(saleInp) saleInp.value = '144.00'; } else if(val.indexOf('youtube') !== -1){ if(costInp) costInp.value = '24.60'; if(saleInp) saleInp.value = '150.00'; if(provSel) provSel.value = 'Nuevo Proveedor (TokoPro)'; } else if(val.indexOf('canva') !== -1){ if(costInp) costInp.value = '40.66'; if(saleInp) saleInp.value = '75.00'; } })(this)"
             class="w-full px-3 py-2 rounded-lg bg-[#121722] border border-purple-400/40 text-xs text-white font-semibold focus:border-purple-400 focus:outline-none"
           >
             <% allVaultPlatformOptions.forEach(function(platName) { %>
@@ -5735,6 +5735,7 @@
             class="w-full sm:w-44 px-3 py-1.5 rounded-lg bg-[#121722] border border-indigo-400/40 text-xs text-indigo-200 font-bold"
             title="Proveedor donde compraste la cuenta"
           >
+            <option value="Nuevo Proveedor (TokoPro)">⚡ Nuevo Proveedor (TokoPro · 24.60 Bs)</option>
             <option value="ResellMe (resellme.xyz)" selected>🌍 ResellMe (Tarjeta +0.99€)</option>
             <option value="ResellMe (Saldo)">💶 ResellMe (Con Saldo)</option>
             <option value="Proveedor Perú #1">🇵🇪 Proveedor Perú #1</option>
@@ -6373,7 +6374,8 @@
                   <div>
                     <label class="block text-[10px] uppercase text-indigo-300 mb-0.5">📦 Proveedor</label>
                     <select name="providerName" class="w-full px-2 py-1 rounded bg-[#0b0e14] border border-indigo-400/40 text-xs text-indigo-200 font-bold">
-                      <option value="ResellMe (resellme.xyz)" <%= !acc.providerName || String(acc.providerName).includes('ResellMe') ? 'selected' : '' %>>🌍 ResellMe (Tarjeta +0.99€)</option>
+                      <option value="Nuevo Proveedor (TokoPro)" <%= String(acc.providerName || '').toLowerCase().includes('tokopro') || String(acc.providerName || '').toLowerCase().includes('nuevo proveedor') ? 'selected' : '' %>>⚡ Nuevo Proveedor (TokoPro)</option>
+                      <option value="ResellMe (resellme.xyz)" <%= !acc.providerName || String(acc.providerName).includes('ResellMe (resellme.xyz)') ? 'selected' : '' %>>🌍 ResellMe (Tarjeta +0.99€)</option>
                       <option value="ResellMe (Saldo)" <%= acc.providerName === 'ResellMe (Saldo)' ? 'selected' : '' %>>💶 ResellMe (Saldo)</option>
                       <option value="Proveedor Perú #1" <%= String(acc.providerName || '').includes('Per') ? 'selected' : '' %>>🇵🇪 Proveedor Perú #1</option>
                       <option value="Cuenta Propia / Local" <%= String(acc.providerName || '').includes('Propia') ? 'selected' : '' %>>🇧🇴 Cuenta Propia / Local</option>

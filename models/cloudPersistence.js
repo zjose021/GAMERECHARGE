@@ -336,16 +336,25 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
 
   merged.manualRenewals = Array.from(renewalMap.values()).map((r) => {
     const isNf = /netflix/i.test(String(r.productName || ''));
+    const isYt = /youtube/i.test(String(r.productName || ''));
     return {
       ...r,
       salePriceBs:
         r.salePriceBs !== undefined && r.salePriceBs !== null
           ? Number(r.salePriceBs)
+          : isYt
+          ? 150
           : isNf
           ? 144
           : 50,
       costBs:
-        r.costBs !== undefined && r.costBs !== null ? Number(r.costBs) : isNf ? 67.86 : 47.46,
+        r.costBs !== undefined && r.costBs !== null
+          ? Number(r.costBs)
+          : isYt
+          ? 24.6
+          : isNf
+          ? 67.86
+          : 47.46,
     };
   });
 
@@ -365,12 +374,17 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
   merged.streamingVault = cloudVault.map((acc) => {
     const localAcc = localVaultMap.get(acc.id);
     const isNetflix = /netflix/i.test(String(acc.serviceName || acc.platform || ''));
-    const defaultCost = localAcc?.costBs ?? (isNetflix ? 67.86 : 47.46);
+    const isYoutube = /youtube/i.test(String(acc.serviceName || acc.platform || ''));
+    const defaultCost = localAcc?.costBs ?? (isYoutube ? 24.6 : isNetflix ? 67.86 : 47.46);
     const defaultSale =
-      localAcc?.defaultSalePriceBs ?? localAcc?.salePriceBs ?? (isNetflix ? 144 : 50);
+      localAcc?.defaultSalePriceBs ?? localAcc?.salePriceBs ?? (isYoutube ? 150 : isNetflix ? 144 : 50);
     const accCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
     const accSale =
-      acc.salePriceBs !== undefined && acc.salePriceBs !== null ? Number(acc.salePriceBs) : defaultSale;
+      acc.defaultSalePriceBs !== undefined && acc.defaultSalePriceBs !== null
+        ? Number(acc.defaultSalePriceBs)
+        : acc.salePriceBs !== undefined && acc.salePriceBs !== null
+        ? Number(acc.salePriceBs)
+        : defaultSale;
 
     const rawProfiles =
       Array.isArray(acc.profiles) && acc.profiles.length > 0

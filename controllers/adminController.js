@@ -3130,19 +3130,23 @@ async function addStreamingVaultAccount(req, res) {
       if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
       data.streamingVault.unshift(newVaultAcc);
 
-      // #39: Registrar lote en el historial de precios de compra de ResellMe (conservando costo histórico fijo)
+      // #39: Registrar lote en el historial de precios de compra de proveedores (conservando costo histórico fijo)
       recordProviderPurchaseBatch(data, {
+        platform: newVaultAcc.platform,
         serviceName: newVaultAcc.platform,
+        accountAlias: newVaultAcc.accountAlias || '',
         planName: newVaultAcc.accountModeLabel,
-        providerName: newVaultAcc.providerName || 'ResellMe',
-        baseEur: req.body && req.body.baseEur !== undefined ? req.body.baseEur : 4,
+        providerName: newVaultAcc.providerName || 'Nuevo Proveedor (TokoPro)',
+        baseEur: req.body && req.body.baseEur !== undefined ? req.body.baseEur : 0,
         cardFeeEur:
           data.settings && data.settings.providerCardFeeEur !== undefined
             ? data.settings.providerCardFeeEur
             : 0.99,
         euroRateBs: (data.settings && data.settings.euroExchangeRateBs) || 13.6,
+        costBs: newVaultAcc.costBs,
         totalCostBs: newVaultAcc.costBs,
         unitsBought: 1,
+        email: newVaultAcc.email,
         accountEmail: newVaultAcc.email,
         note: newVaultAcc.accountAlias || '',
       });
