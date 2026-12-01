@@ -4,15 +4,15 @@
   <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
 
   <div class="relative z-10 max-w-[1200px] mx-auto space-y-8">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-theme-subtle pb-5">
       <div>
-        <a href="/#catalogo" class="text-xs text-gray-400 hover:text-white transition-colors">
+        <a href="/#explorar-categorias" class="text-xs font-mono text-slate-400 hover:text-white transition-colors">
           ← Volver al Catálogo
         </a>
         <h1 class="font-display font-black text-2xl sm:text-3xl text-white mt-1">
-          🛒 Carrito Multi-Compra · <span class="text-neon">GAMERECHARGES</span>
+          🛒 Carrito Multi-Compra · <span class="text-gold-gradient">GAMERECHARGES</span>
         </h1>
-        <p class="text-xs text-gray-400 mt-1">
+        <p class="text-xs text-slate-400 mt-1">
           Compra varios paquetes o servicios en un solo pedido y paga con tus Créditos o mediante un único QR oficial.
         </p>
       </div>
@@ -28,17 +28,17 @@
     </div>
 
     <!-- ESTADO VACÍO (Si no hay productos en el carrito) -->
-    <div id="cart-empty-state" class="hidden rounded-3xl bg-[#11151d] border border-white/10 p-12 text-center space-y-4">
-      <div class="w-20 h-20 mx-auto rounded-full bg-cyan-500/10 border border-cyan-400/20 flex items-center justify-center text-3xl text-neon">
+    <div id="cart-empty-state" class="hidden rounded-3xl bg-slate-950/90 border border-theme-subtle p-12 text-center space-y-4">
+      <div class="w-20 h-20 mx-auto rounded-full bg-gold-gradient-soft border border-theme-glow flex items-center justify-center text-3xl">
         🛒
       </div>
       <h2 class="font-display font-black text-xl text-white">Tu carrito está vacío</h2>
-      <p class="text-xs sm:text-sm text-gray-400 max-w-md mx-auto">
+      <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
         Explora nuestros videojuegos, cuentas de streaming y gift cards y agrega todo lo que quieras con el botón <strong>"🛒 Agregar al Carrito"</strong>.
       </p>
       <a
-        href="/#catalogo"
-        class="btn-neon inline-flex items-center gap-2 px-6 py-3 rounded-xl font-display font-black text-xs uppercase tracking-wider"
+        href="/#explorar-categorias"
+        class="btn-gold-capsule inline-flex items-center gap-2 px-7 py-3 text-xs tracking-widest"
       >
         <span>🌟 Explorar Catálogo</span>
       </a>
@@ -49,8 +49,42 @@
       
       <!-- COLUMNA IZQUIERDA: LISTA DE PRODUCTOS -->
       <div class="lg:col-span-2 space-y-4">
+        <!-- COMERCIAL #4: PROGRESO DE DESCUENTO AUTOMÁTICO POR COMBO -->
+        <div
+          id="cart-combo-progress-banner"
+          class="rounded-2xl bg-[#0d1724] border border-amber-400/35 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+        >
+          <div>
+            <span id="cart-combo-progress-title" class="font-display font-bold text-amber-300 block">
+              Completa tu combo y ahorra hasta 25,00 Bs
+            </span>
+            <p id="cart-combo-progress-hint" class="text-slate-300 mt-0.5">
+              2 productos: -8,00 Bs · 3 productos: -15,00 Bs · 4+ productos: -25,00 Bs
+            </p>
+          </div>
+          <span id="cart-combo-progress-badge" class="font-mono font-bold text-xs text-emerald-300 shrink-0"></span>
+        </div>
+
         <div id="cart-items-container" class="space-y-3">
           <!-- Renderizado dinámico con JS -->
+        </div>
+
+        <!-- COMERCIAL #4: SUGERENCIAS CROSS-SELL EN 1 CLIC -->
+        <div
+          id="cart-cross-sell-box"
+          class="hidden rounded-2xl bg-[#0b131f] border border-sky-300/20 p-4 sm:p-5 space-y-3"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-[#56ccf2] block">
+                Completa tu Combo Dúo o Trío
+              </span>
+              <h3 class="font-display font-bold text-sm sm:text-base text-white">
+                Agrega 1 servicio más y activa el descuento automático
+              </h3>
+            </div>
+          </div>
+          <div id="cart-cross-sell-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
         </div>
       </div>
 
@@ -65,6 +99,12 @@
             <div class="flex items-center justify-between text-gray-300">
               <span>Subtotal:</span>
               <strong id="cart-subtotal-bs" class="font-mono text-sm text-white">0,00 Bs</strong>
+            </div>
+
+            <!-- Descuento Automático de Combo (Comercial #1 y #4) -->
+            <div id="cart-combo-row" class="hidden flex items-center justify-between text-amber-300 font-semibold">
+              <span id="cart-combo-label">Combo Dúo (-8 Bs):</span>
+              <strong id="cart-combo-discount" class="font-mono text-sm">-0,00 Bs</strong>
             </div>
 
             <!-- Descuento por Cupón Promocional (Feature 5) -->
@@ -180,38 +220,38 @@
             ></div>
           </div>
 
-          <!-- BOTONES DE CHECKOUT -->
-          <div class="pt-4 border-t border-white/10 space-y-3">
+          <!-- BOTONES DE CHECKOUT (CÁPSULA OVALADA) -->
+          <div class="pt-4 border-t border-theme-subtle space-y-3">
             <% if (!user) { %>
               <a
                 href="/login?redirect=/carrito"
-                class="btn-neon w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider block text-center"
+                class="btn-gold-capsule w-full py-3.5 px-5 text-xs tracking-widest block text-center"
               >
-                🔑 Iniciar Sesión para Finalizar Pedido
+                <span>🔑 Iniciar Sesión para Finalizar Pedido</span>
               </a>
             <% } else { %>
               <button
                 type="button"
                 id="btn-checkout-credits"
                 onclick="window.submitCartOrder('credits')"
-                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+                class="btn-gold-capsule w-full py-3.5 px-5 text-xs tracking-widest cursor-pointer"
               >
-                💳 Pagar con Créditos (<%= formatBs(user.credits || 0) %> Bs Disp.)
+                <span>💳 Pagar con Créditos (<%= formatBs(user.credits || 0) %> Bs Disp.)</span>
               </button>
 
               <button
                 type="button"
                 id="btn-checkout-qr"
                 onclick="window.openCartQrModal()"
-                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-[#141a24] hover:bg-[#1d2533] border border-cyan-400/30 text-neon transition-all cursor-pointer"
+                class="btn-outline-capsule w-full py-3 px-5 text-xs tracking-widest cursor-pointer"
               >
-                📱 Pagar por QR Oficial / Yape
+                <span>📱 Pagar por QR Oficial / Yape</span>
               </button>
               <button
                 type="button"
                 id="btn-checkout-binance"
                 onclick="window.openCartBinanceModal()"
-                class="w-full py-3 px-4 rounded-xl font-display font-black text-xs uppercase tracking-wider bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 transition-all cursor-pointer flex items-center justify-center gap-2"
+                class="btn-category-capsule w-full py-3 px-5 text-xs tracking-widest bg-gradient-to-r from-amber-200 via-amber-400 to-amber-700 text-slate-950 cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>🪙 Pagar con Binance Pay (USDT)</span>
               </button>
@@ -384,6 +424,7 @@
   window.userCreditsAvailable = <%= user ? (user.credits || 0) : 0 %>;
   window.activeCoupon = null;
   window.currentFinalCartTotalBs = 0;
+  window.CART_CROSS_SELL_CATALOG = <%- JSON.stringify(typeof cartCrossSellSuggestions !== 'undefined' && Array.isArray(cartCrossSellSuggestions) ? cartCrossSellSuggestions : []) %>;
 
   function getCart() {
     try {
@@ -460,25 +501,117 @@
       `).join('');
     }
 
+    renderCartCrossSell(cart);
     recalcCartTotals();
+  }
+
+  window.addCrossSellToCart = function(slug) {
+    const found = (window.CART_CROSS_SELL_CATALOG || []).find(function (s) { return s.gameSlug === slug; });
+    if (!found) return;
+    const cart = getCart();
+    cart.push({
+      gameSlug: found.gameSlug,
+      gameName: found.gameName,
+      section: found.section || 'streaming',
+      image: found.image || '',
+      packageId: found.packageId,
+      packageName: found.packageName,
+      priceBs: Number(found.priceBs || 0),
+      playerId: 'Coordinar en entrega'
+    });
+    saveCart(cart);
+  };
+
+  function renderCartCrossSell(cart) {
+    const box = document.getElementById('cart-cross-sell-box');
+    const grid = document.getElementById('cart-cross-sell-grid');
+    if (!box || !grid) return;
+    const inCartSlugs = new Set((cart || []).map(function (it) { return String(it.gameSlug || '').toLowerCase(); }));
+    const suggestions = (window.CART_CROSS_SELL_CATALOG || [])
+      .filter(function (s) { return !inCartSlugs.has(String(s.gameSlug || '').toLowerCase()); })
+      .slice(0, 3);
+
+    if (suggestions.length === 0) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    grid.innerHTML = suggestions.map(function (s) {
+      return `
+        <div class="rounded-xl bg-slate-950/90 border border-white/10 p-3 flex flex-col justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${s.image || '/img/freefire.svg'}" alt="${s.gameName}" class="w-10 h-10 rounded-lg object-cover border border-white/10 shrink-0" referrerpolicy="no-referrer" />
+            <div class="min-w-0">
+              <p class="font-display font-bold text-xs text-white truncate">${s.gameName}</p>
+              <p class="text-[11px] text-slate-400 truncate">${s.packageName}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+            <span class="font-mono font-bold text-xs text-[#56ccf2] tabular-nums">${Number(s.priceBs).toFixed(2).replace('.', ',')} Bs</span>
+            <button
+              type="button"
+              data-cross-sell-add="${s.gameSlug}"
+              onclick="window.addCrossSellToCart('${s.gameSlug}')"
+              class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#041019] font-display font-bold text-[11px] cursor-pointer transition-colors"
+            >
+              + Agregar
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   window.recalcCartTotals = function() {
     const cart = getCart();
-    const rawSubtotal = cart.reduce((sum, item) => sum + (Number(item.priceBs) || 0), 0);
+    const count = cart.length;
+    const rawSubtotal = Number(cart.reduce((sum, item) => sum + (Number(item.priceBs) || 0), 0).toFixed(2));
+
+    // Descuento automático por Combo (Comercial #1 y #4)
+    let rawComboDiscount = 0;
+    let comboTierLabel = 'Sin combo activo';
+    let comboHint = 'Agrega 1 servicio más para activar el Combo Dúo (-8,00 Bs).';
+    if (count === 2) {
+      rawComboDiscount = 8;
+      comboTierLabel = 'Combo Dúo (-8 Bs)';
+      comboHint = 'Combo Dúo aplicado. Agrega 1 servicio más y sube a -15,00 Bs (Combo Trío).';
+    } else if (count === 3) {
+      rawComboDiscount = 15;
+      comboTierLabel = 'Combo Trío (-15 Bs)';
+      comboHint = 'Combo Trío aplicado. Agrega 1 más para activar el Mega Pack (-25,00 Bs).';
+    } else if (count >= 4) {
+      rawComboDiscount = 25;
+      comboTierLabel = 'Mega Pack (-25 Bs)';
+      comboHint = 'Descuento máximo de Mega Pack aplicado automáticamente.';
+    }
+    const maxComboCap = Number((rawSubtotal * 0.35).toFixed(2));
+    const discountCombo = rawSubtotal > 1 ? Number(Math.min(rawComboDiscount, maxComboCap).toFixed(2)) : 0;
+
+    const progressTitle = document.getElementById('cart-combo-progress-title');
+    const progressHint = document.getElementById('cart-combo-progress-hint');
+    const progressBadge = document.getElementById('cart-combo-progress-badge');
+    if (progressTitle) {
+      progressTitle.textContent = discountCombo > 0 ? `${comboTierLabel} activo` : 'Completa tu combo y ahorra en Bs';
+    }
+    if (progressHint) progressHint.textContent = comboHint;
+    if (progressBadge) {
+      progressBadge.textContent = discountCombo > 0 ? `-${discountCombo.toFixed(2).replace('.', ',')} Bs` : `${count}/2 para -8 Bs`;
+    }
+
+    let remainingAfterCombo = Math.max(0, Number((rawSubtotal - discountCombo).toFixed(2)));
     let discountCoupon = 0;
     let discountGp = 0;
 
-    // Cupón
+    // Cupón (sobre subtotal restante tras combo)
     if (window.activeCoupon) {
-      if (window.activeCoupon.discountType === 'percent') {
-        discountCoupon = Number(((rawSubtotal * window.activeCoupon.discountValue) / 100).toFixed(2));
+      if (window.activeCoupon.discountType === 'percent' || window.activeCoupon.discountType === 'percentage') {
+        discountCoupon = Number(((remainingAfterCombo * window.activeCoupon.discountValue) / 100).toFixed(2));
       } else {
-        discountCoupon = Math.min(rawSubtotal, window.activeCoupon.discountValue);
+        discountCoupon = Math.min(remainingAfterCombo, window.activeCoupon.discountValue);
       }
     }
 
-    let remaining = Math.max(0, rawSubtotal - discountCoupon);
+    let remaining = Math.max(0, Number((remainingAfterCombo - discountCoupon).toFixed(2)));
 
     // GP (10,000 GP = 1 Bs)
     const useGpCheckbox = document.getElementById('cart-use-gp-checkbox');
@@ -487,12 +620,25 @@
       discountGp = Math.min(Math.floor(remaining), maxGpBs);
     }
 
-    const finalTotal = Math.max(0.5, remaining - discountGp);
+    const finalTotal = Math.max(0.5, Number((remaining - discountGp).toFixed(2)));
     window.currentFinalCartTotalBs = finalTotal;
     const earnedGp = Math.floor((finalTotal / 4) * 10);
 
     const subtotalEl = document.getElementById('cart-subtotal-bs');
     if (subtotalEl) subtotalEl.textContent = rawSubtotal.toFixed(2).replace('.', ',') + ' Bs';
+
+    const comboRow = document.getElementById('cart-combo-row');
+    const comboLabelEl = document.getElementById('cart-combo-label');
+    const comboDiscountEl = document.getElementById('cart-combo-discount');
+    if (comboRow && comboDiscountEl) {
+      if (discountCombo > 0) {
+        comboRow.classList.remove('hidden');
+        if (comboLabelEl) comboLabelEl.textContent = comboTierLabel + ':';
+        comboDiscountEl.textContent = '-' + discountCombo.toFixed(2).replace('.', ',') + ' Bs';
+      } else {
+        comboRow.classList.add('hidden');
+      }
+    }
 
     const couponRow = document.getElementById('cart-coupon-row');
     const couponDiscountEl = document.getElementById('cart-coupon-discount');

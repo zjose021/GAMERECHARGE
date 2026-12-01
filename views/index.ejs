@@ -18,100 +18,238 @@
     : '59174652185';
 %>
 
-<!-- PORTADA PRINCIPAL ESTILO RESELLME -->
-<section class="relative overflow-hidden py-8 md:py-14 border-b border-sky-200/[0.08]">
-  <div class="container mx-auto px-4 max-w-6xl relative z-10">
+<!-- ========================================================================= -->
+<!-- 1. SECCIÓN HERO CON DEGRADADO MONOCROMÁTICO INTERCAMBIABLE                -->
+<!-- ========================================================================= -->
+<section class="relative overflow-hidden border-b border-theme-subtle">
+  <!-- Orbes luminosos sincronizados con el degradado monocromático elegido por el cliente -->
+  <div class="pointer-events-none absolute -top-36 left-1/4 w-[620px] h-[340px] hero-orb-primary blur-[130px] rounded-full"></div>
+  <div class="pointer-events-none absolute bottom-0 right-10 w-[560px] h-[320px] hero-orb-secondary blur-[130px] rounded-full"></div>
+
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 md:py-12 relative z-10">
+    <% if (typeof activeFlashCoupon !== 'undefined' && activeFlashCoupon) { %>
+      <div
+        id="flash-coupon-banner"
+        data-flash-expires-at="<%= activeFlashCoupon.expiresAt || '' %>"
+        class="mb-6 rounded-3xl bg-slate-950/95 border-2 border-theme-glow px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_14px_40px_rgba(0,0,0,0.65)]"
+      >
+        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-gold-gradient flex items-center justify-center font-display font-black text-lg shrink-0 shadow-lg">
+            ⚡
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-gold-gradient-soft border border-theme-glow text-[10px] font-mono font-bold uppercase tracking-widest text-theme-light">
+                CUPÓN RELÁMPAGO ACTIVO
+              </span>
+              <% if (activeFlashCoupon.remainingUses !== null) { %>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-mono text-[10px] font-bold">
+                  Quedan <%= activeFlashCoupon.remainingUses %> usos
+                </span>
+              <% } %>
+            </div>
+            <p class="font-display font-bold text-sm sm:text-base text-white mt-1">
+              <%= activeFlashCoupon.flashBannerText || ('Ahorra ' + (activeFlashCoupon.discountType === 'percentage' ? activeFlashCoupon.discountValue + '%' : activeFlashCoupon.discountValue + ' Bs') + ' extra en tu compra con el código:') %>
+              <span class="font-mono font-black text-gold-gradient tracking-wider ml-1"><%= activeFlashCoupon.code %></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <% if (activeFlashCoupon.expiresAt) { %>
+            <div class="px-4 py-2 rounded-full bg-slate-900 border border-theme-subtle font-mono text-xs flex items-center gap-2">
+              <span class="text-slate-400 text-[10px] uppercase">TERMINA EN:</span>
+              <strong id="flash-coupon-countdown" class="text-theme-light text-sm tabular-nums tracking-wider">--:--:--</strong>
+            </div>
+          <% } %>
+          <button
+            type="button"
+            id="btn-copy-flash-coupon"
+            data-copy-text="<%= activeFlashCoupon.code %>"
+            onclick="(function(btn){ var code = btn.getAttribute('data-copy-text'); if (navigator.clipboard) { navigator.clipboard.writeText(code).catch(function(){}); } btn.textContent = '✓ COPIADO: ' + code; setTimeout(function(){ btn.textContent = '📋 COPIAR CÓDIGO'; }, 2400); })(this)"
+            class="btn-gold-capsule px-5 py-2.5 text-xs tracking-wider cursor-pointer"
+          >
+            📋 COPIAR CÓDIGO
+          </button>
+        </div>
+      </div>
+      <script>
+        (function initFlashCouponCountdown() {
+          var banner = document.getElementById('flash-coupon-banner');
+          var el = document.getElementById('flash-coupon-countdown');
+          if (!banner || !el) return;
+          var expIso = banner.getAttribute('data-flash-expires-at');
+          if (!expIso) return;
+          var targetMs = new Date(expIso).getTime();
+          if (!Number.isFinite(targetMs)) return;
+
+          function tick() {
+            var diff = Math.max(0, targetMs - Date.now());
+            if (diff <= 0) {
+              el.textContent = '00:00:00';
+              banner.classList.add('hidden');
+              return;
+            }
+            var totalSec = Math.floor(diff / 1000);
+            var hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            var mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            var secs = String(totalSec % 60).padStart(2, '0');
+            el.textContent = hrs + ':' + mins + ':' + secs;
+          }
+          tick();
+          setInterval(tick, 1000);
+        })();
+      </script>
+    <% } %>
+
     <% if (giftSuccess) { %>
-      <div class="mb-6 p-4 rounded-2xl bg-[#0c2231] border border-sky-300/30 text-[#d8ecf8] flex items-center justify-between gap-4">
+      <div class="mb-6 p-4 rounded-2xl bg-slate-900/95 border border-theme-glow text-slate-100 flex items-center justify-between gap-4 font-mono text-xs shadow-lg">
         <div class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-xl bg-[#56ccf2]/20 border border-[#56ccf2]/40 flex items-center justify-center text-[#56ccf2] font-bold">✓</span>
-          <p class="text-sm font-medium">¡Código canjeado! Se acreditaron +<%= Number(giftAmount || 0).toFixed(2) %> Créditos (<%= currency %>) en tu cuenta.</p>
+          <span class="w-7 h-7 rounded-full bg-gold-gradient flex items-center justify-center font-bold shrink-0">✓</span>
+          <p>CÓDIGO CANJEADO: +<%= Number(giftAmount || 0).toFixed(2) %> CRÉDITOS (<%= currency %>) ACREDITADOS EN TU BILLETERA.</p>
         </div>
       </div>
     <% } %>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-      <!-- Columna Izquierda: Presentación Editorial Estilo ResellMe -->
-      <div class="lg:col-span-7">
-        <div class="py-2 sm:py-4">
-          <div class="flex items-center gap-3 mb-5">
-            <span class="w-2 h-2 rounded-full bg-[#ef4444] shrink-0"></span>
-            <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] text-[#b8d0e4]">
-              TIENDA OFICIAL BOLIVIA · PRECIO FINAL EN BS SIN RECARGOS
-            </span>
-            <span class="hidden sm:block h-px w-16 bg-gradient-to-r from-sky-300/30 to-transparent"></span>
+    <!-- PANEL SUPERIOR HERO + CONSOLA DE RASTREO Y BILLETERA -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden border border-theme-subtle bg-slate-950/90 shadow-[0_28px_70px_rgba(0,0,0,0.88)] backdrop-blur-xl">
+      
+      <!-- Columna Hero Principal (8 columnas) -->
+      <div class="lg:col-span-8 p-6 sm:p-10 lg:p-12 border-b lg:border-b-0 lg:border-r border-theme-subtle flex flex-col justify-between relative overflow-hidden">
+        <!-- Selector rápido de tema visible también en el Hero para el cliente -->
+        <div class="hidden sm:flex items-center gap-2 absolute top-6 right-6 text-[10px] font-mono uppercase tracking-widest text-slate-400">
+          <span>COLOR:</span>
+          <button type="button" onclick="window.setGoldGradientTheme('gold')" class="w-4 h-4 rounded-full bg-gradient-to-r from-amber-200 via-amber-400 to-amber-700 hover:scale-110 transition-transform cursor-pointer" title="Dorado"></button>
+          <button type="button" onclick="window.setGoldGradientTheme('red')" class="w-4 h-4 rounded-full bg-gradient-to-r from-red-300 via-red-500 to-red-800 hover:scale-110 transition-transform cursor-pointer" title="Rojo"></button>
+          <button type="button" onclick="window.setGoldGradientTheme('cyan')" class="w-4 h-4 rounded-full bg-gradient-to-r from-cyan-200 via-cyan-400 to-cyan-700 hover:scale-110 transition-transform cursor-pointer" title="Cian"></button>
+          <button type="button" onclick="window.setGoldGradientTheme('green')" class="w-4 h-4 rounded-full bg-gradient-to-r from-emerald-200 via-emerald-500 to-emerald-800 hover:scale-110 transition-transform cursor-pointer" title="Verde"></button>
+        </div>
+
+        <div>
+          <!-- Etiqueta limpia sin cápsula de relleno -->
+          <div class="flex items-center gap-2 mb-5 text-xs font-mono text-theme-light">
+            <span>Bolivia</span>
+            <span class="text-slate-600" aria-hidden="true">·</span>
+            <span>Precio final en Bs sin recargos</span>
           </div>
 
-          <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold tracking-tight text-white leading-[1.05] mb-5">
+          <!-- Titular monumental con degradado del mismo color (claro a oscuro) -->
+          <h1 class="font-display text-3xl sm:text-5xl lg:text-[3.45rem] font-extrabold tracking-tight text-white leading-[1.04] mb-5 text-balance">
             Recargas Gamer,<br />
-            <span class="text-[#56ccf2] drop-shadow-[0_0_24px_rgba(86,204,242,0.38)]">Streaming 4K</span> &amp;<br />
-            Software.
+            <span class="text-gold-gradient">Streaming 4K</span> y Software
           </h1>
 
-          <p class="text-[#b8d0e4] text-sm sm:text-base leading-relaxed max-w-xl mb-7 font-medium">
-            Recargas directas por ID, cuentas de Streaming (<strong class="text-white font-bold">Netflix, Spotify, Disney+, Max, YouTube</strong>) y licencias de <strong class="text-white font-bold">CapCut Pro, Canva Pro y Autodesk</strong> con pago inmediato por QR Simple Bolivia, Yape o Binance Pay.
+          <!-- Párrafo descriptivo en gris claro -->
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mb-8">
+            Recargas directas por ID, cuentas de Streaming (<strong class="text-white font-semibold">Netflix 4K, Spotify, YouTube Premium, Disney+, Max</strong>) y licencias originales (<strong class="text-white font-semibold">CapCut Pro, Canva Pro, Autodesk, Windows 11 Pro</strong>) con pago inmediato por QR Simple Bolivia, Yape o Binance Pay.
           </p>
 
+          <!-- Sub-Matriz de Métricas en Vivo -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+            <div class="p-3.5 rounded-2xl border border-theme-subtle bg-slate-900/70">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">TASA OFICIAL</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-gold-gradient tabular-nums">1$ = <%= (typeof settings !== 'undefined' && settings && settings.usdExchangeRate) ? Number(settings.usdExchangeRate).toFixed(2) : '12.30' %> Bs</span>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-cyan-500/25 bg-slate-900/70">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">ENTREGAS REALES</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-cyan-300 tabular-nums"><%= rm.totalRealDeliveries %>+</span>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-red-500/25 bg-slate-900/70">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">STOCK BÓVEDA 4K</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-red-400 tabular-nums"><%= rm.vaultAvailableSlots || rm.vaultAvailableAccounts || 'ACTIVO' %></span>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-emerald-500/25 bg-slate-900/70">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">COMISIÓN EXTRA</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-emerald-300 tabular-nums">0.00 Bs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Acción con Botones Cápsula Ovalados en Degradado Monocromático por Categoría -->
+        <div class="pt-6 border-t border-theme-subtle flex flex-wrap items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
-            <a href="/catalogo/juegos" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#38bdf8] hover:bg-[#7dd3fc] text-[#041019] font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-sky-500/25 transition-all">
-              <span>🎮 Videojuegos</span>
+            <a href="#explorar-categorias" class="btn-gold-capsule px-6 py-3.5 text-xs tracking-widest">
+              <span>EXPLORAR CATÁLOGO ↓</span>
             </a>
-            <a href="/catalogo/streaming" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-rose-600/25 transition-all">
-              <span>🎬 Streaming</span>
+            <a href="/catalogo/juegos" class="btn-category-capsule inline-flex items-center gap-2 px-5 py-3.5 bg-gradient-to-r from-cyan-300 via-cyan-500 to-cyan-700 text-slate-950 shadow-[0_8px_22px_-6px_rgba(6,182,212,0.55)] text-xs tracking-widest">
+              <span>VIDEOJUEGOS</span>
             </a>
-            <a href="/catalogo/software" class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/30 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-indigo-600/20 transition-all">
-              <span>💻 CapCut &amp; Software</span>
+            <a href="/catalogo/streaming" class="btn-category-capsule inline-flex items-center gap-2 px-5 py-3.5 bg-gradient-to-r from-red-400 via-red-600 to-red-800 text-white shadow-[0_8px_22px_-6px_rgba(220,38,38,0.58)] text-xs tracking-widest">
+              <span>STREAMING 4K</span>
+            </a>
+            <a href="/catalogo/software" class="btn-category-capsule inline-flex items-center gap-2 px-5 py-3.5 bg-gradient-to-r from-blue-400 via-blue-600 to-blue-800 text-white shadow-[0_8px_22px_-6px_rgba(37,99,235,0.55)] text-xs tracking-widest">
+              <span>SOFTWARE</span>
             </a>
           </div>
+          <a href="/proofs" class="btn-outline-capsule px-4 py-2 text-[11px] font-mono tracking-widest">
+            <span class="w-2 h-2 bg-theme-dot rounded-full"></span>
+            <span>#PROOFS (<%= rm.totalRealDeliveries %>) →</span>
+          </a>
         </div>
       </div>
 
-      <!-- Columna Derecha: Buscador Rápido de Pedidos + Billetera (Tarjetas Oscuras Mate Estilo ResellMe) -->
-      <div class="lg:col-span-5 space-y-4">
-        <div class="bg-[#0a1622]/90 border border-sky-300/15 rounded-2xl p-5 sm:p-6 shadow-2xl">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#56ccf2]">🔍 Consultar mi Pedido</span>
-            <a href="/estado" class="text-[11px] font-medium text-[#9bb0c4] hover:text-white transition-colors">Servidores →</a>
+      <!-- Columna Derecha: Consola de Rastreo & Billetera (4 columnas) -->
+      <div class="lg:col-span-4 flex flex-col justify-between divide-y divide-slate-800/80 bg-slate-900/50">
+        <!-- Rastreador de Pedidos por ID/WhatsApp -->
+        <div class="p-6 sm:p-8">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-theme-light">
+              <span class="w-2 h-2 bg-theme-dot rounded-full"></span>
+              <span>CONSULTAR MI PEDIDO</span>
+            </span>
+            <a href="/estado" class="text-[11px] font-mono uppercase tracking-widest text-slate-400 hover:text-white transition-colors">SERVIDORES →</a>
           </div>
-          <p class="text-xs text-[#9bb0c4] mb-3.5">
-            Escribe tu <strong class="text-white font-medium">WhatsApp</strong>, <strong class="text-white font-medium">Correo</strong> o código <code class="text-[#7dd3fc]">#GR-XXXX</code>.
+          <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+            Escribe tu <strong class="text-white">WhatsApp</strong>, <strong class="text-white">Correo</strong> o código <code class="text-theme-light font-mono">#GR-XXXX</code> para verificar entrega o renovar.
           </p>
-          <form id="quick-contact-order-search-form" class="flex gap-2" onsubmit="return window.handleQuickOrderContactSearch(event)">
+          <form id="quick-contact-order-search-form" class="flex items-center p-1 rounded-full border border-theme-subtle focus-within:border-theme-glow bg-slate-950 transition-colors shadow-inner" onsubmit="return window.handleQuickOrderContactSearch(event)">
             <input
               type="text"
               id="tracker-code-input"
               placeholder="WhatsApp, Correo o #GR-XXXX"
               required
-              class="flex-1 min-w-0 bg-[#061019] border border-sky-300/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
+              class="flex-1 min-w-0 bg-transparent rounded-full px-4 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none"
             >
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0">
-              Buscar
+            <button type="submit" class="btn-gold-capsule px-5 py-2.5 text-xs tracking-widest shrink-0">
+              BUSCAR
             </button>
           </form>
-          <div id="tracker-result-box" class="hidden mt-3 p-3.5 rounded-2xl bg-[#061019] border border-sky-300/15 text-xs space-y-2 max-h-60 overflow-y-auto"></div>
+          <div id="tracker-result-box" class="hidden mt-3 p-3.5 rounded-2xl bg-slate-950 border border-theme-subtle text-xs font-mono space-y-2 max-h-60 overflow-y-auto"></div>
         </div>
 
-        <div class="bg-[#0a1622]/90 border border-sky-300/15 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+        <!-- Panel de Métodos de Pago Directo en Bolivia -->
+        <div class="px-6 sm:px-8 py-4 bg-slate-950/50">
+          <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-2.5">
+            <span>PASARELAS HABILITADAS</span>
+            <span class="text-theme-light font-bold">ACREDITACIÓN 24/7</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[10px] font-mono font-bold text-center">
+            <div class="py-1.5 px-2 rounded-full bg-slate-900 border border-cyan-500/30 text-cyan-200">QR SIMPLE BO</div>
+            <div class="py-1.5 px-2 rounded-full bg-slate-900 border border-purple-500/30 text-purple-200">YAPE BOLIVIA</div>
+            <div class="py-1.5 px-2 rounded-full bg-slate-900 border border-amber-500/35 text-amber-200">BINANCE PAY</div>
+          </div>
+        </div>
+
+        <!-- Estado de Billetera & Gift Codes -->
+        <div class="p-6 sm:p-8 bg-slate-950/80">
           <% if (currentUser) { %>
-            <div>
-              <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc] block">Jugador: <%= currentUser.alias %></span>
-              <div class="flex items-center gap-3 mt-1">
-                <span class="text-base sm:text-lg font-bold text-white tabular-nums"><%= Number(currentUser.credits || 0).toFixed(2) %> <%= currency %></span>
-                <span class="text-xs font-medium text-[#56ccf2] tabular-nums">⚡ <%= currentUser.points || 0 %> GP</span>
-              </div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-widest text-theme-light">JUGADOR: <%= currentUser.alias %></span>
+              <span class="text-xs font-mono text-slate-300 tabular-nums">⚡ <%= currentUser.points || 0 %> GP</span>
             </div>
-            <div class="flex items-center gap-2">
-              <a href="/creditos" class="px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs">Recargar</a>
-              <a href="/perfil" class="px-4 py-2 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/20 text-white font-medium text-xs">Mi Cuenta</a>
+            <div class="text-2xl font-mono font-bold text-gold-gradient tabular-nums mb-4">
+              <%= Number(currentUser.credits || 0).toFixed(2) %> <%= currency %>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <a href="/creditos" class="btn-gold-capsule py-2.5 text-center text-xs tracking-widest">RECARGAR</a>
+              <a href="/perfil" class="btn-outline-capsule py-2.5 text-center text-xs tracking-widest">MI CUENTA</a>
             </div>
           <% } else { %>
-            <div>
-              <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7dd3fc] block">Billetera Gamer &amp; Gift Codes</span>
-              <p class="text-xs text-[#9bb0c4] mt-0.5">Carga saldo en Bs o canjea un código de regalo de 8 letras.</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <a href="/creditos" class="px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs">Recargar</a>
-              <a href="/canjear" class="px-4 py-2 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/20 text-white font-medium text-xs">Canjear</a>
+            <span class="text-xs font-mono font-bold uppercase tracking-widest text-theme-light block mb-1.5">BILLETERA &amp; GIFT CODES</span>
+            <p class="text-xs text-slate-400 mb-4">Carga saldo en Bs sin comisiones o canjea un código de regalo de 8 letras.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <a href="/creditos" class="btn-gold-capsule py-2.5 text-center text-xs tracking-widest">RECARGAR</a>
+              <a href="/canjear" class="btn-outline-capsule py-2.5 text-center text-xs tracking-widest">CANJEAR</a>
             </div>
           <% } %>
         </div>
@@ -120,152 +258,579 @@
   </div>
 </section>
 
-<!-- CATEGORÍAS DE LA TIENDA (CADA CATÁLOGO CON SU COLOR REFERENTE) -->
-<section class="py-10 sm:py-14 border-b border-sky-200/[0.08]">
-  <div class="container mx-auto px-4 max-w-6xl">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-9">
+<!-- ========================================================================= -->
+<!-- 1A. RACHA DE COMPRAS & MISIONES VISIBLES EN PORTADA (2.1)                 -->
+<!-- ========================================================================= -->
+<%
+  const streak = (typeof purchaseStreakInfo !== 'undefined' && purchaseStreakInfo) ? purchaseStreakInfo : {
+    authenticated: false,
+    completedOrdersCount: 0,
+    currentCycleProgress: 0,
+    milestoneTarget: 3,
+    ordersRemaining: 3,
+    progressPct: 12,
+    bonusRewardBs: 5,
+    canClaimStreakBonus: false,
+    headline: '¡Completa 3 compras y desbloquea +5 Bs de saldo gratis en tu Billetera!',
+    subtext: 'Inicia sesión para activar tu Racha de Compras, girar la GamerWheel diaria y reclamar bonos.',
+    pwaBonusAvailable: true
+  };
+  const hMissions = (typeof homeMissions !== 'undefined' && Array.isArray(homeMissions)) ? homeMissions : [];
+  const claimableMissionsCount = hMissions.filter(function(m) { return m.canClaim; }).length;
+%>
+<section id="racha-compras-portada" class="py-5 sm:py-6 border-b border-theme-subtle bg-slate-950/80">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="rounded-3xl border <%= streak.canClaimStreakBonus ? 'border-emerald-400/60 bg-emerald-950/15' : 'border-theme-subtle bg-slate-950/90' %> p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400">
+            <span class="text-theme-light font-semibold">Racha de compras</span>
+            <span aria-hidden="true">·</span>
+            <span class="text-emerald-300 tabular-nums"><%= streak.currentCycleProgress %> de <%= streak.milestoneTarget %> compras = +<%= streak.bonusRewardBs %> Bs gratis</span>
+            <% if (claimableMissionsCount > 0) { %>
+              <span aria-hidden="true">·</span>
+              <span class="text-amber-300"><%= claimableMissionsCount %> recompensa(s) lista(s)</span>
+            <% } %>
+          </div>
+
+          <h2 class="font-display font-bold text-base sm:text-lg text-white leading-snug">
+            <%= streak.headline %>
+          </h2>
+
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="w-full h-2.5 rounded-full bg-slate-800/90 overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all duration-300 <%= streak.canClaimStreakBonus ? 'bg-gradient-to-r from-emerald-300 via-emerald-500 to-teal-400' : 'bg-gold-gradient' %>"
+                style="width: <%= streak.progressPct %>%"
+              ></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span><%= streak.subtext %></span>
+              <span class="font-mono text-theme-light font-semibold tabular-nums"><%= streak.progressPct %>%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <% if (streak.authenticated && streak.canClaimStreakBonus) { %>
+            <form action="/perfil/reclamar-racha" method="POST" class="inline">
+              <input type="hidden" name="redirectTo" value="/perfil" />
+              <button
+                type="submit"
+                id="btn-home-claim-streak"
+                class="btn-category-capsule px-5 py-2.5 bg-gradient-to-r from-emerald-300 via-emerald-500 to-emerald-700 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                <span>Reclamar +<%= streak.bonusRewardBs %> Bs gratis</span>
+              </button>
+            </form>
+          <% } else if (streak.authenticated) { %>
+            <a href="/perfil" class="btn-gold-capsule px-5 py-2.5 text-xs font-bold">
+              <span>Ver mis misiones →</span>
+            </a>
+          <% } else { %>
+            <a href="/login" class="btn-gold-capsule px-5 py-2.5 text-xs font-bold">
+              <span>Activar mi racha →</span>
+            </a>
+          <% } %>
+          <a href="/ruleta" class="btn-outline-capsule px-4 py-2.5 text-xs font-semibold">
+            <span>Ruleta diaria</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- 1B. BUSCADOR INTELIGENTE TOLERANTE A ERRORES (#10) + FAVORITOS (#14)      -->
+<!-- ========================================================================= -->
+<section id="buscador-global" class="py-7 sm:py-9 border-b border-theme-subtle bg-slate-950/60">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="rounded-3xl border border-theme-subtle bg-slate-950/90 p-5 sm:p-7">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="shrink-0">
+          <span class="text-xs font-mono text-theme-light block mb-1">
+            Búsqueda rápida · Tolera errores de escritura
+          </span>
+          <h2 class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+            Encuentra tu juego, streaming o software
+          </h2>
+        </div>
+
+        <div class="flex-1 max-w-2xl w-full">
+          <label for="global-catalog-search-input" class="sr-only">Buscar producto en todo el catálogo</label>
+          <div class="flex items-center p-1.5 rounded-full border border-theme-subtle focus-within:border-theme-glow bg-slate-900/95 transition-colors">
+            <span class="pl-3.5 pr-2 text-slate-400 select-none" aria-hidden="true">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              id="global-catalog-search-input"
+              placeholder="Ej: Netflix, Free Fire, neflis, fri fair, robox, Spotify, CapCut..."
+              autocomplete="off"
+              class="flex-1 min-w-0 bg-transparent px-2 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              id="global-catalog-search-clear"
+              class="hidden px-3 py-1.5 rounded-full text-xs font-mono text-slate-300 hover:text-white cursor-pointer"
+              aria-label="Limpiar búsqueda"
+            >
+              ✕
+            </button>
+            <span id="global-catalog-search-count" class="hidden sm:inline-flex px-3 py-1 text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+              <%= (typeof searchableCatalog !== 'undefined' && searchableCatalog) ? searchableCatalog.length : 0 %> disponibles
+            </span>
+          </div>
+          <!-- Accesos rápidos + botón Mis Favoritos (#14) -->
+          <div class="flex flex-wrap items-center gap-2 mt-2.5 pl-1">
+            <button
+              type="button"
+              id="btn-toggle-home-favorites"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/35 text-[11px] font-medium text-rose-200 transition-colors cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5 text-rose-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+              <span>Mis Favoritos (<span data-fav-count>0</span>)</span>
+            </button>
+            <span class="text-slate-700" aria-hidden="true">·</span>
+            <% ['Netflix', 'Free Fire', 'Spotify', 'CapCut', 'YouTube', 'Roblox'].forEach(function(tag) { %>
+              <button
+                type="button"
+                data-quick-search-tag="<%= tag %>"
+                class="px-2.5 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
+              >
+                <%= tag %>
+              </button>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultados instantáneos (búsqueda o favoritos) -->
+      <div id="global-catalog-search-note" class="hidden mt-3 text-xs text-amber-300 font-mono"></div>
+      <div id="global-catalog-search-results" class="hidden mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <!-- Asesor IA de Presupuesto y Catálogo (@google/genai) -->
+      <div id="asesor-ia-presupuesto" class="mt-5 pt-4 border-t border-white/10 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="shrink-0">
+            <span class="text-[11px] font-mono text-amber-300 block">Recomendador IA · Precios reales en Bs</span>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Dinos cuánto tienes pensado gastar y qué te gusta; te sugerimos 2 o 3 opciones exactas de la tienda.
+            </p>
+          </div>
+          <form id="ai-budget-recommender-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 max-w-2xl">
+            <label for="ai-budget-query" class="sr-only">Qué producto buscas</label>
+            <input
+              type="text"
+              id="ai-budget-query"
+              maxlength="200"
+              placeholder="Ej: películas en TV y diamantes Free Fire"
+              class="flex-1 min-w-[180px] px-3.5 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            />
+            <label for="ai-budget-bs" class="sr-only">Presupuesto en Bs</label>
+            <input
+              type="number"
+              id="ai-budget-bs"
+              min="5"
+              max="5000"
+              step="5"
+              placeholder="Bs (ej. 50)"
+              class="w-28 px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="submit"
+              id="ai-budget-submit-btn"
+              class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
+            >
+              Sugerir con IA
+            </button>
+          </form>
+        </div>
+
+        <div id="ai-budget-status" class="hidden text-xs"></div>
+        <div id="ai-budget-picks" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var form = document.getElementById('ai-budget-recommender-form');
+    if (!form) return;
+    var queryInput = document.getElementById('ai-budget-query');
+    var budgetInput = document.getElementById('ai-budget-bs');
+    var submitBtn = document.getElementById('ai-budget-submit-btn');
+    var statusEl = document.getElementById('ai-budget-status');
+    var picksEl = document.getElementById('ai-budget-picks');
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    form.addEventListener('submit', function (evt) {
+      evt.preventDefault();
+      var q = queryInput ? queryInput.value.trim() : '';
+      var bs = budgetInput && budgetInput.value ? Number(budgetInput.value) : 0;
+      if (!q && (!bs || bs <= 0)) {
+        statusEl.textContent = 'Escribe qué buscas o ingresa un monto aproximado en Bs.';
+        statusEl.className = 'text-xs text-amber-300';
+        picksEl.classList.add('hidden');
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Buscando...';
+      }
+      statusEl.textContent = 'Revisando catálogo y precios en Bs...';
+      statusEl.className = 'text-xs text-slate-400';
+      picksEl.classList.add('hidden');
+
+      fetch('/api/ia/recomendar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, budgetBs: bs })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.data || !res.data.ok) {
+            statusEl.textContent = (res.data && res.data.error) || 'No se pudo obtener una sugerencia ahora.';
+            statusEl.className = 'text-xs text-rose-300';
+            picksEl.classList.add('hidden');
+            return;
+          }
+          statusEl.textContent = res.data.summary || 'Opciones encontradas en el catálogo:';
+          statusEl.className = 'text-xs text-emerald-300';
+          var picks = Array.isArray(res.data.picks) ? res.data.picks : [];
+          if (picks.length === 0) {
+            picksEl.classList.add('hidden');
+            return;
+          }
+          picksEl.innerHTML = picks.map(function (p) {
+            var priceText = Number(p.priceBs || 0).toFixed(2).replace('.', ',') + ' Bs';
+            return '<a href="' + esc(p.url) + '" class="rounded-xl bg-slate-900/90 hover:bg-slate-900 border border-white/10 hover:border-amber-400/40 p-3.5 flex flex-col justify-between gap-2 transition-colors">' +
+              '<div>' +
+                '<div class="flex items-baseline justify-between gap-2">' +
+                  '<strong class="font-display text-sm text-white line-clamp-1">' + esc(p.productName) + '</strong>' +
+                  '<span class="font-mono text-xs font-bold text-amber-300 shrink-0 tabular-nums">' + esc(priceText) + '</span>' +
+                '</div>' +
+                '<p class="text-[11px] font-mono text-slate-400 mt-0.5 line-clamp-1">' + esc(p.packageName) + '</p>' +
+                '<p class="text-xs text-slate-300 mt-1.5 leading-snug">' + esc(p.reason) + '</p>' +
+              '</div>' +
+              '<span class="text-[11px] font-semibold text-amber-300 pt-1">Ver plan →</span>' +
+            '</a>';
+          }).join('');
+          picksEl.classList.remove('hidden');
+        })
+        .catch(function () {
+          statusEl.textContent = 'No se pudo conectar con el servidor. Intenta de nuevo.';
+          statusEl.className = 'text-xs text-rose-300';
+        })
+        .finally(function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sugerir con IA';
+          }
+        });
+    });
+  })();
+</script>
+
+<!-- ========================================================================= -->
+<!-- 2A. MÁS VENDIDOS (TARJETAS LIMPIAS SIN EXCESO DE ETIQUETAS #2)            -->
+<!-- ========================================================================= -->
+<% const flashList = (typeof featuredFlashOffers !== 'undefined' && Array.isArray(featuredFlashOffers)) ? featuredFlashOffers : []; %>
+<% if (flashList.length > 0) { %>
+<section id="ofertas-relampago" class="py-10 sm:py-12 border-b border-theme-subtle">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 pb-5 border-b border-theme-subtle mb-7">
       <div>
-        <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#56ccf2] block mb-1.5">Catálogo Oficial · Celular &amp; PC</span>
-        <h2 class="font-serif-editorial text-2xl sm:text-3xl md:text-4xl font-semibold text-[#e6f3fc]">
-          Explorar por Categoría
+        <span class="text-xs font-mono text-gold-gradient block mb-1">
+          Top ventas en Bolivia · Entrega directa
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Más vendidos hoy
         </h2>
       </div>
-      <p class="text-xs sm:text-sm text-[#9bb0c4]">
-        Selecciona una categoría o entra directo a la ficha del producto que buscas.
+      <p class="text-xs font-mono text-slate-400">
+        Precio final en Bs · Sin comisiones ocultas
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <% flashList.forEach(function(offer) { %>
+        <article class="relative overflow-hidden rounded-2xl bg-slate-950/90 border border-white/10 hover:border-white/25 p-5 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5">
+          <div class="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r <%= offer.theme.topBar %>"></div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="w-14 h-14 rounded-xl overflow-hidden border border-white/10 bg-slate-900 shrink-0">
+              <% if (offer.image) { %>
+                <img src="<%= offer.image %>" alt="<%= offer.name %>" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer" />
+              <% } else { %>
+                <div class="w-full h-full flex items-center justify-center font-display font-black text-slate-400">GR</div>
+              <% } %>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-mono text-slate-400 truncate">
+                  <%= offer.theme.label %><% if (offer.savingsBs > 0) { %> · <span class="text-emerald-300">-<%= Number(offer.savingsBs).toFixed(0) %> Bs</span><% } %>
+                </span>
+                <button
+                  type="button"
+                  data-fav-btn="<%= offer.slug %>"
+                  onclick="window.toggleFavoriteProduct('<%= offer.slug %>', event)"
+                  class="w-8 h-8 rounded-full border border-white/15 bg-slate-950/80 text-slate-400 hover:text-rose-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  aria-label="Guardar <%= offer.name %> en favoritos"
+                  aria-pressed="false"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                  </svg>
+                </button>
+              </div>
+              <h3 class="font-display text-base font-bold text-white truncate mt-0.5">
+                <%= offer.name %>
+              </h3>
+              <p class="text-xs text-slate-400 truncate"><%= offer.packageName %></p>
+            </div>
+          </div>
+
+          <div class="pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <% if (offer.compareAtBs > offer.priceBs) { %>
+                <span class="text-[11px] font-mono text-slate-500 line-through block tabular-nums">
+                  <%= Number(offer.compareAtBs).toFixed(2) %> Bs
+                </span>
+              <% } %>
+              <div class="flex items-baseline gap-1.5">
+                <span
+                  class="font-display font-extrabold text-xl <%= offer.theme.priceColor %> tabular-nums"
+                  data-price-bs="<%= offer.priceBs %>"
+                  data-price-usd="<%= offer.priceUsd.toFixed(2) %>"
+                >
+                  <%= Number(offer.priceBs).toFixed(2) %> Bs
+                </span>
+                <span class="text-[11px] font-mono text-slate-500 tabular-nums">$<%= offer.priceUsd.toFixed(2) %></span>
+              </div>
+            </div>
+
+            <a
+              href="/juego/<%= offer.slug %>"
+              class="btn-category-capsule px-4 py-2 text-xs font-bold shrink-0 <%= offer.theme.btnGrad %>"
+            >
+              <span>Comprar →</span>
+            </a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ========================================================================= -->
+<!-- 2. EXPLORAR POR CATEGORÍA DIRECTAMENTE (SIN MATRIZ DE OPERACIONES)        -->
+<!--    CADA CATEGORÍA CON DEGRADADO MONOCROMÁTICO REFERENTE A SU CATEGORÍA    -->
+<!-- ========================================================================= -->
+<section id="explorar-categorias" class="py-10 sm:py-14 border-b border-theme-subtle">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 pb-5 border-b border-theme-subtle mb-8">
+      <div>
+        <span class="text-xs font-mono text-gold-gradient block mb-1">
+          Catálogo directo · Celular y PC
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white">
+          Explorar por categoría
+        </h2>
+      </div>
+      <p class="text-xs text-slate-400">
+        Elige un producto directo o abre la categoría completa
       </p>
     </div>
 
     <%
       const catalogCards = [
         {
+          code: 'CAT-01',
           slug: 'juegos',
           title: 'Videojuegos (Recargas Directas)',
-          badge: '🎮 GAMING TOP-UP',
+          badge: 'GAMING TOP-UP',
           desc: 'Free Fire, Mobile Legends, Roblox, PUBG Mobile, Blood Strike, Genshin Impact, Honor of Kings y más.',
           items: gamesProducts || [],
-          cardBorder: 'border-cyan-400/30 hover:border-cyan-400/80 shadow-cyan-950/30',
-          badgeStyle: 'bg-cyan-500/15 border-cyan-400/35 text-cyan-300',
+          // Cian claro -> Cian -> Cian oscuro (referencia Gaming / Energía)
+          topBar: 'from-cyan-200 via-cyan-500 to-cyan-800',
+          cardBg: 'bg-gradient-to-b from-cyan-950/35 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-cyan-500/35 hover:border-cyan-400 hover:shadow-[0_18px_42px_-12px_rgba(6,182,212,0.4)]',
+          dot: 'bg-cyan-400 shadow-[0_0_10px_#22d3ee]',
+          badgeColor: 'text-cyan-300',
+          countPill: 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200',
           titleHover: 'group-hover:text-cyan-300',
-          chipHover: 'hover:border-cyan-400/50 hover:bg-cyan-500/10',
-          moreChip: 'bg-cyan-500/15 border-cyan-400/35 text-cyan-300 hover:bg-cyan-500/25',
-          btnStyle: 'bg-cyan-400 hover:bg-cyan-300 text-[#041019] shadow-lg shadow-cyan-500/20'
+          chipStyle: 'border-cyan-500/30 hover:border-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-100',
+          moreChip: 'bg-cyan-500/20 border-cyan-400/45 text-cyan-200 hover:bg-cyan-500/30',
+          btnGrad: 'bg-gradient-to-r from-cyan-300 via-cyan-500 to-cyan-700 text-slate-950 shadow-[0_8px_24px_-6px_rgba(6,182,212,0.58)]'
         },
         {
+          code: 'CAT-02',
           slug: 'streaming',
-          title: 'Cuentas de Streaming',
-          badge: '🎬 ENTERTAINMENT',
+          title: 'Cuentas de Streaming 4K',
+          badge: 'CINE & STREAMING',
           desc: 'Netflix Planes Anuales, YouTube Premium Anual, Spotify Cuenta Completa, Disney+, Max, Prime Video y Crunchyroll.',
           items: streamingProducts || [],
-          cardBorder: 'border-rose-500/35 hover:border-rose-400/80 shadow-rose-950/30',
-          badgeStyle: 'bg-rose-500/15 border-rose-400/35 text-rose-300',
-          titleHover: 'group-hover:text-rose-300',
-          chipHover: 'hover:border-rose-400/50 hover:bg-rose-500/10',
-          moreChip: 'bg-rose-500/15 border-rose-400/35 text-rose-300 hover:bg-rose-500/25',
-          btnStyle: 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25'
+          // Rojo claro -> Rojo intenso -> Rojo oscuro (referencia Netflix / YouTube / Cine)
+          topBar: 'from-red-300 via-red-600 to-red-900',
+          cardBg: 'bg-gradient-to-b from-red-950/40 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-red-500/35 hover:border-red-400 hover:shadow-[0_18px_42px_-12px_rgba(220,38,38,0.42)]',
+          dot: 'bg-red-500 shadow-[0_0_10px_#ef4444]',
+          badgeColor: 'text-red-300',
+          countPill: 'bg-red-500/15 border-red-400/40 text-red-200',
+          titleHover: 'group-hover:text-red-300',
+          chipStyle: 'border-red-500/30 hover:border-red-300 hover:bg-red-500/20 hover:text-red-100',
+          moreChip: 'bg-red-500/20 border-red-400/45 text-red-200 hover:bg-red-500/30',
+          btnGrad: 'bg-gradient-to-r from-red-400 via-red-600 to-red-800 text-white shadow-[0_8px_24px_-6px_rgba(220,38,38,0.6)]'
         },
         {
+          code: 'CAT-03',
           slug: 'giftcards',
           title: 'Gift Cards & Códigos Digitales',
-          badge: '🎁 GIFT CARDS',
+          badge: 'GIFT CARDS',
           desc: 'Tarjetas oficiales de Steam Wallet, Roblox Gift Cards y Minecraft con entrega directa.',
           items: giftcardProducts || [],
-          cardBorder: 'border-purple-500/35 hover:border-purple-400/80 shadow-purple-950/30',
-          badgeStyle: 'bg-purple-500/15 border-purple-400/35 text-purple-300',
+          // Púrpura claro -> Púrpura -> Púrpura oscuro (referencia Tarjetas Regalo)
+          topBar: 'from-purple-300 via-purple-600 to-purple-900',
+          cardBg: 'bg-gradient-to-b from-purple-950/40 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-purple-500/35 hover:border-purple-400 hover:shadow-[0_18px_42px_-12px_rgba(147,51,234,0.42)]',
+          dot: 'bg-purple-400 shadow-[0_0_10px_#a855f7]',
+          badgeColor: 'text-purple-300',
+          countPill: 'bg-purple-500/15 border-purple-400/40 text-purple-200',
           titleHover: 'group-hover:text-purple-300',
-          chipHover: 'hover:border-purple-400/50 hover:bg-purple-500/10',
-          moreChip: 'bg-purple-500/15 border-purple-400/35 text-purple-300 hover:bg-purple-500/25',
-          btnStyle: 'bg-purple-500 hover:bg-purple-400 text-white shadow-lg shadow-purple-500/25'
+          chipStyle: 'border-purple-500/30 hover:border-purple-300 hover:bg-purple-500/20 hover:text-purple-100',
+          moreChip: 'bg-purple-500/20 border-purple-400/45 text-purple-200 hover:bg-purple-500/30',
+          btnGrad: 'bg-gradient-to-r from-purple-400 via-purple-600 to-purple-800 text-white shadow-[0_8px_24px_-6px_rgba(147,51,234,0.6)]'
         },
         {
+          code: 'CAT-04',
           slug: 'recargas-cuenta',
           title: 'Recargas Vía Inicio de Sesión',
-          badge: '⚡ SUPERCELL & MÁS',
+          badge: 'SUPERCELL & VIP',
           desc: 'Clash of Clans, Clash Royale, Brawl Stars, Pavos de Fortnite, Roblox por cuenta y Monedas de TikTok.',
           items: accountLoginProducts || [],
-          cardBorder: 'border-amber-500/35 hover:border-amber-400/80 shadow-amber-950/30',
-          badgeStyle: 'bg-amber-500/15 border-amber-400/35 text-amber-300',
+          // Dorado claro -> Dorado -> Dorado oscuro (referencia Monedas / Oro Supercell)
+          topBar: 'from-amber-200 via-amber-500 to-amber-800',
+          cardBg: 'bg-gradient-to-b from-amber-950/35 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-amber-500/35 hover:border-amber-400 hover:shadow-[0_18px_42px_-12px_rgba(245,158,11,0.42)]',
+          dot: 'bg-amber-400 shadow-[0_0_10px_#fbbf24]',
+          badgeColor: 'text-amber-300',
+          countPill: 'bg-amber-500/15 border-amber-400/40 text-amber-200',
           titleHover: 'group-hover:text-amber-300',
-          chipHover: 'hover:border-amber-400/50 hover:bg-amber-500/10',
-          moreChip: 'bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25',
-          btnStyle: 'bg-amber-400 hover:bg-amber-300 text-[#041019] shadow-lg shadow-amber-500/20'
+          chipStyle: 'border-amber-500/30 hover:border-amber-300 hover:bg-amber-500/20 hover:text-amber-100',
+          moreChip: 'bg-amber-500/20 border-amber-400/45 text-amber-200 hover:bg-amber-500/30',
+          btnGrad: 'bg-gradient-to-r from-amber-200 via-amber-400 to-amber-700 text-slate-950 shadow-[0_8px_24px_-6px_rgba(245,158,11,0.6)]'
         },
         {
+          code: 'CAT-05',
           slug: 'software',
-          title: 'Software, CapCut Pro, Canva & Ingeniería',
-          badge: '💻 DISEÑO, IA & CAD',
+          title: 'Software, CapCut Pro, Canva & CAD',
+          badge: 'LICENCIAS & TECH',
           desc: 'CapCut Pro Cuenta Completa, Canva Pro, ChatGPT Plus, Windows 10/11 Pro, Autodesk AutoCAD / Revit, S10 Presupuestos y Office.',
           items: softwareProducts || [],
-          cardBorder: 'border-indigo-500/35 hover:border-indigo-400/80 shadow-indigo-950/30',
-          badgeStyle: 'bg-indigo-500/15 border-indigo-400/35 text-indigo-300',
-          titleHover: 'group-hover:text-indigo-300',
-          chipHover: 'hover:border-indigo-400/50 hover:bg-indigo-500/10',
-          moreChip: 'bg-indigo-500/15 border-indigo-400/35 text-indigo-300 hover:bg-indigo-500/25',
-          btnStyle: 'bg-indigo-500 hover:bg-indigo-400 text-white shadow-lg shadow-indigo-500/25'
+          // Azul claro -> Azul intenso -> Azul oscuro (referencia Software / Windows / AutoCAD)
+          topBar: 'from-blue-300 via-blue-600 to-blue-900',
+          cardBg: 'bg-gradient-to-b from-blue-950/40 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-blue-500/35 hover:border-blue-400 hover:shadow-[0_18px_42px_-12px_rgba(37,99,235,0.42)]',
+          dot: 'bg-blue-400 shadow-[0_0_10px_#60a5fa]',
+          badgeColor: 'text-blue-300',
+          countPill: 'bg-blue-500/15 border-blue-400/40 text-blue-200',
+          titleHover: 'group-hover:text-blue-300',
+          chipStyle: 'border-blue-500/30 hover:border-blue-300 hover:bg-blue-500/20 hover:text-blue-100',
+          moreChip: 'bg-blue-500/20 border-blue-400/45 text-blue-200 hover:bg-blue-500/30',
+          btnGrad: 'bg-gradient-to-r from-blue-400 via-blue-600 to-blue-800 text-white shadow-[0_8px_24px_-6px_rgba(37,99,235,0.6)]'
         },
         {
+          code: 'CAT-06',
           slug: 'paginas-web',
           title: 'Desarrollo de Páginas Web',
-          badge: '🌐 SERVICIOS WEB',
+          badge: 'CÓDIGO & WEB',
           desc: 'Landing Page Esencial ($99), Web de Negocio ($299) y Sistema E-Commerce Completo ($799) llave en mano.',
           items: servicesProducts || [],
-          cardBorder: 'border-emerald-500/35 hover:border-emerald-400/80 shadow-emerald-950/30',
-          badgeStyle: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300',
+          // Verde claro -> Verde esmeralda -> Verde oscuro (referencia Desarrollo Web / Código)
+          topBar: 'from-emerald-300 via-emerald-500 to-emerald-800',
+          cardBg: 'bg-gradient-to-b from-emerald-950/40 via-slate-950/90 to-slate-950',
+          cardBorder: 'border-emerald-500/35 hover:border-emerald-400 hover:shadow-[0_18px_42px_-12px_rgba(16,185,129,0.42)]',
+          dot: 'bg-emerald-400 shadow-[0_0_10px_#34d399]',
+          badgeColor: 'text-emerald-300',
+          countPill: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200',
           titleHover: 'group-hover:text-emerald-300',
-          chipHover: 'hover:border-emerald-400/50 hover:bg-emerald-500/10',
-          moreChip: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25',
-          btnStyle: 'bg-emerald-400 hover:bg-emerald-300 text-[#041019] shadow-lg shadow-emerald-500/20'
+          chipStyle: 'border-emerald-500/30 hover:border-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-100',
+          moreChip: 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200 hover:bg-emerald-500/30',
+          btnGrad: 'bg-gradient-to-r from-emerald-300 via-emerald-500 to-emerald-700 text-slate-950 shadow-[0_8px_24px_-6px_rgba(16,185,129,0.58)]'
         }
       ];
     %>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <% catalogCards.forEach(cat => { %>
-        <div class="rounded-2xl bg-[#0a1622]/95 border <%= cat.cardBorder %> p-5 sm:p-6 flex flex-col justify-between transition-all shadow-xl">
+        <div class="relative overflow-hidden rounded-2xl <%= cat.cardBg %> border <%= cat.cardBorder %> p-6 flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5 group">
+          <!-- Franja superior con degradado del mismo color (claro -> medio -> oscuro) -->
+          <div class="pointer-events-none absolute top-0 inset-x-0 h-1 bg-gradient-to-r <%= cat.topBar %>"></div>
+
           <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="px-2.5 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.14em] <%= cat.badgeStyle %>">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-white/10 text-xs font-mono">
+              <span class="font-semibold <%= cat.badgeColor %>">
                 <%= cat.badge %>
               </span>
-              <span class="text-xs font-semibold text-[#88a4bc]">
-                <%= cat.items.length %> disponibles
+              <span class="text-slate-400 tabular-nums">
+                <%= cat.items.length %> productos
               </span>
             </div>
 
-            <a href="/catalogo/<%= cat.slug %>" class="block group">
-              <h3 class="font-display text-lg sm:text-xl font-extrabold text-white <%= cat.titleHover %> transition-colors mb-2">
+            <a href="/catalogo/<%= cat.slug %>" class="block">
+              <h3 class="font-display text-xl font-extrabold uppercase tracking-tight text-white <%= cat.titleHover %> transition-colors mb-2">
                 <%= cat.title %>
               </h3>
             </a>
 
-            <p class="text-xs text-[#9bb0c4] leading-relaxed mb-4">
+            <p class="text-xs text-slate-300 leading-relaxed mb-5">
               <%= cat.desc %>
             </p>
 
             <% if (cat.items.length > 0) { %>
-              <div class="mb-5">
-                <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#6d8ba3] mb-2">
-                  Acceso rápido:
+              <div class="mb-6">
+                <span class="block text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-2.5">
+                  PRODUCTOS DESTACADOS:
                 </span>
                 <div class="flex flex-wrap gap-1.5">
-                  <% cat.items.slice(0, 5).forEach(prod => { %>
+                  <% cat.items.slice(0, 6).forEach(prod => { %>
                     <a
                       href="/juego/<%= prod.slug %>"
-                      class="px-2.5 py-1 rounded-lg bg-[#061019] border border-sky-300/12 <%= cat.chipHover %> text-[11px] font-semibold text-[#d8ecf8] hover:text-white transition-all inline-flex items-center gap-1"
+                      class="px-3 py-1.5 rounded-full bg-slate-950/90 border text-[11px] font-mono text-slate-200 transition-all inline-flex items-center gap-1.5 <%= cat.chipStyle %>"
                     >
+                      <% if (prod.image) { %>
+                        <img src="<%= prod.image %>" alt="" class="w-4 h-4 object-cover rounded-full shrink-0" loading="lazy" />
+                      <% } %>
                       <span><%= prod.name %></span>
                       <% if (prod.vaultStockSynced && typeof prod.stockCount === 'number') { %>
-                        <span class="text-[10px] font-mono <%= prod.stockCount > 0 ? 'text-emerald-400' : 'text-rose-400' %>">
-                          (<%= prod.stockCount > 0 ? `🟢 ${prod.stockCount}` : '0' %>)
+                        <span class="text-[10px] font-mono font-bold <%= prod.stockCount > 0 ? cat.badgeColor : 'text-amber-300' %>">
+                          [<%= prod.stockCount > 0 ? prod.stockCount : 'A pedido' %>]
                         </span>
                       <% } %>
                     </a>
                   <% }) %>
-                  <% if (cat.items.length > 5) { %>
+                  <% if (cat.items.length > 6) { %>
                     <a
                       href="/catalogo/<%= cat.slug %>"
-                      class="px-2.5 py-1 rounded-lg border text-[11px] font-bold <%= cat.moreChip %>"
+                      class="px-3 py-1.5 rounded-full border text-[11px] font-mono font-bold transition-colors <%= cat.moreChip %>"
                     >
-                      +<%= cat.items.length - 5 %> más
+                      +<%= cat.items.length - 6 %> MÁS
                     </a>
                   <% } %>
                 </div>
@@ -275,10 +840,10 @@
 
           <a
             href="/catalogo/<%= cat.slug %>"
-            class="w-full py-2.5 sm:py-3 rounded-xl font-extrabold text-xs uppercase tracking-[0.14em] text-center transition-all flex items-center justify-center gap-2 <%= cat.btnStyle %>"
+            class="btn-category-capsule w-full py-3.5 text-xs tracking-widest text-center flex items-center justify-center gap-2 <%= cat.btnGrad %>"
           >
-            <span>Ver Catálogo</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            <span>VER CATÁLOGO</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
           </a>
         </div>
       <% }) %>
@@ -286,107 +851,387 @@
   </div>
 </section>
 
-<!-- SERVICIOS, BILLETERA & COMUNIDAD -->
-<section class="py-10 sm:py-14">
-  <div class="container mx-auto px-4 max-w-6xl">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-9">
+<!-- ========================================================================= -->
+<!-- COMERCIAL #1: ARMADOR DE COMBOS DÚO / TRÍO / MEGA PACK (-8 / -15 / -25 BS) -->
+<!-- ========================================================================= -->
+<%
+  const safeComboCatalog = (typeof comboBuilderCatalog !== 'undefined' && Array.isArray(comboBuilderCatalog)) ? comboBuilderCatalog : [];
+  const comboStoreWaClean = String((typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+  const comboUsdRate = (typeof exchangeRate !== 'undefined' && Number(exchangeRate) > 0) ? Number(exchangeRate) : 12.3;
+%>
+<% if (safeComboCatalog.length >= 2) { %>
+<section id="armador-combos" class="py-12 sm:py-16 border-b border-theme-subtle">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-theme-subtle">
+      <div class="space-y-1.5">
+        <span class="text-xs font-mono font-semibold uppercase tracking-widest text-amber-300 block">
+          Descuento automático por combo
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Arma tu Combo Dúo, Trío o Mega Pack
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
+          Combina tus cuentas de streaming, software o recargas en un solo pedido y ahorra al instante en Bs al pasar al carrito o pedir por WhatsApp.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
+        <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-slate-200">2 servicios: <strong class="text-emerald-300">-8 Bs</strong></span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-slate-200">3 servicios: <strong class="text-emerald-300">-15 Bs</strong></span>
+        <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-400/35 text-amber-200">4+ servicios: <strong class="text-amber-300">-25 Bs</strong></span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Grilla de productos seleccionables -->
+      <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <% safeComboCatalog.forEach(function(item) { %>
+          <button
+            type="button"
+            data-combo-item-btn
+            data-slug="<%= item.gameSlug %>"
+            data-name="<%= item.gameName %>"
+            data-section="<%= item.section %>"
+            data-image="<%= item.image %>"
+            data-pkg-id="<%= item.packageId %>"
+            data-pkg-name="<%= item.packageName %>"
+            data-combo-price-bs="<%= item.priceBs %>"
+            aria-pressed="false"
+            class="combo-pick-card group text-left rounded-2xl bg-[#0a1420] hover:bg-[#0e1c2b] border border-white/10 p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5"
+          >
+            <div class="flex items-start gap-2.5 w-full">
+              <% if (item.image) { %>
+                <img src="<%= item.image %>" alt="<%= item.gameName %>" class="w-10 h-10 rounded-xl object-cover border border-white/10 shrink-0" loading="lazy" referrerpolicy="no-referrer" />
+              <% } %>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-display font-bold text-xs sm:text-sm text-white truncate"><%= item.gameName %></span>
+                  <span data-combo-check class="w-4 h-4 rounded border border-white/25 flex items-center justify-center text-[10px] font-bold text-transparent shrink-0">✓</span>
+                </div>
+                <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5"><%= item.packageName %></p>
+              </div>
+            </div>
+            <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-white/[0.06] w-full">
+              <span class="font-display font-extrabold text-sm text-[#56ccf2] tabular-nums" data-price-bs="<%= item.priceBs %>" data-price-usd="<%= item.priceUsd %>">
+                <%= Number(item.priceBs).toFixed(2).replace('.', ',') %> Bs
+              </span>
+              <span class="text-[10px] font-mono <%= item.isOnDemand ? 'text-amber-300' : 'text-slate-400' %>">
+                <%= item.isOnDemand ? 'A pedido' : ('$' + Number(item.priceUsd).toFixed(2)) %>
+              </span>
+            </div>
+          </button>
+        <% }); %>
+      </div>
+
+      <!-- Resumen interactivo del combo -->
+      <div class="lg:col-span-4 rounded-2xl bg-[#0c1522] border border-amber-400/35 p-5 space-y-4 shadow-xl lg:sticky lg:top-24">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">Tu Combo Personalizado</span>
+            <h3 id="combo-builder-tier-title" class="font-display font-bold text-base text-white">Elige al menos 2 servicios</h3>
+          </div>
+          <span id="combo-builder-count-badge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 font-mono text-xs text-slate-300 tabular-nums">
+            0 selec.
+          </span>
+        </div>
+
+        <div id="combo-builder-selected-list" class="space-y-1.5 min-h-[56px] text-xs text-slate-400">
+          Selecciona tarjetas de la izquierda para armar tu Dúo o Trío con descuento.
+        </div>
+
+        <p id="combo-builder-hint" class="text-[11px] font-mono text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
+          Elige 2 servicios y desbloquea -8,00 Bs de descuento automático.
+        </p>
+
+        <div class="space-y-1.5 pt-2 border-t border-white/10 text-xs">
+          <div class="flex items-center justify-between text-slate-300">
+            <span>Subtotal sin combo</span>
+            <span id="combo-builder-subtotal" class="font-mono tabular-nums">0,00 Bs</span>
+          </div>
+          <div id="combo-builder-discount-row" class="hidden flex items-center justify-between text-emerald-300 font-semibold">
+            <span id="combo-builder-discount-label">Descuento Combo</span>
+            <span id="combo-builder-discount" class="font-mono tabular-nums">-0,00 Bs</span>
+          </div>
+          <div class="flex items-baseline justify-between pt-2 border-t border-white/10">
+            <span class="font-display font-bold text-sm text-white">Total final</span>
+            <div class="text-right">
+              <strong id="combo-builder-total-bs" class="font-display font-black text-xl text-emerald-400 tabular-nums">0,00 Bs</strong>
+              <span id="combo-builder-total-usd" class="block text-[11px] font-mono text-slate-400">($0.00 USD)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <button
+            type="button"
+            id="btn-combo-add-cart"
+            disabled
+            class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 disabled:cursor-not-allowed text-[#041019] font-display font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors"
+          >
+            Agregar combo al carrito
+          </button>
+          <a
+            id="btn-combo-whatsapp"
+            href="https://wa.me/<%= comboStoreWaClean %>?text=<%= encodeURIComponent('Hola GAMERECHARGES, quiero armar un combo con descuento.') %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-display font-bold text-xs text-center transition-colors"
+          >
+            Pedir combo por WhatsApp (QR)
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var rate = <%= JSON.stringify(comboUsdRate) %>;
+    var waPhone = <%- JSON.stringify(comboStoreWaClean) %>;
+    var buttons = document.querySelectorAll('[data-combo-item-btn]');
+    if (!buttons || buttons.length === 0) return;
+
+    var selectedMap = new Map();
+    var listEl = document.getElementById('combo-builder-selected-list');
+    var countBadge = document.getElementById('combo-builder-count-badge');
+    var tierTitle = document.getElementById('combo-builder-tier-title');
+    var hintEl = document.getElementById('combo-builder-hint');
+    var subEl = document.getElementById('combo-builder-subtotal');
+    var discRow = document.getElementById('combo-builder-discount-row');
+    var discLabel = document.getElementById('combo-builder-discount-label');
+    var discVal = document.getElementById('combo-builder-discount');
+    var totalBsEl = document.getElementById('combo-builder-total-bs');
+    var totalUsdEl = document.getElementById('combo-builder-total-usd');
+    var addCartBtn = document.getElementById('btn-combo-add-cart');
+    var waBtn = document.getElementById('btn-combo-whatsapp');
+
+    function fmtBs(v) {
+      return Number(v || 0).toFixed(2).replace('.', ',');
+    }
+
+    function renderComboSummary() {
+      var items = Array.from(selectedMap.values());
+      var count = items.length;
+      var subtotal = Number(items.reduce(function (s, it) { return s + Number(it.priceBs || 0); }, 0).toFixed(2));
+      var rawDisc = count >= 4 ? 25 : (count === 3 ? 15 : (count === 2 ? 8 : 0));
+      var tierLabel = count >= 4 ? 'Mega Pack (-25 Bs)' : (count === 3 ? 'Combo Trío (-15 Bs)' : (count === 2 ? 'Combo Dúo (-8 Bs)' : 'Elige al menos 2 servicios'));
+      var nextHint = count === 0
+        ? 'Elige 2 servicios y desbloquea -8,00 Bs de descuento automático.'
+        : count === 1
+        ? 'Agrega 1 servicio más para activar el Combo Dúo (-8,00 Bs).'
+        : count === 2
+        ? 'Combo Dúo activo. Agrega 1 más para subir a -15,00 Bs.'
+        : count === 3
+        ? 'Combo Trío activo. Agrega 1 más para Mega Pack (-25,00 Bs).'
+        : 'Descuento máximo de Mega Pack aplicado automáticamente.';
+
+      var maxDisc = Number((subtotal * 0.35).toFixed(2));
+      var discount = subtotal > 1 ? Number(Math.min(rawDisc, maxDisc).toFixed(2)) : 0;
+      var finalTotal = subtotal > 0 ? Number(Math.max(1, subtotal - discount).toFixed(2)) : 0;
+      var finalUsd = Number((finalTotal / rate).toFixed(2));
+
+      if (countBadge) countBadge.textContent = count + ' selec.';
+      if (tierTitle) tierTitle.textContent = tierLabel;
+      if (hintEl) hintEl.textContent = nextHint;
+      if (subEl) subEl.textContent = fmtBs(subtotal) + ' Bs';
+      if (discRow) {
+        discRow.classList.toggle('hidden', discount <= 0);
+        if (discLabel) discLabel.textContent = tierLabel;
+        if (discVal) discVal.textContent = '-' + fmtBs(discount) + ' Bs';
+      }
+      if (totalBsEl) totalBsEl.textContent = fmtBs(finalTotal) + ' Bs';
+      if (totalUsdEl) totalUsdEl.textContent = '($' + finalUsd.toFixed(2) + ' USD)';
+      if (addCartBtn) addCartBtn.disabled = count === 0;
+
+      if (listEl) {
+        if (count === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400">Selecciona tarjetas de la izquierda para armar tu Dúo o Trío con descuento.</p>';
+        } else {
+          listEl.innerHTML = items.map(function (it) {
+            return '<div class="flex items-center justify-between gap-2 text-xs text-slate-200 bg-slate-950/80 border border-white/10 rounded-lg px-2.5 py-1.5">' +
+              '<span class="truncate">' + it.gameName + ' · <span class="text-slate-400">' + it.packageName + '</span></span>' +
+              '<strong class="font-mono text-[#56ccf2] shrink-0">' + fmtBs(it.priceBs) + ' Bs</strong>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      if (waBtn) {
+        var msg = count > 0
+          ? 'Hola GAMERECHARGES, armé este ' + (discount > 0 ? tierLabel : 'pedido') + ': ' +
+            items.map(function (it) { return it.gameName + ' (' + it.packageName + ' - ' + fmtBs(it.priceBs) + ' Bs)'; }).join(' + ') +
+            '. Subtotal: ' + fmtBs(subtotal) + ' Bs' +
+            (discount > 0 ? ', descuento combo: -' + fmtBs(discount) + ' Bs' : '') +
+            ', total final: ' + fmtBs(finalTotal) + ' Bs. ¿Me pasas el QR para pagar por favor?'
+          : 'Hola GAMERECHARGES, quiero armar un combo de streaming y recargas.';
+        waBtn.setAttribute('href', 'https://wa.me/' + waPhone + '?text=' + encodeURIComponent(msg));
+      }
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var slug = btn.getAttribute('data-slug') || '';
+        if (!slug) return;
+        var checkEl = btn.querySelector('[data-combo-check]');
+        if (selectedMap.has(slug)) {
+          selectedMap.delete(slug);
+          btn.setAttribute('aria-pressed', 'false');
+          btn.classList.remove('border-amber-400', 'bg-amber-500/10');
+          btn.classList.add('border-white/10', 'bg-[#0a1420]');
+          if (checkEl) {
+            checkEl.classList.remove('bg-amber-400', 'border-amber-400', 'text-[#041019]');
+            checkEl.classList.add('border-white/25', 'text-transparent');
+          }
+        } else {
+          selectedMap.set(slug, {
+            gameSlug: slug,
+            gameName: btn.getAttribute('data-name') || slug,
+            section: btn.getAttribute('data-section') || 'streaming',
+            image: btn.getAttribute('data-image') || '',
+            packageId: btn.getAttribute('data-pkg-id') || '',
+            packageName: btn.getAttribute('data-pkg-name') || 'Plan estándar',
+            priceBs: Number(btn.getAttribute('data-combo-price-bs') || 0),
+            playerId: 'Coordinar en entrega'
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.remove('border-white/10', 'bg-[#0a1420]');
+          btn.classList.add('border-amber-400', 'bg-amber-500/10');
+          if (checkEl) {
+            checkEl.classList.remove('border-white/25', 'text-transparent');
+            checkEl.classList.add('bg-amber-400', 'border-amber-400', 'text-[#041019]');
+          }
+        }
+        renderComboSummary();
+      });
+    });
+
+    if (addCartBtn) {
+      addCartBtn.addEventListener('click', function () {
+        var items = Array.from(selectedMap.values());
+        if (items.length === 0) return;
+        var cart = [];
+        try {
+          cart = JSON.parse(localStorage.getItem('gr_cart') || '[]');
+          if (!Array.isArray(cart)) cart = [];
+        } catch (_e) {
+          cart = [];
+        }
+        items.forEach(function (it) {
+          cart.push(it);
+        });
+        localStorage.setItem('gr_cart', JSON.stringify(cart));
+        window.location.href = '/carrito';
+      });
+    }
+  })();
+</script>
+<% } %>
+
+<!-- ========================================================================= -->
+<!-- 3. SERVICIOS, BILLETERA, COMPROBANTES & COMUNIDAD (CONSOLA DE 6 ACCESOS)  -->
+<!-- ========================================================================= -->
+<section class="py-12 sm:py-16">
+  <div class="max-w-[1400px] mx-auto px-4 sm:px-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 pb-5 border-b border-theme-subtle mb-8">
       <div>
-        <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#56ccf2] block mb-1.5">Herramientas &amp; Comunidad</span>
-        <h2 class="font-serif-editorial text-2xl sm:text-3xl md:text-4xl font-semibold text-[#e6f3fc]">
-          Servicios, Referencias &amp; Beneficios VIP
+        <span class="text-xs font-mono text-gold-gradient block mb-1">
+          Billetera y comunidad
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Servicios, comprobantes y beneficios
         </h2>
       </div>
-      <p class="text-xs sm:text-sm text-[#9bb0c4]">
-        Gestiona tu saldo, revisa entregas verificadas o consulta el estado de los servidores.
+      <p class="text-xs text-slate-400">
+        Gestiona tu saldo, revisa entregas verificadas o consulta el ranking
       </p>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
-      <a href="/creditos" class="group rounded-2xl bg-[#0a1622]/95 border border-emerald-500/35 hover:border-emerald-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <a href="/creditos" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-amber-500/25 hover:border-amber-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">BILLETERA</span>
-            <span class="text-[10px] sm:text-xs font-bold text-emerald-400">Abrir →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-mono font-bold uppercase tracking-widest">BILLETERA</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 to-amber-600 text-slate-950 text-[10px] font-mono font-extrabold group-hover:translate-x-1 transition-transform">ABRIR →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-emerald-300 transition-colors mb-1 leading-snug">
-            💳 Recarga de Saldo
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-amber-300 transition-colors mb-1.5">
+            Recarga de Saldo (Bs)
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Carga créditos en Bolivianos mediante QR o Binance Pay para comprar en la tienda o generar códigos de regalo.
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Carga créditos en Bolivianos mediante QR Simple o Binance Pay para comprar al instante o generar códigos de regalo.
           </p>
         </div>
       </a>
 
-      <a href="/resenas" class="group rounded-2xl bg-[#0a1622]/95 border border-amber-500/35 hover:border-amber-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+      <a href="/resenas" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-emerald-500/25 hover:border-emerald-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">RESEÑAS</span>
-            <span class="text-[10px] sm:text-xs font-bold text-amber-400"><%= reviewStats ? reviewStats.total : 0 %> →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono font-bold uppercase tracking-widest">RESEÑAS</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-emerald-300 to-emerald-600 text-slate-950 text-[10px] font-mono font-extrabold"><%= reviewStats ? reviewStats.total : 0 %> REGISTROS →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors mb-1 leading-snug">
-            ⭐ Valoraciones
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-emerald-300 transition-colors mb-1.5">
+            Valoraciones Verificadas
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
+          <p class="text-xs text-slate-400 leading-relaxed">
             Revisa las calificaciones de 1 a 5 estrellas dejadas por nuestros compradores o publica tu propia reseña.
           </p>
         </div>
       </a>
 
-      <a href="/proofs" class="group rounded-2xl bg-[#0a1622]/95 border border-teal-500/35 hover:border-teal-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+      <a href="/proofs" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-cyan-500/25 hover:border-cyan-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-teal-500/15 border border-teal-400/30 text-teal-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">PROOFS</span>
-            <span class="text-[10px] sm:text-xs font-bold text-teal-300"><%= recentProofs ? recentProofs.length : 0 %> →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-widest">#PROOFS</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-cyan-300 to-cyan-600 text-slate-950 text-[10px] font-mono font-extrabold"><%= recentProofs ? recentProofs.length : 0 %> TICKETS →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-teal-300 transition-colors mb-1 leading-snug">
-            ✅ Comprobantes (#proofs)
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-cyan-300 transition-colors mb-1.5">
+            Comprobantes de Entrega
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Registro público de pedidos completados con acceso directo a cada ticket digital verificado.
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Registro público de pedidos completados con acceso directo a cada ticket digital verificado en Bolivia.
           </p>
         </div>
       </a>
 
-      <a href="/ranking" class="group rounded-2xl bg-[#0a1622]/95 border border-yellow-500/35 hover:border-yellow-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+      <a href="/ranking" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-red-500/25 hover:border-red-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-yellow-500/15 border border-yellow-400/30 text-yellow-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">RANKING</span>
-            <span class="text-[10px] sm:text-xs font-bold text-yellow-300">Top →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-red-500/15 border border-red-400/40 text-red-300 text-[10px] font-mono font-bold uppercase tracking-widest">RANKING</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-red-400 to-red-700 text-white text-[10px] font-mono font-extrabold">VER TOP →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-yellow-300 transition-colors mb-1 leading-snug">
-            🏆 Top Clientes
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-red-300 transition-colors mb-1.5">
+            Top Clientes &amp; Ventas
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Descubre quiénes lideran el ranking de compras VIP y cuáles son los productos más pedidos de la tienda.
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Descubre quiénes lideran el ranking de compras VIP y cuáles son los productos más solicitados de la tienda.
           </p>
         </div>
       </a>
 
-      <a href="/opiniones" class="group rounded-2xl bg-[#0a1622]/95 border border-purple-500/35 hover:border-purple-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+      <a href="/opiniones" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-blue-500/25 hover:border-blue-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-purple-500/15 border border-purple-400/30 text-purple-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">BUZÓN</span>
-            <span class="text-[10px] sm:text-xs font-bold text-purple-300"><%= feedback ? feedback.length : 0 %> →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/40 text-blue-300 text-[10px] font-mono font-bold uppercase tracking-widest">BUZÓN</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-blue-400 to-blue-700 text-white text-[10px] font-mono font-extrabold"><%= feedback ? feedback.length : 0 %> IDEAS →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-purple-300 transition-colors mb-1 leading-snug">
-            💬 Sugerencias
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-blue-300 transition-colors mb-1.5">
+            Sugerencias de Catálogo
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Pide nuevos videojuegos, plataformas de streaming o software para que los agreguemos al catálogo.
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Solicita nuevos videojuegos, plataformas de streaming o licencias de software para incorporarlos a la tienda.
           </p>
         </div>
       </a>
 
-      <a href="/rangos" class="group rounded-2xl bg-[#0a1622]/95 border border-cyan-500/35 hover:border-cyan-400 p-4 sm:p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
+      <a href="/rangos" class="group rounded-3xl bg-slate-900/65 hover:bg-slate-900 border border-purple-500/25 hover:border-purple-400 p-6 transition-all hover:-translate-y-1 flex flex-col justify-between shadow-lg">
         <div>
-          <div class="flex items-center justify-between gap-1 mb-2.5 sm:mb-3">
-            <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em]">VIP CLUB</span>
-            <span class="text-[10px] sm:text-xs font-bold text-cyan-300">Ver →</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/40 text-purple-300 text-[10px] font-mono font-bold uppercase tracking-widest">VIP CLUB</span>
+            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-purple-400 to-purple-700 text-white text-[10px] font-mono font-extrabold">RANGOS →</span>
           </div>
-          <h3 class="font-display text-sm sm:text-lg font-extrabold text-white group-hover:text-cyan-300 transition-colors mb-1 leading-snug">
-            👑 Membresías VIP
+          <h3 class="font-display text-lg font-extrabold uppercase text-white group-hover:text-purple-300 transition-colors mb-1.5">
+            Membresías Gold &amp; Diamond
           </h3>
-          <p class="text-[11px] sm:text-xs text-[#9bb0c4] leading-relaxed line-clamp-2 sm:line-clamp-none">
+          <p class="text-xs text-slate-400 leading-relaxed">
             Multiplica tus GamerPoints hasta x2.0, desbloquea giros diarios gratis y comparte tu código Squad.
           </p>
         </div>
@@ -405,42 +1250,293 @@
     if (!q) return false;
 
     box.classList.remove('hidden');
-    box.innerHTML = '<p class="text-[#56ccf2] font-semibold">🔎 Buscando tus pedidos...</p>';
+    box.innerHTML = '<p class="text-theme-light font-mono font-semibold">[CONSULTA] Buscando tus pedidos...</p>';
 
     try {
       var resp = await fetch('/api/pedidos/consultar?q=' + encodeURIComponent(q));
       var data = await resp.json();
       if (!data || !data.ok || !Array.isArray(data.results) || data.results.length === 0) {
-        box.innerHTML = '<p class="text-amber-300 font-medium">' + ((data && data.error) || 'No encontramos pedidos con ese WhatsApp, correo o código #GR.') + '</p>';
+        box.innerHTML = '<p class="text-amber-300 font-mono">' + ((data && data.error) || 'No encontramos pedidos con ese WhatsApp, correo o código #GR.') + '</p>';
         return false;
       }
 
       var waNum = String(window.__GR_WA_NUM__ || '59174652185').replace(/\D/g, '');
       box.innerHTML = data.results.map(function (r) {
         var stBadge = r.isDelivered
-          ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold text-[10px]">🟢 ENTREGADO</span>'
-          : '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold text-[10px]">🟡 EN PROCESO</span>';
-        var renewMsg = encodeURIComponent('Hola BMO_Store 👋, quiero RENOVAR mi pedido ' + r.code + ' (' + r.gameName + ' · ' + r.packageName + ') manteniendo mi misma cuenta/perfil.');
-        return '<div class="p-2.5 rounded-xl bg-[#0a1622] border border-sky-300/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 font-mono font-bold text-[10px]">ENTREGADO</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-[10px]">EN PROCESO</span>';
+        var renewMsg = encodeURIComponent('Hola GameRecharges, quiero RENOVAR mi pedido ' + r.code + ' (' + r.gameName + ' · ' + r.packageName + ') manteniendo mi misma cuenta/perfil.');
+        return '<div class="p-3 rounded-2xl bg-slate-900 border border-theme-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
           '<div class="min-w-0">' +
-            '<div class="flex items-center gap-1.5">' +
-              '<span class="font-mono font-bold text-[#56ccf2] text-xs">' + r.code + '</span>' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="font-mono font-bold text-theme-light text-xs">' + r.code + '</span>' +
               stBadge +
             '</div>' +
-            '<p class="text-white font-semibold text-xs truncate mt-0.5">' + r.gameName + ' · ' + r.packageName + '</p>' +
-            '<p class="text-[11px] text-[#9bb0c4]">' + Number(r.amountBs || 0).toFixed(2) + ' Bs · ' + r.createdAtDisplay + '</p>' +
+            '<p class="text-white font-semibold text-xs truncate mt-1">' + r.gameName + ' · ' + r.packageName + '</p>' +
+            '<p class="text-[11px] font-mono text-slate-400">' + Number(r.amountBs || 0).toFixed(2) + ' Bs · ' + r.createdAtDisplay + '</p>' +
           '</div>' +
           '<div class="flex items-center gap-1.5 shrink-0">' +
-            '<a href="https://wa.me/' + waNum + '?text=' + renewMsg + '" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-[#0f2133] hover:bg-[#162f47] border border-sky-300/20 text-[#bae6fd] font-semibold text-[11px]">🔄 Renovar</a>' +
-            '<a href="' + r.receiptUrl + '" class="px-2.5 py-1.5 rounded-lg bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-[11px]">Recibo →</a>' +
+            '<a href="https://wa.me/' + waNum + '?text=' + renewMsg + '" target="_blank" rel="noopener noreferrer" class="btn-outline-capsule px-3 py-1.5 text-[10px]">RENOVAR</a>' +
+            '<a href="' + r.receiptUrl + '" class="btn-gold-capsule px-3.5 py-1.5 text-[10px]">RECIBO →</a>' +
           '</div>' +
         '</div>';
       }).join('');
     } catch (err) {
-      box.innerHTML = '<p class="text-rose-400">Error al consultar. Intenta de nuevo.</p>';
+      box.innerHTML = '<p class="text-red-400 font-mono">Error al consultar. Intenta de nuevo.</p>';
     }
     return false;
   };
+
+  // #10 Buscador global tolerante a errores ortográficos + #14 Vista rápida de Favoritos
+  (function () {
+    var catalogItems = <%- JSON.stringify(typeof searchableCatalog !== 'undefined' && Array.isArray(searchableCatalog) ? searchableCatalog : []) %>;
+    var input = document.getElementById('global-catalog-search-input');
+    var clearBtn = document.getElementById('global-catalog-search-clear');
+    var resultsEl = document.getElementById('global-catalog-search-results');
+    var noteEl = document.getElementById('global-catalog-search-note');
+    var countEl = document.getElementById('global-catalog-search-count');
+    var favToggleBtn = document.getElementById('btn-toggle-home-favorites');
+    var showingFavoritesOnly = false;
+    if (!input || !resultsEl) return;
+
+    var ALIASES = [
+      ['fri fair', 'free fire'], ['frifair', 'free fire'], ['freefire', 'free fire'],
+      ['neflis', 'netflix'], ['netflis', 'netflix'], ['netfli', 'netflix'], ['netfliz', 'netflix'],
+      ['robox', 'roblox'], ['robolx', 'roblox'], ['robux', 'roblox'],
+      ['espotifai', 'spotify'], ['spotifi', 'spotify'], ['espotify', 'spotify'],
+      ['disnei', 'disney'], ['disni', 'disney'],
+      ['cranchi', 'crunchyroll'], ['crunchi', 'crunchyroll'],
+      ['yutub', 'youtube'], ['yutube', 'youtube'], ['youtobe', 'youtube'],
+      ['capcu', 'capcut'], ['cap cut', 'capcut'], ['canba', 'canva'],
+      ['fornai', 'fortnite'], ['fornite', 'fortnite'], ['pavos', 'fortnite'],
+      ['maincra', 'minecraft'], ['mincraf', 'minecraft'],
+      ['mobail', 'mobile legends'], ['mlbb', 'mobile legends'],
+      ['valo', 'valorant'], ['gensin', 'genshin'], ['ofis', 'office'],
+      ['windos', 'windows'], ['autocad', 'autodesk'], ['gpt', 'chatgpt'],
+      ['diamantes', 'free fire mobile legends'], ['monedas', 'tiktok']
+    ];
+
+    var secStyles = {
+      games: { label: 'Videojuegos', price: 'text-cyan-300' },
+      streaming: { label: 'Streaming 4K', price: 'text-red-300' },
+      giftcards: { label: 'Gift Cards', price: 'text-purple-300' },
+      account_recharge: { label: 'Recarga Cuenta', price: 'text-amber-300' },
+      software: { label: 'Software', price: 'text-blue-300' },
+      services: { label: 'Páginas Web', price: 'text-emerald-300' }
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function normalizeText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshtein(a, b, maxDist) {
+      if (a === b) return 0;
+      if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+      var n = a.length, m = b.length;
+      if (!n) return m;
+      if (!m) return n;
+      var prev = [], curr = [];
+      for (var j = 0; j <= m; j++) prev[j] = j;
+      for (var i = 1; i <= n; i++) {
+        curr[0] = i;
+        var rowMin = i;
+        for (var k = 1; k <= m; k++) {
+          var cost = a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1;
+          curr[k] = Math.min(prev[k] + 1, curr[k - 1] + 1, prev[k - 1] + cost);
+          if (curr[k] < rowMin) rowMin = curr[k];
+        }
+        if (rowMin > maxDist) return maxDist + 1;
+        var tmp = prev; prev = curr; curr = tmp;
+      }
+      return prev[m];
+    }
+
+    function fuzzyFind(rawQuery) {
+      var normRaw = normalizeText(rawQuery);
+      var expanded = normRaw;
+      var usedAlias = false;
+      for (var a = 0; a < ALIASES.length; a++) {
+        if (expanded === ALIASES[a][0] || expanded.indexOf(ALIASES[a][0]) !== -1) {
+          expanded = expanded.split(ALIASES[a][0]).join(ALIASES[a][1]);
+          usedAlias = true;
+        }
+      }
+      var tokens = expanded.split(' ').filter(function (t) { return t.length >= 2; });
+      var scored = [];
+      var usedFuzzy = usedAlias;
+
+      for (var i = 0; i < catalogItems.length; i++) {
+        var it = catalogItems[i];
+        var nameNorm = normalizeText(it.name);
+        var hay = normalizeText(it.name + ' ' + it.slug + ' ' + it.category + ' ' + it.section + ' ' + it.packagesText);
+        var hayWords = hay.split(' ');
+        var score = 0;
+        var matchedTokens = 0;
+
+        if (nameNorm === expanded || nameNorm === normRaw) score += 120;
+        else if (nameNorm.indexOf(expanded) !== -1 || hay.indexOf(expanded) !== -1) score += 80;
+        else if (hay.indexOf(normRaw) !== -1) score += 70;
+
+        if (tokens.length === 0) {
+          if (hay.indexOf(normRaw) !== -1) scored.push({ item: it, score: 50 });
+          continue;
+        }
+
+        for (var tIdx = 0; tIdx < tokens.length; tIdx++) {
+          var qTok = tokens[tIdx];
+          if (hay.indexOf(qTok) !== -1) {
+            matchedTokens++;
+            score += nameNorm.indexOf(qTok) !== -1 ? 28 : 16;
+            continue;
+          }
+          var maxD = qTok.length >= 5 ? 2 : 1;
+          var bestD = maxD + 1;
+          for (var w = 0; w < hayWords.length; w++) {
+            var hw = hayWords[w];
+            if (Math.abs(hw.length - qTok.length) > maxD + 2) continue;
+            var d = levenshtein(qTok, hw, maxD);
+            if (d < bestD) bestD = d;
+            if (bestD === 0) break;
+          }
+          if (bestD <= maxD) {
+            matchedTokens++;
+            usedFuzzy = true;
+            score += bestD === 1 ? 18 : 10;
+          }
+        }
+
+        var minReq = tokens.length === 1 ? 1 : Math.ceil(tokens.length * 0.6);
+        if (score > 0 && matchedTokens >= minReq) {
+          scored.push({ item: it, score: score });
+        }
+      }
+
+      scored.sort(function (x, y) { return y.score - x.score; });
+      return {
+        items: scored.map(function (s) { return s.item; }),
+        usedFuzzy: usedFuzzy
+      };
+    }
+
+    function renderCards(list, emptyMsg) {
+      resultsEl.classList.remove('hidden');
+      if (list.length === 0) {
+        resultsEl.innerHTML =
+          '<div class="col-span-full rounded-2xl bg-slate-900/80 border border-white/10 p-5 text-center text-xs text-slate-300">' +
+          emptyMsg +
+          '</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = list.slice(0, 9).map(function (it) {
+        var st = secStyles[it.section] || secStyles.games;
+        var isZeroStock = typeof it.stockCount === 'number' && it.stockCount === 0;
+        var stockText = typeof it.stockCount === 'number'
+          ? (it.stockCount > 0 ? ('Stock: ' + it.stockCount) : 'A pedido')
+          : 'Disponible';
+        var stockColorClass = isZeroStock ? 'text-amber-300' : 'text-emerald-300';
+
+        return (
+          '<div class="group flex items-center gap-3 p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-white/10 hover:border-theme-glow transition-colors">' +
+            '<a href="/juego/' + encodeURIComponent(it.slug) + '" class="flex items-center gap-3 min-w-0 flex-1">' +
+              '<img src="' + escapeHtml(it.image || '/images/games/hero-bg.jpg') + '" alt="' + escapeHtml(it.name) + '" class="w-12 h-12 rounded-xl object-cover border border-white/10 shrink-0" referrerpolicy="no-referrer" />' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="text-[11px] font-mono text-slate-400 truncate">' +
+                  st.label + ' · <span class="' + stockColorClass + '">' + stockText + '</span>' +
+                '</div>' +
+                '<p class="font-display font-bold text-sm text-white truncate group-hover:text-theme-light">' + escapeHtml(it.name) + '</p>' +
+                '<p class="text-xs font-mono tabular-nums ' + st.price + '">Desde ' + Number(it.minPriceBs || 0).toFixed(2) + ' Bs <span class="text-slate-500">$' + Number(it.minPriceUsd || 0).toFixed(2) + '</span></p>' +
+              '</div>' +
+            '</a>' +
+            '<button type="button" data-fav-btn="' + escapeHtml(it.slug) + '" onclick="window.toggleFavoriteProduct(\'' + escapeHtml(it.slug) + '\', event)" class="w-8 h-8 rounded-full border border-white/15 bg-slate-950/80 text-slate-400 hover:text-rose-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer" aria-label="Guardar en favoritos">' +
+              '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" /></svg>' +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      if (window.paintFavoriteButtons) window.paintFavoriteButtons();
+    }
+
+    function renderSearchResults(rawQuery) {
+      var q = String(rawQuery || '').trim();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q && !showingFavoritesOnly);
+
+      if (showingFavoritesOnly && !q) {
+        var favSlugs = window.getFavoriteSlugs ? window.getFavoriteSlugs() : [];
+        var favItems = catalogItems.filter(function (it) { return favSlugs.indexOf(it.slug) !== -1; });
+        if (countEl) countEl.textContent = favItems.length + ' favoritos';
+        if (noteEl) {
+          noteEl.classList.remove('hidden');
+          noteEl.textContent = 'Mostrando tus productos guardados en Favoritos';
+        }
+        renderCards(favItems, 'Aún no guardaste productos en Favoritos. Toca el corazón en cualquier juego o servicio para tenerlo aquí a mano.');
+        return;
+      }
+
+      if (!q) {
+        resultsEl.classList.add('hidden');
+        resultsEl.innerHTML = '';
+        if (noteEl) noteEl.classList.add('hidden');
+        if (countEl) countEl.textContent = catalogItems.length + ' disponibles';
+        return;
+      }
+
+      var res = fuzzyFind(q);
+      if (countEl) countEl.textContent = res.items.length + ' resultado(s)';
+      if (noteEl) {
+        if (res.usedFuzzy && res.items.length > 0) {
+          noteEl.classList.remove('hidden');
+          noteEl.textContent = 'Búsqueda inteligente: encontramos coincidencias aproximadas para "' + q + '".';
+        } else {
+          noteEl.classList.add('hidden');
+        }
+      }
+      renderCards(res.items, 'No encontramos productos con "<strong class="text-white">' + escapeHtml(rawQuery) + '</strong>". Prueba con Netflix, Free Fire, Spotify o CapCut.');
+    }
+
+    input.addEventListener('input', function () {
+      showingFavoritesOnly = false;
+      renderSearchResults(input.value);
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        showingFavoritesOnly = false;
+        input.value = '';
+        renderSearchResults('');
+        input.focus();
+      });
+    }
+    if (favToggleBtn) {
+      favToggleBtn.addEventListener('click', function () {
+        showingFavoritesOnly = !showingFavoritesOnly;
+        input.value = '';
+        renderSearchResults('');
+      });
+    }
+    window.addEventListener('gr:favorites-changed', function () {
+      if (showingFavoritesOnly) renderSearchResults('');
+    });
+    document.querySelectorAll('[data-quick-search-tag]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showingFavoritesOnly = false;
+        input.value = btn.getAttribute('data-quick-search-tag') || '';
+        renderSearchResults(input.value);
+      });
+    });
+  })();
 </script>
 
 <%- include('partials/footer') %>

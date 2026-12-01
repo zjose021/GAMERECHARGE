@@ -249,6 +249,15 @@ function validateReceiptExtractedData(extracted, options = {}) {
 
   // 3. Validar Monto si se especificó un monto esperado
   const detectedAmount = Number(extracted.detectedAmountBs || 0);
+  const amountDiffBs =
+    expectedAmountBs > 0 && detectedAmount > 0
+      ? Number((detectedAmount - expectedAmountBs).toFixed(2))
+      : null;
+  const amountExactMatch =
+    expectedAmountBs > 0 &&
+    detectedAmount > 0 &&
+    Math.abs(detectedAmount - expectedAmountBs) <= 0.05;
+
   let amountMatches = true;
   if (expectedAmountBs > 0 && detectedAmount > 0) {
     // Permitir una tolerancia mínima de centavos o que haya depositado el monto requerido
@@ -274,7 +283,7 @@ function validateReceiptExtractedData(extracted, options = {}) {
         extracted.detectedDateRaw || refParts.ddmmyy
       }) · Destinatario: ${extracted.detectedRecipient} · Monto: ${
         detectedAmount > 0 ? detectedAmount.toFixed(2) + ' Bs' : 'Verificado'
-      }. Listo para enviar al Administrador.`
+      }${amountExactMatch ? ' (Coincide exacto con el total)' : ''}. Listo para enviar al Administrador.`
     : `❌ Comprobante rechazado por IA: ${rejectionReasons.join(' ')}`;
 
   return {
@@ -282,6 +291,9 @@ function validateReceiptExtractedData(extracted, options = {}) {
     dateMatchesToday,
     recipientMatches,
     amountMatches,
+    amountExactMatch,
+    amountDiffBs,
+    expectedAmountBs,
     normalizedDateIso: normalizedIso,
     expectedDateIso: refParts.iso,
     expectedDateDisplay: refParts.ddmmyy,
@@ -429,7 +441,6 @@ Extrae con total exactitud todos los datos visibles en el comprobante:
       ],
     },
     config: {
-      temperature: 0.1,
       responseMimeType: 'application/json',
       responseSchema: {
         type: Type.OBJECT,
@@ -492,10 +503,8 @@ Extrae con total exactitud todos los datos visibles en el comprobante:
   };
 
   const candidateModels = [
-    'gemini-4-argon',
-    'gemini-3.8-flash',
+    'gemini-4-hydrogen',
     'gemini-3.1-flash-lite',
-    'gemini-flash-latest',
   ];
 
   if (!global.__grModelCooldowns) {
@@ -503,7 +512,7 @@ Extrae con total exactitud todos los datos visibles en el comprobante:
   }
 
   let response = null;
-  let usedModel = 'gemini-4-argon';
+  let usedModel = 'gemini-4-hydrogen';
   let lastError = null;
 
   for (const modelName of candidateModels) {
@@ -518,26 +527,24 @@ Extrae con total exactitud todos los datos visibles en el comprobante:
           ...generationPayload,
         }),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error(`Timeout calling ${modelName}`)), 12000)
+          setTimeout(() => reject(new Error(`Timeout calling ${modelName}`)), 15000)
         ),
       ]);
       usedModel = modelName;
       break;
     } catch (err) {
       lastError = err;
-      // Si el modelo devuelve 429 (cuota) o 503 (alta demanda), ponerlo en enfriamiento por 90s para responder al instante con el siguiente modelo
       global.__grModelCooldowns[modelName] = Date.now() + 90 * 1000;
     }
   }
 
-  // Si aún no hubo respuesta porque todos estaban en cooldown, reintentar directamente con gemini-3.1-flash-lite
   if (!response) {
     try {
       response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
+        model: 'gemini-4-hydrogen',
         ...generationPayload,
       });
-      usedModel = 'gemini-3.1-flash-lite';
+      usedModel = 'gemini-4-hydrogen';
     } catch (err) {
       lastError = err;
     }
@@ -599,8 +606,58 @@ Extrae con total exactitud todos los datos visibles en el comprobante:
     referenceDate,
     expectedAmountBs,
   });
-  result.aiModel = `Gemini Argon (${usedModel})`;
+  result.aiModel = `Gemini Vision (${usedModel})`;
   return result;
+}
+
+/**
+ * Lee de forma confinada una captura ya guardada en /uploads/receipts/ y ejecuta verificación IA
+ */
+async function verifySavedReceiptFileWithGemini(publicReceiptUrl, { expectedAmountBs = 0, referenceDate } = {}) {
+  const raw = String(publicReceiptUrl || '').trim();
+  const baseName = path.basename(raw);
+  if (!baseName || !raw.startsWith('/uploads/receipts/')) {
+    return {
+      isValid: false,
+      summaryMessage: '❌ Ruta de comprobante no válida o fuera del directorio de comprobantes.',
+      rejectionReasons: ['Archivo de comprobante inválido.'],
+    };
+  }
+
+  const baseDir = path.resolve(UPLOADS_DIR);
+  const resolvedPath = path.resolve(baseDir, baseName);
+  if (!resolvedPath.startsWith(baseDir + path.sep)) {
+    return {
+      isValid: false,
+      summaryMessage: '❌ Acceso de archivo bloqueado por seguridad.',
+      rejectionReasons: ['Ruta fuera de directorio permitido.'],
+    };
+  }
+
+  if (!fs.existsSync(resolvedPath)) {
+    return {
+      isValid: false,
+      summaryMessage: '❌ No se encontró la imagen del comprobante en el servidor.',
+      rejectionReasons: ['Archivo no encontrado en disco.'],
+    };
+  }
+
+  const ext = path.extname(resolvedPath).toLowerCase();
+  const mimeMap = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+  };
+  const mimeType = mimeMap[ext] || 'image/jpeg';
+  const buf = fs.readFileSync(resolvedPath);
+  const dataUrl = `data:${mimeType};base64,${buf.toString('base64')}`;
+
+  return verifyReceiptWithGemini({
+    imageDataUrl: dataUrl,
+    expectedAmountBs,
+    referenceDate,
+  });
 }
 
 module.exports = {
@@ -612,5 +669,6 @@ module.exports = {
   isRecipientHectorZeladaVera,
   saveBase64ReceiptImage,
   verifyReceiptWithGemini,
+  verifySavedReceiptFileWithGemini,
   getReferenceDateParts,
 };

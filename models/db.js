@@ -11,10 +11,14 @@ const fs = require('fs').promises;
 const fsSync = require('fs');
 const path = require('path');
 const { saveDatabaseToCloud } = require('./cloudPersistence');
+const { auditVaultSlotsAndStatuses } = require('./coreOrchestrator');
 
 const DB_PATH = path.join(__dirname, '..', 'database.json');
+const MIRROR_DB_PATH = path.join(__dirname, '..', 'gamerecharges_db.json');
+const TEMP_DB_PATH = path.join(__dirname, '..', 'db_temp.json');
 const BACKUP_PATH = path.join(__dirname, '..', 'database.backup.json');
-const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+const AUTO_SAVE_INTERVAL_MS = 5 * 60 * 1000; // Auto-guardado cada 5 minutos (anti-suspensión Render)
+const FORTY_EIGHT_HOURS_MS = AUTO_SAVE_INTERVAL_MS;
 
 // Estructura base por defecto si el archivo aún no existe
 const DEFAULT_SCHEMA = {
@@ -73,7 +77,7 @@ const DEFAULT_SCHEMA = {
     serviceDefaultPrices: {
       netflixAnnual1PBs: 144,
       netflixAnnual5PBs: 600,
-      netflixMonthly1PBs: 35,
+      netflixMonthly1PBs: 15,
       spotifyMonthlyBs: 50,
       youtubeAnnualBs: 150,
       disneyMonthlyBs: 45,
@@ -96,6 +100,13 @@ const DEFAULT_SCHEMA = {
   manualCommissions: [],
   frequentClients: [],
   providerPurchaseBatches: [],
+  warrantyTickets: [],
+  stockAlerts: [],
+  aiVideos: [],
+  invoices: [],
+  vaultIncidents: [],
+  customerCrmNotes: {},
+  productViews: {},
 };
 
 // Cola secuencial en memoria para garantizar exclusión mutua (Lock/Queue)
@@ -147,9 +158,15 @@ function normalizeParsedDb(parsed) {
     return updatedProd;
   });
 
+  const normalizedVault = Array.isArray(parsed && parsed.streamingVault) ? parsed.streamingVault : [];
+  auditVaultSlotsAndStatuses(normalizedVault);
+
   return {
+    ...(parsed && typeof parsed === 'object' ? parsed : {}),
     settings: { ...DEFAULT_SCHEMA.settings, ...((parsed && parsed.settings) || {}) },
-    users: Array.isArray(parsed && parsed.users) ? parsed.users : [],
+    users: Array.isArray(parsed && parsed.users)
+      ? parsed.users.map((u) => (u && !Array.isArray(u.purchaseHistory) ? { ...u, purchaseHistory: [] } : u))
+      : [],
     products,
     orders: Array.isArray(parsed && parsed.orders) ? parsed.orders : [],
     giftCodes: Array.isArray(parsed && parsed.giftCodes) ? parsed.giftCodes : [],
@@ -161,11 +178,24 @@ function normalizeParsedDb(parsed) {
     quoteAppointments: Array.isArray(parsed && parsed.quoteAppointments) ? parsed.quoteAppointments : [],
     adminAuditLogs: Array.isArray(parsed && parsed.adminAuditLogs) ? parsed.adminAuditLogs : [],
     customerQuestions: Array.isArray(parsed && parsed.customerQuestions) ? parsed.customerQuestions : [],
-    streamingVault: Array.isArray(parsed && parsed.streamingVault) ? parsed.streamingVault : [],
+    streamingVault: normalizedVault,
     manualRenewals: Array.isArray(parsed && parsed.manualRenewals) ? parsed.manualRenewals : [],
     manualCommissions: Array.isArray(parsed && parsed.manualCommissions) ? parsed.manualCommissions : [],
     frequentClients: Array.isArray(parsed && parsed.frequentClients) ? parsed.frequentClients : [],
     providerPurchaseBatches: Array.isArray(parsed && parsed.providerPurchaseBatches) ? parsed.providerPurchaseBatches : [],
+    warrantyTickets: Array.isArray(parsed && parsed.warrantyTickets) ? parsed.warrantyTickets : [],
+    stockAlerts: Array.isArray(parsed && parsed.stockAlerts) ? parsed.stockAlerts : [],
+    aiVideos: Array.isArray(parsed && parsed.aiVideos) ? parsed.aiVideos : [],
+    invoices: Array.isArray(parsed && parsed.invoices) ? parsed.invoices : [],
+    vaultIncidents: Array.isArray(parsed && parsed.vaultIncidents) ? parsed.vaultIncidents : [],
+    customerCrmNotes:
+      parsed && parsed.customerCrmNotes && typeof parsed.customerCrmNotes === 'object'
+        ? parsed.customerCrmNotes
+        : {},
+    productViews:
+      parsed && parsed.productViews && typeof parsed.productViews === 'object'
+        ? parsed.productViews
+        : {},
   };
 }
 
@@ -247,39 +277,49 @@ async function readDB() {
 }
 
 /**
- * Escribe datos en database.json de forma atómica, actualiza la caché en RAM y sincroniza en segundo plano.
- * @param {Object} newData
- * @returns {Promise<Object>}
+ * Helper interno de escritura atómica (`db_temp.json` -> `database.json` + espejo `gamerecharges_db.json` + `database.backup.json`)
  */
-function writeDB(newData) {
+async function atomicPersistToDisk(normalized) {
+  const payload = JSON.stringify(normalized, null, 2);
+  await fs.writeFile(TEMP_DB_PATH, payload, 'utf-8');
+  await fs.rename(TEMP_DB_PATH, DB_PATH);
+  const stat = await fs.stat(DB_PATH).catch(() => null);
+  inMemoryDbCache = structuredClone(normalized);
+  if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
+  await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
+  const mirrorTmp = `${MIRROR_DB_PATH}.tmp`;
+  await fs.writeFile(mirrorTmp, payload, 'utf-8').then(() => fs.rename(mirrorTmp, MIRROR_DB_PATH)).catch(() => {});
+  return normalized;
+}
+
+/**
+ * Escribe datos en database.json y gamerecharges_db.json de forma atómica, actualiza caché RAM y sincroniza en Firestore.
+ */
+function writeDB(newData, { awaitCloudSync = false, reason = 'writeDB' } = {}) {
   return enqueueLock(async () => {
     if (!newData.settings) newData.settings = {};
     newData.settings.lastUpdated = Date.now();
     newData.settings.saveRevision = Number(newData.settings.saveRevision || 0) + 1;
     newData.settings.lastSavedIso = new Date().toISOString();
+    newData.settings.autoSaveIntervalMinutes = 5;
     const normalized = normalizeParsedDb(newData);
-    const tempPath = `${DB_PATH}.tmp`;
-    const payload = JSON.stringify(normalized, null, 2);
-    await fs.writeFile(tempPath, payload, 'utf-8');
-    await fs.rename(tempPath, DB_PATH);
-    const stat = await fs.stat(DB_PATH).catch(() => null);
-    inMemoryDbCache = structuredClone(normalized);
-    if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
-    await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(normalized, 'writeDB').catch((err) => {
+    await atomicPersistToDisk(normalized);
+
+    const cloudPromise = saveDatabaseToCloud(normalized, reason).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
+      return false;
     });
+    if (awaitCloudSync) {
+      await Promise.race([cloudPromise, new Promise((resolve) => setTimeout(resolve, 3500))]);
+    }
     return normalized;
   });
 }
 
 /**
  * Ejecuta una transacción atómica de lectura-modificación-escritura dentro del bloqueo en memoria.
- * Evita condiciones de carrera cuando múltiples peticiones modifican database.json al mismo tiempo.
- * @param {(data: Object) => Promise<Object|void> | Object | void} mutatorFn
- * @returns {Promise<Object>}
  */
-function updateDB(mutatorFn) {
+function updateDB(mutatorFn, { awaitCloudSync = false, reason = 'updateDB' } = {}) {
   return enqueueLock(async () => {
     const currentData = await readDB();
     const updatedData = (await mutatorFn(currentData)) || currentData;
@@ -287,51 +327,65 @@ function updateDB(mutatorFn) {
     updatedData.settings.lastUpdated = Date.now();
     updatedData.settings.saveRevision = Number(updatedData.settings.saveRevision || 0) + 1;
     updatedData.settings.lastSavedIso = new Date().toISOString();
+    updatedData.settings.autoSaveIntervalMinutes = 5;
     const normalized = normalizeParsedDb(updatedData);
-    const tempPath = `${DB_PATH}.tmp`;
-    const payload = JSON.stringify(normalized, null, 2);
-    await fs.writeFile(tempPath, payload, 'utf-8');
-    await fs.rename(tempPath, DB_PATH);
-    const stat = await fs.stat(DB_PATH).catch(() => null);
-    inMemoryDbCache = structuredClone(normalized);
-    if (stat) inMemoryDbMtimeMs = stat.mtimeMs;
-    await fs.copyFile(DB_PATH, BACKUP_PATH).catch(() => {});
-    saveDatabaseToCloud(normalized, 'updateDB').catch((err) => {
+    await atomicPersistToDisk(normalized);
+
+    const cloudPromise = saveDatabaseToCloud(normalized, reason).catch((err) => {
       console.warn('[DB] Advertencia al sincronizar en la nube:', err.message);
+      return false;
     });
+    if (awaitCloudSync) {
+      await Promise.race([cloudPromise, new Promise((resolve) => setTimeout(resolve, 3500))]);
+    }
     return normalized;
   });
 }
 
 /**
- * Crea una copia de respaldo en database.backup.json de manera segura dentro de la cola.
+ * Guardado inmediato prioritario (`guardar_inmediatamente = true`):
+ * Espera tanto el reemplazo atómico en disco como la sincronización remota en Cloud Firestore
+ * (crítico para registro de usuarios, compras, bóveda y vencimientos en Render).
  */
-function createBackup() {
+function updateDBImmediate(mutatorFn, reason = 'immediate_critical_save') {
+  return updateDB(mutatorFn, { awaitCloudSync: true, reason });
+}
+
+/**
+ * Crea una copia de respaldo atómica en `database.backup.json`, `gamerecharges_db.json` y Cloud Firestore.
+ */
+function createBackup(reason = 'auto_save_5min') {
   return enqueueLock(async () => {
     await ensureDBExists();
     const data = await readDB();
     data.settings.lastBackupAt = new Date().toISOString();
-    const payload = JSON.stringify(data, null, 2);
-    await fs.writeFile(DB_PATH, payload, 'utf-8');
-    await fs.copyFile(DB_PATH, BACKUP_PATH);
-    console.log(`[DB BACKUP] Respaldo database.backup.json actualizado (${data.settings.lastBackupAt})`);
+    data.settings.autoSaveIntervalMinutes = 5;
+    const normalized = normalizeParsedDb(data);
+    await atomicPersistToDisk(normalized);
+    await saveDatabaseToCloud(normalized, reason).catch((err) => {
+      console.warn('[DB AUTO-SAVE 5MIN CLOUD NOTICE]:', err.message);
+    });
+    console.log(
+      `[DB AUTO-SAVE 5MIN] ✅ Respaldo atómico database.json + gamerecharges_db.json + Firestore (${data.settings.lastBackupAt})`
+    );
     return true;
   });
 }
 
 /**
- * Inicia la tarea programada de respaldo automático cada 48 horas.
+ * Inicia el Auto-Guardado Programado cada 5 minutos (`intervalo_autoguardado_minutos: 5`)
+ * para sobrevivir hibernación y reinicios de Render tras 15 minutos de inactividad.
  */
 function startAutoBackup() {
   if (backupIntervalId) return backupIntervalId;
 
-  fs.access(BACKUP_PATH).catch(() => {
-    createBackup().catch((err) => console.error('[DB INITIAL BACKUP ERROR]:', err));
+  fs.access(MIRROR_DB_PATH).catch(() => {
+    createBackup('initial_mirror_backup').catch((err) => console.error('[DB INITIAL BACKUP ERROR]:', err));
   });
 
   backupIntervalId = setInterval(() => {
-    createBackup().catch((err) => console.error('[DB AUTO-BACKUP ERROR]:', err));
-  }, FORTY_EIGHT_HOURS_MS);
+    createBackup('scheduled_5min_autosave').catch((err) => console.error('[DB AUTO-SAVE 5MIN ERROR]:', err));
+  }, AUTO_SAVE_INTERVAL_MS);
 
   if (backupIntervalId.unref) {
     backupIntervalId.unref();
@@ -342,11 +396,14 @@ function startAutoBackup() {
 
 module.exports = {
   DB_PATH,
+  MIRROR_DB_PATH,
   BACKUP_PATH,
+  AUTO_SAVE_INTERVAL_MS,
   FORTY_EIGHT_HOURS_MS,
   readDB,
   writeDB,
   updateDB,
+  updateDBImmediate,
   createBackup,
   startAutoBackup,
   refreshInMemoryDbCache,

@@ -3,52 +3,52 @@
 <%
   const sectionColorMap = {
     'juegos': {
-      tabActive: 'bg-cyan-500/15 border-cyan-400 text-white shadow-lg shadow-cyan-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-cyan-950/30 border-cyan-500/20 hover:border-cyan-400/50 text-[#9bb0c4] hover:text-white',
+      tabActive: 'bg-gradient-to-br from-cyan-400/25 via-cyan-600/20 to-cyan-900/35 border-cyan-400 text-white shadow-lg shadow-cyan-950/70',
+      tabIdle: 'bg-[#07131e]/90 hover:bg-cyan-950/40 border-cyan-500/25 hover:border-cyan-400/60 text-[#9bb0c4] hover:text-white',
       badgeText: 'text-cyan-300',
       dot: 'bg-cyan-400',
-      bannerBorder: 'border-cyan-400/35',
-      titleAccent: 'text-cyan-300'
+      bannerBorder: 'border-cyan-400/45',
+      titleAccent: 'bg-gradient-to-r from-cyan-200 via-cyan-400 to-cyan-600 bg-clip-text text-transparent'
     },
     'streaming': {
-      tabActive: 'bg-rose-500/15 border-rose-400 text-white shadow-lg shadow-rose-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-rose-950/30 border-rose-500/20 hover:border-rose-400/50 text-[#9bb0c4] hover:text-white',
-      badgeText: 'text-rose-300',
-      dot: 'bg-rose-500',
-      bannerBorder: 'border-rose-500/35',
-      titleAccent: 'text-rose-400'
+      tabActive: 'bg-gradient-to-br from-red-400/25 via-red-600/20 to-red-950/45 border-red-400 text-white shadow-lg shadow-red-950/70',
+      tabIdle: 'bg-[#16080a]/90 hover:bg-red-950/40 border-red-500/25 hover:border-red-400/60 text-[#c4a1a5] hover:text-white',
+      badgeText: 'text-red-300',
+      dot: 'bg-red-500',
+      bannerBorder: 'border-red-500/45',
+      titleAccent: 'bg-gradient-to-r from-red-300 via-red-500 to-red-700 bg-clip-text text-transparent'
     },
     'giftcards': {
-      tabActive: 'bg-purple-500/15 border-purple-400 text-white shadow-lg shadow-purple-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-purple-950/30 border-purple-500/20 hover:border-purple-400/50 text-[#9bb0c4] hover:text-white',
+      tabActive: 'bg-gradient-to-br from-purple-400/25 via-purple-600/20 to-purple-950/45 border-purple-400 text-white shadow-lg shadow-purple-950/70',
+      tabIdle: 'bg-[#12091d]/90 hover:bg-purple-950/40 border-purple-500/25 hover:border-purple-400/60 text-[#b4a4c9] hover:text-white',
       badgeText: 'text-purple-300',
       dot: 'bg-purple-400',
-      bannerBorder: 'border-purple-500/35',
-      titleAccent: 'text-purple-300'
+      bannerBorder: 'border-purple-500/45',
+      titleAccent: 'bg-gradient-to-r from-purple-300 via-purple-500 to-purple-700 bg-clip-text text-transparent'
     },
     'recargas-cuenta': {
-      tabActive: 'bg-amber-500/15 border-amber-400 text-white shadow-lg shadow-amber-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-amber-950/30 border-amber-500/20 hover:border-amber-400/50 text-[#9bb0c4] hover:text-white',
+      tabActive: 'bg-gradient-to-br from-amber-300/25 via-amber-500/20 to-amber-950/45 border-amber-400 text-white shadow-lg shadow-amber-950/70',
+      tabIdle: 'bg-[#161006]/90 hover:bg-amber-950/40 border-amber-500/25 hover:border-amber-400/60 text-[#c9b99b] hover:text-white',
       badgeText: 'text-amber-300',
       dot: 'bg-amber-400',
-      bannerBorder: 'border-amber-500/35',
-      titleAccent: 'text-amber-300'
+      bannerBorder: 'border-amber-500/45',
+      titleAccent: 'bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent'
     },
     'software': {
-      tabActive: 'bg-indigo-500/15 border-indigo-400 text-white shadow-lg shadow-indigo-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-indigo-950/30 border-indigo-500/20 hover:border-indigo-400/50 text-[#9bb0c4] hover:text-white',
-      badgeText: 'text-indigo-300',
-      dot: 'bg-indigo-400',
-      bannerBorder: 'border-indigo-500/35',
-      titleAccent: 'text-indigo-300'
+      tabActive: 'bg-gradient-to-br from-blue-400/25 via-blue-600/20 to-blue-950/45 border-blue-400 text-white shadow-lg shadow-blue-950/70',
+      tabIdle: 'bg-[#081020]/90 hover:bg-blue-950/40 border-blue-500/25 hover:border-blue-400/60 text-[#9db1cf] hover:text-white',
+      badgeText: 'text-blue-300',
+      dot: 'bg-blue-400',
+      bannerBorder: 'border-blue-500/45',
+      titleAccent: 'bg-gradient-to-r from-blue-300 via-blue-500 to-blue-700 bg-clip-text text-transparent'
     },
     'paginas-web': {
-      tabActive: 'bg-emerald-500/15 border-emerald-400 text-white shadow-lg shadow-emerald-950/60',
-      tabIdle: 'bg-[#091420]/90 hover:bg-emerald-950/30 border-emerald-500/20 hover:border-emerald-400/50 text-[#9bb0c4] hover:text-white',
+      tabActive: 'bg-gradient-to-br from-emerald-300/25 via-emerald-500/20 to-emerald-950/45 border-emerald-400 text-white shadow-lg shadow-emerald-950/70',
+      tabIdle: 'bg-[#061811]/90 hover:bg-emerald-950/40 border-emerald-500/25 hover:border-emerald-400/60 text-[#9bc4b3] hover:text-white',
       badgeText: 'text-emerald-300',
       dot: 'bg-emerald-400',
-      bannerBorder: 'border-emerald-500/35',
-      titleAccent: 'text-emerald-300'
+      bannerBorder: 'border-emerald-500/45',
+      titleAccent: 'bg-gradient-to-r from-emerald-200 via-emerald-400 to-emerald-600 bg-clip-text text-transparent'
     }
   };
   const currentTheme = sectionColorMap[activeCatalogSlug] || sectionColorMap['juegos'];
@@ -67,54 +67,64 @@
         <span class="text-white"><%= sectionMeta.title %></span>
       </div>
       <div class="flex items-center gap-2">
-        <a href="/" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0a1622] hover:bg-[#112437] border border-sky-300/15 text-xs font-bold text-[#d8ecf8] transition-all">
-          <svg class="w-4 h-4 text-[#56ccf2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        <a href="/" class="btn-outline-capsule inline-flex items-center gap-2 px-4 py-2 text-xs font-bold">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
           Volver al Inicio
         </a>
       </div>
     </div>
 
-    <!-- Selector de Páginas de Catálogo (Cada pestaña con su color referente) -->
+    <!-- Selector de Páginas de Catálogo (Cada pestaña con su color referente y forma cápsula/suave) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-8">
       <% Object.values(allSections).forEach(sec => { 
            const isCurrent = sec.slug === activeCatalogSlug;
            const secTheme = sectionColorMap[sec.slug] || sectionColorMap['juegos'];
       %>
-        <a href="/catalogo/<%= sec.slug %>" class="flex flex-col justify-between p-3.5 rounded-2xl border transition-all <%= isCurrent ? secTheme.tabActive : secTheme.tabIdle %>">
+        <a href="/catalogo/<%= sec.slug %>" class="flex flex-col justify-between p-3.5 rounded-2xl border transition-colors <%= isCurrent ? secTheme.tabActive : secTheme.tabIdle %>">
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-[0.14em] <%= secTheme.badgeText %>"><%= sec.badge %></span>
-            <span class="w-2 h-2 rounded-full <%= secTheme.dot %> <%= isCurrent ? 'animate-pulse' : 'opacity-60' %>"></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider <%= secTheme.badgeText %>"><%= sec.badge %></span>
+            <span class="w-2 h-2 rounded-full <%= secTheme.dot %> <%= isCurrent ? '' : 'opacity-45' %>"></span>
           </div>
-          <span class="font-display text-xs sm:text-sm font-extrabold tracking-tight leading-snug text-white"><%= sec.title %></span>
+          <span class="font-display text-xs sm:text-sm font-bold tracking-tight leading-snug text-white"><%= sec.title %></span>
         </a>
       <% }) %>
     </div>
 
     <!-- Header de esta Página de Catálogo -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 bg-[#0a1622]/95 border <%= currentTheme.bannerBorder %> rounded-2xl p-6 md:p-8 shadow-2xl">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 bg-slate-950/90 border <%= currentTheme.bannerBorder %> rounded-2xl p-6 md:p-8">
       <div>
-        <div class="flex items-center gap-2.5 mb-3">
-          <span class="w-2.5 h-2.5 rounded-full <%= currentTheme.dot %>"></span>
-          <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] <%= currentTheme.badgeText %>">
-            <%= sectionMeta.badge %> · ENTREGA MANUAL VERIFICADA POR ADMIN
-          </span>
-        </div>
-        <h1 class="font-display text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-2.5">
-          <%= sectionMeta.title %>
+        <span class="block text-xs font-mono <%= currentTheme.badgeText %> mb-2">
+          <%= sectionMeta.badge %> · Entrega verificada en Bolivia
+        </span>
+        <h1 class="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-2">
+          <span class="<%= currentTheme.titleAccent %>"><%= sectionMeta.title %></span>
         </h1>
-        <p class="text-[#9bb0c4] text-sm md:text-base max-w-2xl">
-          <%= sectionMeta.subtitle %> Haz clic en cualquier producto para abrir su <strong class="text-white font-bold">página individual de compra</strong> con todos sus paquetes y precios en USD / Bs.
+        <p class="text-[#9bb0c4] text-sm max-w-2xl">
+          <%= sectionMeta.subtitle %>
         </p>
       </div>
 
-      <!-- Buscador Rápido dentro de este Catálogo -->
-      <div class="w-full md:w-72 shrink-0">
-        <label for="catalog-page-search" class="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#8ba5bd] mb-1.5">Filtrar en esta página (<%= products.length %>)</label>
+      <!-- Buscador tolerante a errores + Filtro Favoritos -->
+      <div class="w-full md:w-80 shrink-0 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="catalog-page-search" class="text-[11px] font-mono text-[#8ba5bd]">Buscar en esta categoría (<%= products.length %>)</label>
+          <button
+            type="button"
+            id="btn-catalog-only-favs"
+            onclick="toggleCatalogOnlyFavorites(this)"
+            class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-rose-300 cursor-pointer transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+            </svg>
+            <span>Solo favoritos</span>
+          </button>
+        </div>
         <div class="relative">
           <input
             type="text"
             id="catalog-page-search"
-            placeholder="Buscar producto..."
+            placeholder="Ej: neflis, fri fair, spotify..."
             oninput="filterDedicatedCatalog(this.value)"
             class="w-full bg-[#061019] border border-sky-300/20 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2] transition-colors"
           >
@@ -129,18 +139,15 @@
 
 <!-- AVISO COMPACTO DE ENTREGA Y CUPÓN -->
 <section class="pt-5">
-  <div class="container mx-auto px-4 max-w-6xl space-y-2.5">
-    <div class="rounded-2xl bg-[#0a1826] border border-sky-300/15 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#d8ecf8]">
-      <div class="flex items-center gap-2">
-        <span>🛡️</span>
-        <span>
-          <strong class="text-[#56ccf2] font-bold uppercase tracking-wide">Caja en línea (<%= (typeof settings !== 'undefined' && settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %>):</strong>
-          Entrega inmediata en productos con stock o reserva con garantía de 48h.
-        </span>
-      </div>
+  <div class="container mx-auto px-4 max-w-6xl">
+    <div class="rounded-xl bg-[#0a1826] border border-sky-300/15 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#d8ecf8]">
+      <span>
+        <strong class="text-[#56ccf2]">Caja activa (<%= (typeof settings !== 'undefined' && settings && settings.cashierName) ? settings.cashierName : 'Jhoel' %>):</strong>
+        Entrega inmediata con stock o pedido directo por WhatsApp con QR.
+      </span>
       <% if (activeCatalogSlug !== 'juegos' && activeCatalogSlug !== 'recargas-cuenta') { %>
-        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 font-bold">
-          🎟️ Cupón activo: <code class="font-mono font-extrabold text-amber-200">DISCORD5</code>
+        <span class="font-mono text-amber-300">
+          Cupón activo: <strong class="text-amber-200">DISCORD5</strong>
         </span>
       <% } %>
     </div>
@@ -154,7 +161,7 @@
       <div class="bg-[#0a1622]/90 border border-sky-300/15 rounded-2xl p-12 text-center">
         <p class="text-lg font-bold text-white mb-2">No hay productos registrados en este catálogo actualmente</p>
         <p class="text-sm text-[#9bb0c4] mb-6">Puedes explorar otros catálogos desde el selector superior.</p>
-        <a href="/catalogo/juegos" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] text-xs font-extrabold uppercase tracking-wider transition-all">
+        <a href="/catalogo/juegos" class="btn-gold-capsule inline-flex items-center gap-2 px-6 py-3 text-xs tracking-wider">
           Ir a Videojuegos
         </a>
       </div>
@@ -223,92 +230,96 @@
              }
 
              const ribbonText = isOutOfStock
-               ? 'SIN STOCK (48H)'
+               ? 'A PEDIDO'
                : (prod.requiresAccountLogin ? 'ACTIVACIÓN' : (prod.section === 'streaming' || prod.section === 'software' ? 'CUENTA / KEY' : 'EN STOCK'));
-             const ribbonColor = isOutOfStock ? 'bg-rose-600 text-white' : ribbonBgColor;
+             const ribbonColor = isOutOfStock ? 'bg-amber-400 text-[#041019]' : ribbonBgColor;
 
-             let gamerSlangLabel = '⚡ Recarga directa por ID (sin pedir tu clave)';
+             let gamerSlangLabel = 'Recarga directa por ID';
              if (prod.section === 'streaming') {
                gamerSlangLabel = (pLower.includes('spotify') || pLower.includes('youtube'))
-                 ? '👑 Cuenta Completa personal con garantía'
-                 : '🔐 Perfil privado o Cuenta Completa con PIN propio';
+                 ? 'Cuenta completa personal con garantía'
+                 : 'Perfil privado o cuenta completa con PIN';
              } else if (prod.section === 'software') {
-               gamerSlangLabel = '🔑 Licencia / Cuenta Completa verificada lista para activar';
+               gamerSlangLabel = 'Licencia o cuenta verificada lista para usar';
              } else if (prod.section === 'giftcards') {
-               gamerSlangLabel = '🎁 Código PIN original enviado a tu cuenta';
+               gamerSlangLabel = 'Código PIN digital enviado a tu cuenta';
              } else if (prod.section === 'account_recharge' || prod.requiresAccountLogin) {
-               gamerSlangLabel = '🛡️ Recarga segura con cierre de sesión al terminar';
+               gamerSlangLabel = 'Recarga vía inicio de sesión garantizada';
              } else if (prod.section === 'services') {
-               gamerSlangLabel = '🌐 Proyecto a medida con soporte directo por WhatsApp';
+               gamerSlangLabel = 'Proyecto a medida con soporte por WhatsApp';
              }
 
-             const pkgWithBonus = (prod.packages || []).find(pk => pk && pk.bonus && String(pk.bonus).trim().length > 0);
+             const singleStatusTag = isOutOfStock
+               ? { text: 'A pedido', cls: 'bg-amber-950/90 text-amber-200 border-amber-400/50' }
+               : (prod.vaultStockSynced && prod.vaultStockLabel)
+               ? { text: prod.vaultStockLabel, cls: 'bg-slate-950/90 text-emerald-300 border-emerald-400/40' }
+               : (prodStock !== null && prodStock > 0)
+               ? { text: 'Stock: ' + prodStock, cls: 'bg-slate-950/90 text-emerald-300 border-emerald-400/40' }
+               : null;
+
+             const onDemandWa = (isOutOfStock && typeof buildOnDemandWhatsappOrder === 'function')
+               ? buildOnDemandWhatsappOrder({
+                   productName: prod.name,
+                   packageName: minPkg ? minPkg.name : '',
+                   priceBs: minPkg ? minPkg.price : 0,
+                   whatsappNumber: (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185'
+                 })
+               : null;
         %>
           <div
-            data-product-name="<%= prod.name.toLowerCase() %> <%= (prod.category || '').toLowerCase() %>"
-            class="dedicated-product-card group relative rounded-2xl overflow-hidden bg-[#0a1520] border <%= isOutOfStock ? 'border-rose-500/40 hover:border-rose-400' : cardBorderColor %> transition-all duration-200 flex flex-col"
+            data-product-slug="<%= prod.slug %>"
+            data-product-name="<%= prod.name.toLowerCase() %> <%= (prod.category || '').toLowerCase() %> <%= (prod.slug || '').toLowerCase() %>"
+            class="dedicated-product-card group relative rounded-2xl overflow-hidden bg-[#0a1520] border <%= isOutOfStock ? 'border-amber-500/40 hover:border-amber-400' : cardBorderColor %> transition-transform duration-200 hover:-translate-y-0.5 flex flex-col"
           >
-            <!-- Cinta Diagonal de Estado -->
-            <div class="absolute top-4 -right-9 z-30 w-36 text-center transform rotate-45 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wider shadow-md <%= ribbonColor %>">
-              <%= ribbonText %>
-            </div>
+            <!-- Portada Cuadrada Limpia (máx 1 etiqueta + botón corazón discreto #2 y #14) -->
+            <div class="relative aspect-square w-full overflow-hidden bg-[#060e16]">
+              <a href="/juego/<%= prod.slug %>" class="block w-full h-full">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0a1520] via-[#0a1520]/20 to-transparent z-10"></div>
+                <img
+                  src="<%= prod.image %>"
+                  alt="<%= prod.name %>"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  onerror="this.onerror=null;this.src='/img/freefire.svg';"
+                  class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-200 <%= isOutOfStock ? 'opacity-70' : '' %>"
+                >
+              </a>
 
-            <!-- Portada Cuadrada -->
-            <a href="/juego/<%= prod.slug %>" class="relative aspect-square w-full overflow-hidden bg-[#060e16] block">
-              <div class="absolute inset-0 bg-gradient-to-t from-[#0a1520] via-[#0a1520]/20 to-transparent z-10"></div>
-              <img
-                src="<%= prod.image %>"
-                alt="<%= prod.name %>"
-                loading="lazy"
-                onerror="this.onerror=null;this.src='/img/freefire.svg';"
-                class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300 <%= isOutOfStock ? 'opacity-75' : '' %>"
+              <% if (singleStatusTag) { %>
+                <span class="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-md border text-[10px] font-mono font-semibold backdrop-blur-sm <%= singleStatusTag.cls %>">
+                  <%= singleStatusTag.text %>
+                </span>
+              <% } %>
+
+              <button
+                type="button"
+                data-fav-btn="<%= prod.slug %>"
+                onclick="window.toggleFavoriteProduct('<%= prod.slug %>', event)"
+                class="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full border border-white/15 bg-slate-950/80 text-slate-400 hover:text-rose-400 flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
+                aria-label="Guardar <%= prod.name %> en favoritos"
+                aria-pressed="false"
               >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                </svg>
+              </button>
 
-              <!-- Categoría Compacta + Etiqueta Real de Bono / Stock Real -->
-              <div class="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1">
-                <% if (pkgWithBonus && !isOutOfStock) { %>
-                  <span class="px-2 py-0.5 rounded-md border text-[9px] font-extrabold uppercase tracking-wider backdrop-blur-md <%= pillBadgeColor %>">
-                    🎁 <%= pkgWithBonus.bonus %>
-                  </span>
-                <% } else if (!isOutOfStock) { %>
-                  <span class="px-2 py-0.5 rounded-md border text-[9px] font-extrabold uppercase tracking-wider backdrop-blur-md <%= pillBadgeColor %>">
-                    <%= prod.category || 'OFICIAL' %>
-                  </span>
-                <% } %>
-                <% if (isOutOfStock) { %>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-950/95 text-rose-300 border border-rose-500/50 backdrop-blur-md">
-                    🚫 Sin stock hoy · Aviso WhatsApp / 48h
-                  </span>
-                <% } else if (prod.vaultStockSynced && prod.vaultStockLabel) { %>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#081826]/95 text-emerald-300 border border-emerald-400/40 backdrop-blur-md">
-                    <%= prod.vaultStockLabel %>
-                  </span>
-                <% } else if (prodStock !== null && prodStock > 0) { %>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#081826]/95 text-emerald-300 border border-emerald-400/40 backdrop-blur-md">
-                    📦 Stock real: <%= prodStock %>
-                  </span>
-                <% } %>
-              </div>
-
-              <!-- Nombre del Producto sobre el borde inferior de la portada -->
-              <div class="absolute bottom-2.5 left-3 right-3 z-20">
-                <h2 class="font-display text-sm sm:text-base font-extrabold text-white <%= titleHoverColor %> transition-colors leading-snug line-clamp-2">
+              <a href="/juego/<%= prod.slug %>" class="absolute bottom-2.5 left-3 right-3 z-20 block">
+                <h2 class="font-display text-sm sm:text-base font-bold text-white <%= titleHoverColor %> transition-colors leading-snug line-clamp-2">
                   <%= prod.name %>
                 </h2>
-              </div>
-            </a>
+              </a>
+            </div>
 
-            <!-- Pie Compacto: Descripción breve + Precio Final en Bs -->
-            <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between bg-[#0a1520] border-t border-sky-200/[0.06]">
-              <div class="mb-2">
-                <p class="text-[10px] sm:text-[11px] text-[#b8d0e4] font-medium leading-snug line-clamp-2">
-                  <%= gamerSlangLabel %>
-                </p>
-              </div>
+            <!-- Pie Limpio: 1 línea de contexto + Precio en Bs + Botón -->
+            <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between bg-[#0a1520] border-t border-white/[0.06]">
+              <p class="text-[11px] text-[#9eb8ce] leading-snug line-clamp-1 mb-2.5">
+                <%= gamerSlangLabel %>
+              </p>
 
-              <div class="flex items-end justify-between gap-2 pt-2 border-t border-sky-200/[0.08]">
+              <div class="flex items-end justify-between gap-2 pt-2 border-t border-white/[0.06]">
                 <div>
-                  <span class="block text-[10px] uppercase tracking-wider text-[#6d8ba3] font-semibold">Desde</span>
+                  <span class="block text-[10px] text-[#6d8ba3]">Desde</span>
                   <% if (minPkg) { %>
                     <span
                       class="font-display text-sm sm:text-base font-extrabold text-white DualPrice tabular-nums"
@@ -317,20 +328,32 @@
                     >
                       <%= Number(minPkg.price).toFixed(2) %> <%= currency %>
                     </span>
-                    <span class="block text-[10px] font-bold <%= priceSubColor %> tabular-nums">
-                      $<%= Number(minUsd).toFixed(2) %> USD · Sin recargos
+                    <span class="block text-[10px] font-mono <%= priceSubColor %> tabular-nums">
+                      $<%= Number(minUsd).toFixed(2) %> USD
                     </span>
                   <% } else { %>
                     <span class="text-xs font-bold text-[#9bb0c4]">Consultar</span>
                   <% } %>
                 </div>
 
-                <a
-                  href="/juego/<%= prod.slug %>"
-                  class="inline-flex items-center justify-center px-3 py-1.5 rounded-full <%= isOutOfStock ? 'bg-amber-500/20 hover:bg-amber-400 text-amber-300 hover:text-[#041019] border border-amber-400/40' : buyBtnColor %> text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider transition-all shrink-0 shadow-sm"
-                >
-                  <%= isOutOfStock ? 'Reservar →' : 'Comprar →' %>
-                </a>
+                <% if (isOutOfStock && onDemandWa) { %>
+                  <a
+                    href="<%= onDemandWa.whatsappUrl %>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-on-demand-wa-card="<%= prod.slug %>"
+                    class="btn-category-capsule inline-flex items-center justify-center px-3 py-2 bg-emerald-400 hover:bg-emerald-300 text-[#041019] text-[11px] font-bold shrink-0"
+                  >
+                    Pedir por WhatsApp
+                  </a>
+                <% } else { %>
+                  <a
+                    href="/juego/<%= prod.slug %>"
+                    class="btn-category-capsule inline-flex items-center justify-center px-3.5 py-2 <%= buyBtnColor %> text-[11px] font-bold shrink-0"
+                  >
+                    Comprar
+                  </a>
+                <% } %>
               </div>
             </div>
           </div>
@@ -341,16 +364,39 @@
 </section>
 
 <script>
+  var __catalogOnlyFavs = false;
+  var __catalogAliases = [
+    ['fri fair', 'free fire'], ['frifair', 'free fire'], ['neflis', 'netflix'], ['netflis', 'netflix'],
+    ['robox', 'roblox'], ['robux', 'roblox'], ['espotifai', 'spotify'], ['spotifi', 'spotify'],
+    ['disnei', 'disney'], ['yutub', 'youtube'], ['capcu', 'capcut'], ['canba', 'canva'],
+    ['fornai', 'fortnite'], ['pavos', 'fortnite'], ['maincra', 'minecraft'], ['mobail', 'mobile legends']
+  ];
+
+  function toggleCatalogOnlyFavorites(btn) {
+    __catalogOnlyFavs = !__catalogOnlyFavs;
+    if (btn) {
+      btn.classList.toggle('text-rose-300', __catalogOnlyFavs);
+      btn.classList.toggle('font-bold', __catalogOnlyFavs);
+    }
+    var inp = document.getElementById('catalog-page-search');
+    filterDedicatedCatalog(inp ? inp.value : '');
+  }
+
   function filterDedicatedCatalog(query) {
-    const q = String(query || '').trim().toLowerCase();
-    const cards = document.querySelectorAll('.dedicated-product-card');
-    cards.forEach(card => {
-      const name = card.getAttribute('data-product-name') || '';
-      if (!q || name.includes(q)) {
-        card.style.display = '';
-      } else {
-        card.style.display = 'none';
+    var q = String(query || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    for (var i = 0; i < __catalogAliases.length; i++) {
+      if (q.indexOf(__catalogAliases[i][0]) !== -1) {
+        q = q.split(__catalogAliases[i][0]).join(__catalogAliases[i][1]);
       }
+    }
+    var favs = window.getFavoriteSlugs ? window.getFavoriteSlugs() : [];
+    var cards = document.querySelectorAll('.dedicated-product-card');
+    cards.forEach(function (card) {
+      var name = (card.getAttribute('data-product-name') || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var slug = card.getAttribute('data-product-slug') || '';
+      var matchQuery = !q || name.indexOf(q) !== -1;
+      var matchFav = !__catalogOnlyFavs || favs.indexOf(slug) !== -1;
+      card.style.display = (matchQuery && matchFav) ? '' : 'none';
     });
   }
 </script>

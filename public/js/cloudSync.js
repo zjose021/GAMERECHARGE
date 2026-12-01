@@ -17077,6 +17077,9 @@
   function __PRIVATE_getLogLevel() {
     return ve.logLevel;
   }
+  function setLogLevel2(e2) {
+    ve.setLogLevel(e2);
+  }
   function __PRIVATE_logDebug(e2, ...t) {
     if (ve.logLevel <= LogLevel.DEBUG) {
       const n = t.map(__PRIVATE_argToString);
@@ -32816,6 +32819,10 @@ This typically indicates that your device does not have a healthy Internet conne
   };
 
   // src/cloudSync.ts
+  try {
+    setLogLevel2("silent");
+  } catch {
+  }
   var SCOPES = [
     "https://www.googleapis.com/auth/drive.file",
     "https://www.googleapis.com/auth/drive.appdata",
@@ -33634,7 +33641,9 @@ ${jsonContent}\r
         }
         if (signOutBtn) signOutBtn.classList.remove("hidden");
         if (actionsContainer) actionsContainer.classList.remove("opacity-60");
-        runAutoBackgroundSync(false);
+        if (token) {
+          runAutoBackgroundSync(false);
+        }
       } else {
         if (userBadge) {
           userBadge.textContent = "\u26AA Conecta tu cuenta de Google una vez para activar el Auto-Guardado en Firebase";
@@ -33647,9 +33656,6 @@ ${jsonContent}\r
       (user, token) => updateAuthUI(user, token),
       () => updateAuthUI(null, null)
     );
-    setInterval(() => {
-      runAutoBackgroundSync(false);
-    }, 15e3);
     signInBtn.addEventListener("click", async () => {
       try {
         setCloudStatusBanner(
@@ -34161,7 +34167,6 @@ ${jsonContent}\r
 @firebase/util/dist/index.esm.js:
 @firebase/util/dist/index.esm.js:
 @firebase/logger/dist/esm/index.esm.js:
-@firebase/firestore/dist/common-DE1gv9M5.esm.js:
 @firebase/firestore/dist/common-DE1gv9M5.esm.js:
 @firebase/firestore/dist/common-DE1gv9M5.esm.js:
 @firebase/firestore/dist/common-DE1gv9M5.esm.js:

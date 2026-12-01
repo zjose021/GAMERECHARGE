@@ -1322,6 +1322,45 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
 
   const waMessage = `¡Hola *${item.customerName || 'bro'}*! 👋 Te escribe *Jhoel de GAMERECHARGES*.\n\nTe aviso que tu suscripción de *${item.productName || 'Streaming'}* (${cycle.label}) vence el *${expiresAtDisplay}* (${daysLeft <= 0 ? 'vence hoy' : `faltan ${daysLeft} día(s)`}).\n\n${paymentPhrase} ¿Lo renovamos? ⚡`;
 
+  const deliveryInfo = buildCustomerCredentialsDeliveryMessage({
+    customerName: item.customerName,
+    whatsapp: item.whatsapp,
+    productName: item.productName,
+    accountDetails: item.accountDetails,
+    isFullAccount,
+    modalityBadgeText,
+    slotNumber: item.slotNumber,
+    billingCycleLabel: cycle.label,
+    expiresAtDisplay,
+  });
+
+  const warrantyStatus = String(item.warrantyStatus || 'activa').trim();
+  const warrantyNoticeMessage = [
+    `¡Hola *${item.customerName || 'bro'}*! 👋 Te escribe *Jhoel de GAMERECHARGES*.`,
+    '',
+    `Te comento que hubo una caída/baneo general en el lote de *${item.productName || 'YouTube Premium'}*, pero tu *Garantía Oficial* está 100% activa 🛡️.`,
+    'Ya hablé con el proveedor y estoy gestionando tu cuenta de reemplazo sin ningún costo adicional para pasarte tus nuevos datos de acceso en cuanto me los entreguen. ¡Gracias por tu paciencia! ⚡',
+  ].join('\n');
+  const whatsappWarrantyNoticeUrl = waPhone
+    ? `https://wa.me/${waPhone}?text=${encodeURIComponent(warrantyNoticeMessage)}`
+    : `https://wa.me/?text=${encodeURIComponent(warrantyNoticeMessage)}`;
+
+  const warrantyReplacementMessage = [
+    `¡Hola *${item.customerName || 'bro'}*! 👋 Aquí tienes tu nueva cuenta de *${item.productName || 'YouTube Premium'}* actualizada por *Garantía Oficial* en *GAMERECHARGES* (se mantiene tu vigencia hasta el *${expiresAtDisplay}* sin costo extra):`,
+    '',
+    deliveryInfo.email ? `📧 *Nuevo Correo:* ${deliveryInfo.email}` : '',
+    deliveryInfo.password ? `🔑 *Nueva Contraseña:* ${deliveryInfo.password}` : '',
+    `🎯 *Modalidad:* ${deliveryInfo.modalityText}`,
+    `📅 *Vigencia:* ${cycle.label} · Vence: ${expiresAtDisplay}`,
+    '',
+    '🛡️ *Garantía activa:* Cualquier consulta me escribes por aquí. ¡Gracias por tu confianza! ⚡',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const whatsappWarrantyReplacementUrl = waPhone
+    ? `https://wa.me/${waPhone}?text=${encodeURIComponent(warrantyReplacementMessage)}`
+    : `https://wa.me/?text=${encodeURIComponent(warrantyReplacementMessage)}`;
+
   return {
     ...item,
     profilesCount: profilesSold,
@@ -1349,6 +1388,106 @@ function enrichManualRenewalItem(item = {}, nowMs = Date.now()) {
     isExpired,
     shouldSendAutoDiscordAlert,
     whatsappReminderUrl: waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(waMessage)}` : null,
+    customerDeliveryMessage: deliveryInfo.message,
+    whatsappDeliveryUrl: deliveryInfo.whatsappUrl,
+    warrantyStatus,
+    warrantyNoticeMessage,
+    whatsappWarrantyNoticeUrl,
+    warrantyReplacementMessage,
+    whatsappWarrantyReplacementUrl,
+  };
+}
+
+/**
+ * Construye el mensaje formateado y el enlace directo de WhatsApp (`https://wa.me/...`)
+ * para enviar los datos de acceso (Correo, Contraseña, Modalidad/Perfil, PIN y Vencimiento)
+ * al cliente desde Control de Vencimientos o desde la Bóveda de Streaming.
+ */
+function buildCustomerCredentialsDeliveryMessage(opts = {}) {
+  const customerName = String(opts.customerName || 'Cliente').trim() || 'Cliente';
+  const productName = String(opts.productName || opts.platform || 'Streaming Premium').trim();
+  const rawDetails = String(opts.accountDetails || '').trim();
+  const parsed = parseCredentialsParts(rawDetails);
+
+  const email = String(opts.email || parsed.email || '').trim();
+  const password = String(opts.password || parsed.password || '').trim();
+  const pinRaw = String(opts.pin || parsed.pin || '').trim();
+  const hasPin = Boolean(pinRaw && pinRaw.toLowerCase() !== 'sin pin');
+
+  const isFullAccount =
+    opts.isFullAccount !== undefined
+      ? Boolean(opts.isFullAccount)
+      : /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(productName) ||
+        /cuenta completa/i.test(rawDetails);
+
+  const slotNumber = opts.slotNumber ? Number(opts.slotNumber) : null;
+  const modalityText = isFullAccount
+    ? '👑 Cuenta Completa'
+    : parsed.profile
+    ? `👤 ${parsed.profile}`
+    : slotNumber
+    ? `👤 Perfil #${slotNumber}`
+    : String(opts.modalityBadgeText || '👤 1 Perfil').trim();
+
+  const expiresAtDisplay = String(opts.expiresAtDisplay || '').trim();
+  const billingCycleLabel = String(opts.billingCycleLabel || '').trim();
+
+  const lines = [
+    `¡Hola *${customerName}*! 👋 Aquí tienes los datos de acceso de tu *${productName}* en *GAMERECHARGES*:`,
+    '',
+  ];
+
+  if (email) {
+    lines.push(`📧 *Correo:* ${email}`);
+  }
+  if (password) {
+    lines.push(`🔑 *Contraseña:* ${password}`);
+  }
+  if (!email && !password && rawDetails) {
+    lines.push(`🔐 *Acceso:* ${rawDetails}`);
+  }
+  lines.push(`🎯 *Modalidad:* ${modalityText}`);
+  if (hasPin) {
+    lines.push(`🔢 *PIN de Perfil:* ${pinRaw}`);
+  }
+  if (billingCycleLabel || expiresAtDisplay) {
+    const planParts = [];
+    if (billingCycleLabel) planParts.push(billingCycleLabel);
+    if (expiresAtDisplay && expiresAtDisplay !== '—') planParts.push(`Vence: ${expiresAtDisplay}`);
+    if (planParts.length > 0) {
+      lines.push(`📅 *Vigencia:* ${planParts.join(' · ')}`);
+    }
+  }
+
+  lines.push('');
+  if (isFullAccount) {
+    lines.push(
+      '🛡️ *Garantía activa:* Cuenta completa personal. Cualquier consulta me escribes por aquí. ¡Que lo disfrutes! ⚡'
+    );
+  } else {
+    lines.push(
+      '🛡️ *Garantía activa:* Ingresa únicamente a tu perfil asignado y no modifiques la clave ni otros perfiles para mantener tu garantía. ¡Que lo disfrutes! ⚡'
+    );
+  }
+
+  const message = lines.join('\n');
+  const cleanPhone = String(opts.whatsapp || '').replace(/\D/g, '');
+  const waPhone = cleanPhone
+    ? cleanPhone.startsWith('591') || cleanPhone.length > 8
+      ? cleanPhone
+      : `591${cleanPhone}`
+    : '';
+  const whatsappUrl = waPhone
+    ? `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+  return {
+    email,
+    password,
+    modalityText,
+    waPhone,
+    message,
+    whatsappUrl,
   };
 }
 
@@ -2184,6 +2323,201 @@ function executeVaultWarrantyReplacement(streamingVault = [], manualRenewals = [
   };
 }
 
+/**
+ * Marca una cuenta de la Bóveda (y su vencimiento vinculado) como Baneada / En Garantía con el Proveedor
+ * (`en_garantia_proveedor`) o la restaura a `'activa'`, sin duplicar ni alterar el costo invertido (`costBs`).
+ */
+function markVaultAccountBannedWarranty(streamingVault = [], manualRenewals = [], payload = {}, nowMs = Date.now()) {
+  const { vaultId, renewalId, status = 'en_garantia_proveedor', note = '' } = payload || {};
+  const nextStatus =
+    status === 'activa' || status === 'reemplazada_garantia' ? status : 'en_garantia_proveedor';
+  const cleanNote =
+    String(note || '').trim() ||
+    (nextStatus === 'en_garantia_proveedor'
+      ? '🚨 Cuenta baneada / caída · En reclamo de garantía con el proveedor (Sin costo extra)'
+      : '✅ Cuenta reactivada / solucionada por garantía');
+
+  let targetVault = null;
+  if (vaultId) {
+    targetVault = (streamingVault || []).find((v) => v && v.id === vaultId);
+  }
+  let targetRenewal = null;
+  if (renewalId && Array.isArray(manualRenewals)) {
+    targetRenewal = manualRenewals.find((r) => r && r.id === renewalId);
+    if (targetRenewal && !targetVault && targetRenewal.vaultId) {
+      targetVault = (streamingVault || []).find((v) => v && v.id === targetRenewal.vaultId);
+    }
+  }
+
+  if (targetVault) {
+    targetVault.warrantyStatus = nextStatus;
+    targetVault.warrantyIncidentNote = cleanNote;
+    targetVault.warrantyUpdatedAt = new Date(nowMs).toISOString();
+    appendVaultAccountHistoryLog(
+      targetVault,
+      {
+        type: 'reemplazo',
+        note: cleanNote,
+      },
+      nowMs
+    );
+  }
+
+  if (Array.isArray(manualRenewals)) {
+    for (const r of manualRenewals) {
+      if (!r) continue;
+      const matchesById = renewalId && r.id === renewalId;
+      const matchesByVault = targetVault && r.vaultId === targetVault.id;
+      const matchesByEmail =
+        targetVault &&
+        targetVault.email &&
+        String(r.accountDetails || '').toLowerCase().includes(String(targetVault.email).toLowerCase());
+      if (matchesById || matchesByVault || matchesByEmail) {
+        r.warrantyStatus = nextStatus;
+        r.warrantyIncidentNote = cleanNote;
+        r.warrantyUpdatedAt = new Date(nowMs).toISOString();
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    vaultId: targetVault ? targetVault.id : vaultId || null,
+    warrantyStatus: nextStatus,
+    note: cleanNote,
+  };
+}
+
+/**
+ * Cuando el proveedor entrega una nueva cuenta (Correo + Contraseña) por Garantía tras un baneo/caída:
+ * 1) Actualiza el correo y contraseña en `streamingVault` conservando el mismo `costBs` (sin sumar doble gasto),
+ * 2) Guarda las credenciales baneadas anteriores en el historial de la cuenta (`historyLogs`),
+ * 3) Sincroniza automáticamente `accountDetails` en `manualRenewals` (`Control de Vencimientos`) manteniendo la fecha de vencimiento original del cliente,
+ * 4) Marca `warrantyStatus = 'reemplazada_garantia'` y devuelve el mensaje/URL de WhatsApp listo para enviar al cliente.
+ */
+function replaceBannedVaultCredentialsFromProvider(
+  streamingVault = [],
+  manualRenewals = [],
+  payload = {},
+  nowMs = Date.now()
+) {
+  const { vaultId, renewalId, newEmail, newPassword, note, extraCostBs: rawExtraCost, providerName } = payload || {};
+  const cleanNewEmail = String(newEmail || '').trim();
+  const cleanNewPassword = String(newPassword || '').trim();
+  if (!cleanNewEmail || !cleanNewPassword) {
+    return { ok: false, error: 'Ingresa el nuevo correo y la nueva contraseña que te dio el proveedor.' };
+  }
+  const parsedExtraCost = Number(String(rawExtraCost ?? '0').replace(',', '.'));
+  const extraCostBs = Number.isFinite(parsedExtraCost) && parsedExtraCost > 0 ? Number(parsedExtraCost.toFixed(2)) : 0;
+
+  let acc = null;
+  if (vaultId) {
+    acc = (streamingVault || []).find((v) => v && v.id === vaultId);
+  }
+  let matchedRenewal = null;
+  if (renewalId && Array.isArray(manualRenewals)) {
+    matchedRenewal = manualRenewals.find((r) => r && r.id === renewalId);
+    if (matchedRenewal && !acc && matchedRenewal.vaultId) {
+      acc = (streamingVault || []).find((v) => v && v.id === matchedRenewal.vaultId);
+    }
+  }
+  if (!acc && !matchedRenewal) {
+    return { ok: false, error: 'No se encontró la cuenta en Bóveda ni en Vencimientos.' };
+  }
+
+  const prevEmail = acc ? acc.email || '' : '';
+  const prevPassword = acc ? acc.password || '' : '';
+
+  if (acc) {
+    acc.previousBannedCredentials = {
+      email: prevEmail,
+      password: prevPassword,
+      replacedAt: new Date(nowMs).toISOString(),
+    };
+    acc.email = cleanNewEmail;
+    acc.password = cleanNewPassword;
+    if (providerName && String(providerName).trim()) {
+      acc.providerName = String(providerName).trim();
+    }
+    if (extraCostBs > 0) {
+      acc.costBs = Number(((Number(acc.costBs) || 0) + extraCostBs).toFixed(2));
+    }
+    acc.warrantyStatus = 'reemplazada_garantia';
+    acc.warrantyIncidentNote =
+      String(note || '').trim() ||
+      `✅ Reemplazada (${prevEmail || 'anterior'} → ${cleanNewEmail}${extraCostBs > 0 ? ` · +${extraCostBs.toFixed(2)} Bs` : ' · 0 Bs extra'})`;
+    acc.warrantyUpdatedAt = new Date(nowMs).toISOString();
+
+    for (const p of acc.profiles || []) {
+      if (p && p.status === 'caida') {
+        p.status = 'ocupado';
+      }
+      if (p && extraCostBs > 0) {
+        p.costBs = acc.costBs;
+      }
+    }
+    for (const s of acc.slots || []) {
+      if (s && s.status === 'caida') {
+        s.status = 'ocupado';
+      }
+      if (s && extraCostBs > 0) {
+        s.costBs = acc.costBs;
+      }
+    }
+
+    appendVaultAccountHistoryLog(
+      acc,
+      {
+        type: 'reemplazo',
+        previousPassword: prevPassword || null,
+        newPassword: cleanNewPassword,
+        note: `🔄 Reemplazo Proveedor (${extraCostBs > 0 ? `+${extraCostBs.toFixed(2)} Bs` : '0 Bs extra'}): ${prevEmail} → ${cleanNewEmail}${note ? ` · ${String(note).trim()}` : ''}`,
+      },
+      nowMs
+    );
+  }
+
+  let updatedRenewal = null;
+  if (Array.isArray(manualRenewals)) {
+    for (const r of manualRenewals) {
+      if (!r) continue;
+      const matchesById = renewalId && r.id === renewalId;
+      const matchesByVault = acc && r.vaultId === acc.id;
+      const matchesByOldEmail =
+        prevEmail && String(r.accountDetails || '').toLowerCase().includes(prevEmail.toLowerCase());
+      if (matchesById || matchesByVault || matchesByOldEmail) {
+        const isFull =
+          Boolean(r.isFullAccount) ||
+          /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(String(r.productName || ''));
+        const modalityLabel = isFull
+          ? `Cuenta Completa (${r.productName || (acc && acc.platform) || 'Streaming'})`
+          : `Perfil ${r.slotNumber || 1}`;
+        r.accountDetails = `Correo: ${cleanNewEmail} | Contraseña: ${cleanNewPassword} | Modalidad: ${modalityLabel}`;
+        if (extraCostBs > 0) {
+          r.costBs = Number(((Number(r.costBs) || 0) + extraCostBs).toFixed(2));
+        }
+        r.warrantyStatus = 'reemplazada_garantia';
+        r.warrantyIncidentNote = `✅ Reemplazada por garantía (${prevEmail || 'anterior'} → ${cleanNewEmail})`;
+        r.lastReplacementAt = new Date(nowMs).toISOString();
+        updatedRenewal = r;
+      }
+    }
+  }
+
+  const enriched = updatedRenewal ? enrichManualRenewalItem(updatedRenewal, nowMs) : null;
+  return {
+    ok: true,
+    vaultId: acc ? acc.id : null,
+    renewalId: updatedRenewal ? updatedRenewal.id : null,
+    oldEmail: prevEmail,
+    newEmail: cleanNewEmail,
+    newPassword: cleanNewPassword,
+    extraCostBs,
+    whatsappWarrantyReplacementUrl: enriched ? enriched.whatsappWarrantyReplacementUrl : null,
+    warrantyReplacementMessage: enriched ? enriched.warrantyReplacementMessage : null,
+  };
+}
+
 // ============================================================================
 // NUEVAS MEJORAS PEDIDAS POR JHOEL:
 // - Editar Precio de Venta y Costo de Compra en Productos Ya Vendidos (Bóveda, Vencimientos y Pedidos)
@@ -2724,6 +3058,20 @@ function syncPublicProductsStockWithVault(products = [], streamingVault = []) {
       }
     }
 
+    // Si el admin marcó manualmente el producto como "A pedido", respetar el estado inmediatamente
+    if (prod.forceOnDemand === true) {
+      return {
+        ...prod,
+        stockCount: 0,
+        vaultSynced: totalAccountsForProd > 0,
+        vaultStockSynced: totalAccountsForProd > 0,
+        vaultFreeCount: 0,
+        vaultOccupiedCount: occupiedSlots,
+        vaultStockLabel: 'A pedido · WhatsApp',
+        inStock: false,
+      };
+    }
+
     // Si el producto tiene cuentas cargadas en la Bóveda, sincronizar su stock real en vivo con la Bóveda
     if (totalAccountsForProd > 0) {
       const unitWord = String(prod.slug || '').includes('spotify')
@@ -2743,8 +3091,8 @@ function syncPublicProductsStockWithVault(products = [], streamingVault = []) {
         vaultOccupiedCount: occupiedSlots,
         vaultStockLabel:
           freeSlots > 0
-            ? `🟢 Quedan ${freeSlots} ${unitWord}`
-            : '🔴 Agotado hoy en Bóveda (A pedido)',
+            ? `En stock (${freeSlots} ${unitWord})`
+            : 'A pedido · WhatsApp',
         inStock: prod.status === 'operativo' && freeSlots > 0,
       };
     }
@@ -2759,9 +3107,9 @@ function syncPublicProductsStockWithVault(products = [], streamingVault = []) {
       vaultStockLabel:
         fallbackStock !== null
           ? fallbackStock > 0
-            ? `🟢 ${fallbackStock} disponibles hoy`
-            : '🔴 Agotado temporalmente'
-          : '🟢 Disponible para activación hoy',
+            ? `En stock (${fallbackStock})`
+            : 'A pedido'
+          : 'Disponible hoy',
       inStock: prod.status === 'operativo' && (fallbackStock === null || fallbackStock > 0),
     };
   });
@@ -4802,11 +5150,12 @@ module.exports = {
   calculateDiamondEventOptimizer,
   countPlayerIdRecharges,
   RENEWAL_CYCLE_MAP,
-  resolveRenewalCycle,
+   resolveRenewalCycle,
   formatDateDmy,
   parseExpirationDateInput,
   createManualRenewalEntry,
   enrichManualRenewalItem,
+  buildCustomerCredentialsDeliveryMessage,
   cancelAndFreeManualRenewalItem,
   reassignManualRenewalItem,
   createManualCommissionEntry,
@@ -4819,6 +5168,8 @@ module.exports = {
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
+  markVaultAccountBannedWarranty,
+  replaceBannedVaultCredentialsFromProvider,
   updateSoldVaultSlotPrices,
   updateSoldOrderPrices,
   buildFrequentClientsAgenda,

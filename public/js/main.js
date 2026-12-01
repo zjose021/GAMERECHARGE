@@ -492,6 +492,41 @@
       }
     }
 
+    function extractPlanDurationClient(pkgName) {
+      const lower = String(pkgName || '').toLowerCase();
+      if (/\b2\s*a[ñn]os\b|24\s*meses|bianual/i.test(lower)) return '2 Años (24 meses)';
+      if (/\b1\s*a[ñn]o\b|\banual\b|12\s*meses|365\s*d/i.test(lower)) return '1 Año (12 meses)';
+      if (/\b6\s*meses\b|semestral|180\s*d/i.test(lower)) return '6 Meses';
+      if (/\b3\s*meses\b|trimestral|90\s*d/i.test(lower)) return '3 Meses';
+      if (/\b2\s*meses\b|60\s*d/i.test(lower)) return '2 Meses';
+      if (/\b1\s*mes\b|mensual|30\s*d[ií]as/i.test(lower)) return '1 Mes (30 días)';
+      if (/semanal|7\s*d[ií]as/i.test(lower)) return '7 Días (Semanal)';
+      if (/permanente|vitalicia|de por vida|lifetime/i.test(lower)) return 'Licencia Permanente';
+      return 'Entrega directa';
+    }
+
+    function updateOnDemandWhatsappLink(pkgName, rawPriceBs) {
+      const waBtn = document.getElementById('btn-on-demand-whatsapp');
+      const waPreview = document.getElementById('on-demand-wa-preview');
+      if (!waBtn) return;
+
+      const productName = waBtn.getAttribute('data-product-name') || 'Producto';
+      const phone = (waBtn.getAttribute('data-wa-phone') || '59174652185').replace(/\D/g, '');
+      const duration = extractPlanDurationClient(pkgName);
+      let planDetail = String(pkgName || '').trim();
+      const hasExplicitDuration = /\b(anual|mensual|semestral|trimestral|semanal|permanente|vitalicia|\d+\s*(mes|meses|a[ñn]o|a[ñn]os|d[ií]as))\b/i.test(planDetail);
+      if (planDetail && !hasExplicitDuration && duration && duration !== 'Entrega directa') {
+        planDetail = `${planDetail} (${duration})`;
+      }
+      const priceDisplay = Number(rawPriceBs || 0) > 0 ? `${formatBsClient(rawPriceBs)} Bs` : 'precio vigente';
+      const msg = `Hola GAMERECHARGES, quiero pedir ${productName}${planDetail ? ' - ' + planDetail : ''} con precio de ${priceDisplay}. ¿Me pasas el QR para pagar por favor?`;
+
+      waBtn.setAttribute('href', `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`);
+      if (waPreview) {
+        waPreview.textContent = `"${msg}"`;
+      }
+    }
+
     if (packageCards.length > 0) {
       packageCards.forEach((card) => {
         card.addEventListener('click', () => {
@@ -510,6 +545,7 @@
           if (summaryCredits) summaryCredits.textContent = `${priceStr} Créditos (Bs)`;
           if (summaryGp) summaryGp.textContent = `+${gp.toLocaleString('es-BO')} GP`;
           updateDisplayedTotal();
+          updateOnDemandWhatsappLink(name, rawPrice);
         });
       });
     }
@@ -1189,11 +1225,11 @@
 
       if (bobBtn && usdBtn) {
         if (active === 'BOB') {
-          bobBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-emerald-500/25 text-emerald-300 shadow-sm cursor-pointer';
-          usdBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer';
+          bobBtn.className = 'h-full px-3 rounded-full text-xs font-mono font-bold tracking-widest transition-all bg-gold-gradient shadow-md cursor-pointer';
+          usdBtn.className = 'h-full px-3 rounded-full text-xs font-mono font-medium tracking-widest transition-all text-slate-400 hover:text-white cursor-pointer';
         } else {
-          usdBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all bg-amber-500/25 text-amber-300 shadow-sm cursor-pointer';
-          bobBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all text-gray-400 hover:text-white cursor-pointer';
+          usdBtn.className = 'h-full px-3 rounded-full text-xs font-mono font-bold tracking-widest transition-all bg-gold-gradient shadow-md cursor-pointer';
+          bobBtn.className = 'h-full px-3 rounded-full text-xs font-mono font-medium tracking-widest transition-all text-slate-400 hover:text-white cursor-pointer';
         }
       }
 

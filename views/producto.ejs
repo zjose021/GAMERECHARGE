@@ -2,8 +2,8 @@
 
 <main class="flex-1">
 
-  <!-- CABECERA COMPACTA DEL PRODUCTO ESTILO RESELLME -->
-  <section class="relative overflow-hidden border-b border-sky-200/[0.08]">
+  <!-- CABECERA COMPACTA DEL PRODUCTO UNIFICADA -->
+  <section class="relative overflow-hidden border-b border-theme-subtle">
     <div class="absolute inset-0 z-0">
       <img
         src="<%= game.image %>"
@@ -11,12 +11,12 @@
         class="w-full h-full object-cover object-center opacity-15 blur-xl scale-110"
         referrerpolicy="no-referrer"
       />
-      <div class="absolute inset-0 bg-gradient-to-t from-[#07131e] via-[#07131e]/85 to-[#07131e]/75"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#070a10] via-[#070a10]/85 to-[#070a10]/75"></div>
     </div>
 
     <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
       <div class="flex items-center gap-4 sm:gap-5">
-        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-sky-300/20 shadow-xl shrink-0 bg-[#0a1622]">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-theme-glow shadow-xl shrink-0 bg-slate-950">
           <img
             src="<%= game.image %>"
             alt="<%= game.name %>"
@@ -27,20 +27,21 @@
 
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <a href="/" class="text-[#9bb0c4] hover:text-white transition-colors font-medium">← Catálogo</a>
-            <span class="text-sky-300/30">·</span>
-            <span class="text-[#56ccf2] font-semibold uppercase tracking-[0.15em] text-[11px]"><%= game.category %></span>
-            <% if (typeof game.stockCount === 'number') { %>
-              <span class="text-sky-300/30">·</span>
-              <% if (game.stockCount === 0) { %>
-                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-medium border border-rose-500/35 text-[11px]">🚫 Sin stock hoy (Reserva 48h)</span>
+            <a href="/#explorar-categorias" class="text-slate-400 hover:text-white transition-colors font-mono font-medium">← Catálogo</a>
+            <span class="text-slate-600">·</span>
+            <span class="text-theme-light font-mono font-bold uppercase tracking-[0.15em] text-[11px]"><%= game.category %></span>
+            <% const isProductOnDemand = (game.inStock === false || game.stockCount === 0); %>
+            <% if (isProductOnDemand || typeof game.stockCount === 'number') { %>
+              <span class="text-slate-600">·</span>
+              <% if (isProductOnDemand) { %>
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-200 font-medium border border-amber-400/35 text-[11px]">A pedido</span>
               <% } else { %>
-                <span class="px-2.5 py-0.5 rounded-full bg-[#0d2235] text-[#bae6fd] font-medium border border-sky-300/25 text-[11px]">🟢 En Stock (<%= game.stockCount %>)</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-medium border border-emerald-400/30 text-[11px]">En stock (<%= game.stockCount %>)</span>
               <% } %>
             <% } %>
           </div>
 
-          <h1 class="font-serif-editorial font-semibold text-2xl sm:text-4xl text-[#e6f3fc] tracking-tight truncate">
+          <h1 class="font-display font-extrabold text-2xl sm:text-4xl text-white tracking-tight truncate">
             <%= game.name %>
           </h1>
         </div>
@@ -51,15 +52,39 @@
   <!-- FLUJO DIRECTO DE COMPRA (1. ELEGIR PLAN -> 2. PONER DATOS -> 3. PAGAR DIRECTO) -->
   <section class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
 
+    <!-- BANNER DE REPETIR COMPRA EN 1 CLIC (CLIENTES RECURRENTES) -->
+    <% if (typeof repeatOrderInfo !== 'undefined' && repeatOrderInfo && repeatOrderInfo.active) { %>
+      <div
+        id="repeat-order-prefill-banner"
+        class="rounded-2xl bg-slate-950/95 border border-theme-glow p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div class="space-y-0.5">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-theme-light block">
+            Compra anterior precargada
+          </span>
+          <p class="text-xs sm:text-sm text-white font-display font-bold mt-0.5">
+            Plan <span class="text-gold-gradient"><%= repeatOrderInfo.packageName || 'anterior' %></span>
+            <% if (repeatOrderInfo.playerId) { %>
+              · Destino <span class="font-mono text-theme-light"><%= repeatOrderInfo.playerId %></span>
+            <% } %>
+            <% if (repeatOrderInfo.orderCode) { %>
+              (<span class="font-mono text-slate-300"><%= repeatOrderInfo.orderCode %></span>)
+            <% } %>
+          </p>
+        </div>
+        <span class="text-[11px] font-mono text-emerald-300 shrink-0">Solo elige pago y envía</span>
+      </div>
+    <% } %>
+
     <!-- CONFIRMACIÓN DE PEDIDO RECIÉN GENERADO (#GR-XXXX) -->
     <% if (createdOrder) { %>
       <div class="rounded-2xl bg-[#0a1e2e] border border-[#56ccf2]/40 p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div class="space-y-1">
-          <span class="text-xs font-semibold uppercase tracking-[0.14em] text-[#56ccf2]">
-            ✅ Pedido Registrado Correctamente
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#56ccf2]">
+            Pedido registrado
           </span>
           <h2 class="font-serif-editorial font-semibold text-2xl text-white">
-            Ticket: <span class="text-[#56ccf2] font-mono"><%= createdOrder.code %></span>
+            Ticket <span class="text-[#56ccf2] font-mono"><%= createdOrder.code %></span>
           </h2>
           <p class="text-xs sm:text-sm text-[#b8d0e4]">
             Plan: <strong class="text-white"><%= createdOrder.packageName %></strong> · Total: <strong class="text-white"><%= formatBs(createdOrder.amountBs) %> Bs</strong>
@@ -79,15 +104,15 @@
             href="https://wa.me/<%= adminWaClean %>?text=<%= avisarWaText %>"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-5 py-2.5 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] text-xs font-semibold shadow-lg inline-flex items-center gap-1.5"
+            class="px-5 py-2.5 rounded-lg bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
-            <span>📲 Avisar por WhatsApp</span>
+            <span>Avisar por WhatsApp</span>
           </a>
           <a
             href="/orden/recibo/<%= encodeURIComponent(String(createdOrder.code).replace(/^#/, '')) %>"
-            class="px-5 py-2.5 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/25 text-[#e6f3fc] text-xs font-semibold"
+            class="px-5 py-2.5 rounded-lg bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/25 text-[#e6f3fc] text-xs font-semibold transition-colors"
           >
-            🧾 Ver Recibo
+            Ver recibo
           </a>
         </div>
       </div>
@@ -95,20 +120,20 @@
 
     <% if (orderError) { %>
       <div class="rounded-2xl bg-red-500/15 border border-red-500/40 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-red-200 font-medium">
-        <span>⚠️ <%= orderError %></span>
-        <a href="/creditos" class="px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs whitespace-nowrap">
-          💳 Recargar Créditos →
+        <span><%= orderError %></span>
+        <a href="/creditos" class="px-4 py-2 rounded-lg bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-semibold text-xs whitespace-nowrap transition-colors">
+          Recargar créditos →
         </a>
       </div>
     <% } %>
 
     <!-- PASO 1: SELECCIONA EL PLAN / PAQUETE -->
-    <div class="rounded-2xl bg-[#0a1622]/90 border border-sky-300/15 p-5 sm:p-6 space-y-4 shadow-xl">
+    <div class="rounded-2xl bg-slate-950/90 border border-theme-subtle p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="font-display font-semibold text-sm sm:text-base uppercase tracking-[0.12em] text-white">
-          1. Selecciona tu Plan (<%= game.currencyName %>)
+        <h3 class="font-display font-bold text-sm sm:text-base uppercase tracking-wider text-white">
+          1. Selecciona tu plan (<%= game.currencyName %>)
         </h3>
-        <span class="text-[11px] text-[#7dd3fc] font-medium">🇧🇴 Precio final en Bs</span>
+        <span class="text-[11px] font-mono text-theme-light font-semibold">Precio final en Bs</span>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
@@ -197,42 +222,133 @@
       <% } %>
     </div>
 
+    <!-- COMERCIAL #2: COMPARADOR MENSUAL VS ANUAL + COSTO POR DÍA -->
+    <% if (typeof monthlyVsAnnualComparison !== 'undefined' && monthlyVsAnnualComparison) { %>
+      <div
+        id="comparador-ahorro-anual"
+        class="rounded-2xl bg-[#0a1622] border border-sky-300/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <span class="text-amber-300 font-semibold uppercase tracking-wider">
+              <%= monthlyVsAnnualComparison.hasAnnualComparison ? 'Comparador Mensual vs Anual' : 'Costo real por día' %>
+            </span>
+            <% if (monthlyVsAnnualComparison.savingsPct > 0) { %>
+              <span class="text-emerald-300 font-semibold">· -<%= monthlyVsAnnualComparison.savingsPct %>% de ahorro</span>
+            <% } %>
+          </div>
+          <h3 class="font-display font-bold text-base sm:text-lg text-white leading-snug">
+            <%= monthlyVsAnnualComparison.headline %>
+          </h3>
+          <p class="text-xs text-[#9bb0c4] leading-relaxed">
+            <%= monthlyVsAnnualComparison.subline %>
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-right">
+            <span class="block text-[10px] font-mono text-slate-400">Costo por día</span>
+            <strong class="font-display font-extrabold text-sm sm:text-base text-[#56ccf2] tabular-nums">
+              <%= formatBs(monthlyVsAnnualComparison.dailyCostBs) %> Bs/día
+            </strong>
+          </div>
+          <% if (monthlyVsAnnualComparison.recommendedPackageId) { %>
+            <button
+              type="button"
+              id="btn-select-recommended-annual"
+              onclick="(function(){ var el = document.querySelector('[data-pkg-id=\'<%= monthlyVsAnnualComparison.recommendedPackageId %>\']'); if (el) { el.click(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } })()"
+              class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#041019] font-display font-bold text-xs whitespace-nowrap cursor-pointer transition-colors"
+            >
+              Elegir este plan
+            </button>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+
     <!-- PASO 2 Y 3: DATOS Y PAGO DIRECTO -->
     <% const defaultPkg = currencyPackages[0] || passPackages[0]; %>
     <% if (defaultPkg) { %>
-      <% const defaultEffectivePrice = defaultPkg.effectivePriceBs || defaultPkg.priceBs; %>
+      <%
+        const defaultEffectivePrice = defaultPkg.effectivePriceBs || defaultPkg.priceBs;
+        const isProductOnDemandBox = (game.inStock === false || game.stockCount === 0);
+        const storeWaNumClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
+        const initialOnDemandWa = (typeof buildOnDemandWhatsappOrder === 'function')
+          ? buildOnDemandWhatsappOrder({
+              productName: game.name,
+              packageName: defaultPkg.name,
+              priceBs: defaultEffectivePrice,
+              whatsappNumber: storeWaNumClean
+            })
+          : null;
+      %>
       <div
         id="selected-package-summary"
-        class="rounded-2xl bg-[#0a1622]/90 border border-sky-300/15 p-5 sm:p-6 space-y-5 shadow-xl"
+        class="rounded-3xl bg-slate-950/90 border border-theme-subtle p-5 sm:p-6 space-y-5 shadow-xl"
       >
         <!-- Resumen compacto del plan elegido -->
-        <div class="flex items-center justify-between gap-3 pb-4 border-b border-sky-200/[0.08]">
+        <div class="flex items-center justify-between gap-3 pb-4 border-b border-theme-subtle">
           <div class="min-w-0">
-            <span class="text-[11px] uppercase tracking-[0.14em] text-[#8ba5bd] font-medium block">Plan seleccionado:</span>
-            <h3 id="summary-pkg-name" class="font-display font-semibold text-base sm:text-lg text-white truncate">
+            <span class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400 font-medium block">Plan seleccionado:</span>
+            <h3 id="summary-pkg-name" class="font-display font-bold text-base sm:text-lg text-white truncate">
               <%= defaultPkg.name %>
             </h3>
             <span id="summary-pkg-credits" class="hidden"><%= formatBs(defaultEffectivePrice) %> Créditos (Bs)</span>
             <span id="summary-pkg-gp" class="hidden">+<%= defaultPkg.gamerPointsEarned.toLocaleString('es-BO') %> GP</span>
           </div>
           <div class="text-right shrink-0">
-            <span class="text-[11px] text-[#8ba5bd] block">Total a Pagar</span>
-            <span id="summary-pkg-price" class="font-display font-bold text-xl sm:text-2xl text-[#56ccf2] tabular-nums">
+            <span class="text-[11px] font-mono text-slate-400 block">Total a Pagar</span>
+            <span id="summary-pkg-price" class="font-display font-black text-xl sm:text-2xl text-gold-gradient tabular-nums">
               <%= formatBs(defaultEffectivePrice) %> Bs
             </span>
           </div>
         </div>
 
+        <!-- MODO A PEDIDO POR WHATSAPP (CUANDO NO HAY STOCK INMEDIATO) -->
+        <% if (isProductOnDemandBox && initialOnDemandWa) { %>
+          <div
+            id="on-demand-whatsapp-box"
+            class="rounded-2xl bg-[#141008] border border-amber-400/40 p-4 sm:p-5 space-y-3"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-amber-300 block">
+                  Disponible a pedido · Confirmación directa con caja
+                </span>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  Ahora mismo este producto se entrega a pedido. Pulsa el botón y te pasamos el QR por WhatsApp con el plan y precio exactos que elegiste arriba.
+                </p>
+              </div>
+              <a
+                id="btn-on-demand-whatsapp"
+                href="<%= initialOnDemandWa.whatsappUrl %>"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-product-name="<%= game.name %>"
+                data-wa-phone="<%= initialOnDemandWa.phone %>"
+                class="px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#041019] font-display font-extrabold text-xs sm:text-sm whitespace-nowrap text-center transition-colors shrink-0"
+              >
+                Pedir por WhatsApp (Solicitar QR)
+              </a>
+            </div>
+            <p
+              id="on-demand-wa-preview"
+              class="text-[11px] font-mono text-slate-300 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed"
+            >
+              "<%= initialOnDemandWa.message %>"
+            </p>
+          </div>
+        <% } %>
+
         <% if (!user) { %>
           <div class="py-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p class="text-xs sm:text-sm text-[#b8d0e4]">
+            <p class="text-xs sm:text-sm text-slate-300">
               Inicia sesión para poner tus datos y pagar directo por <strong class="text-white">QR / Yape</strong>, <strong class="text-white">Binance Pay</strong> o <strong class="text-white">Créditos de la página</strong>.
             </p>
             <a
               href="/login"
-              class="btn-neon px-6 py-3 rounded-full font-display font-semibold text-xs sm:text-sm uppercase tracking-wider whitespace-nowrap"
+              class="btn-gold-capsule px-6 py-3 text-xs sm:text-sm tracking-widest whitespace-nowrap"
             >
-              Iniciar sesión para comprar
+              <span>Iniciar sesión para comprar →</span>
             </a>
           </div>
         <% } else { %>
@@ -269,7 +385,7 @@
                       id="input-player-id"
                       name="playerId"
                       required
-                      value="<%= (savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '' %>"
+                      value="<%= (typeof preselectedPlayerId !== 'undefined' && preselectedPlayerId) ? preselectedPlayerId : ((savedGamePlayerIds && savedGamePlayerIds[0]) ? savedGamePlayerIds[0].playerId : '') %>"
                       placeholder="<%= (game.section === 'streaming' || game.section === 'software') ? 'Ej: correo@gmail.com o 74652185' : 'Ej: 1948291042' %>"
                       class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#061019] border border-sky-300/15 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
                     />
@@ -316,7 +432,7 @@
                     type="tel"
                     id="input-whatsapp"
                     name="whatsapp"
-                    value="<%= user.whatsapp || '' %>"
+                    value="<%= (typeof preselectedWhatsapp !== 'undefined' && preselectedWhatsapp) ? preselectedWhatsapp : (user && user.whatsapp ? user.whatsapp : '') %>"
                     required
                     placeholder="Ej: 59170000000"
                     class="w-full px-3.5 py-2.5 rounded-xl bg-[#061019] border border-sky-300/15 text-sm text-white placeholder-[#64829a] focus:outline-none focus:border-[#56ccf2]"
@@ -503,6 +619,60 @@
               </div>
             </div>
 
+            <!-- COMERCIAL #3: MODO REGALAR A UN AMIGO (TARJETA DIGITAL CON DEDICATORIA) -->
+            <div class="pt-2 border-t border-sky-200/[0.08] space-y-3">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs sm:text-sm text-[#e6f3fc] font-medium">
+                <input
+                  type="checkbox"
+                  name="isGiftCard"
+                  id="checkbox-is-gift-card"
+                  value="1"
+                  onchange="document.getElementById('gift-card-fields-panel').classList.toggle('hidden', !this.checked)"
+                  class="w-4 h-4 rounded accent-amber-400"
+                />
+                <span>Es un regalo para otra persona (generar tarjeta con dedicatoria sin precio)</span>
+              </label>
+
+              <div id="gift-card-fields-panel" class="hidden rounded-2xl bg-[#0b1523] border border-amber-400/30 p-4 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1">
+                    <label for="input-gift-to-name" class="block text-[11px] font-medium text-slate-300">Para (Nombre o apodo)</label>
+                    <input
+                      type="text"
+                      id="input-gift-to-name"
+                      name="giftToName"
+                      maxlength="50"
+                      placeholder="Ej: Mateo, Sofía, Bro..."
+                      class="w-full px-3 py-2 rounded-xl bg-[#061019] border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="input-gift-from-name" class="block text-[11px] font-medium text-slate-300">De parte de</label>
+                    <input
+                      type="text"
+                      id="input-gift-from-name"
+                      name="giftFromName"
+                      maxlength="50"
+                      value="<%= user && user.nick ? user.nick : '' %>"
+                      placeholder="Tu nombre o nick"
+                      class="w-full px-3 py-2 rounded-xl bg-[#061019] border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <label for="input-gift-message" class="block text-[11px] font-medium text-slate-300">Dedicatoria para el recibo de regalo</label>
+                  <input
+                    type="text"
+                    id="input-gift-message"
+                    name="giftMessage"
+                    maxlength="180"
+                    placeholder="Ej: Feliz cumple, disfruta tu mes sin anuncios."
+                    class="w-full px-3 py-2 rounded-xl bg-[#061019] border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+            </div>
+
             <!-- CUPÓN O GAMERPOINTS COMPACTO -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2 border-t border-sky-200/[0.08]">
               <% if (typeof isCouponAllowed !== 'undefined' && isCouponAllowed) { %>
@@ -527,7 +697,7 @@
                     data-available-discount="<%= availableDiscountBs %>"
                     class="w-4 h-4 rounded accent-[#56ccf2]"
                   />
-                  <span>💎 Usar mis GP (-<%= formatBs(availableDiscountBs) %> Bs)</span>
+                  <span>Usar mis GP (-<%= formatBs(availableDiscountBs) %> Bs)</span>
                 </label>
               <% } %>
             </div>
@@ -537,17 +707,17 @@
               <button
                 type="button"
                 id="btn-add-to-cart-detail"
-                class="w-full sm:w-auto px-6 py-3 rounded-full bg-[#0d1f31] hover:bg-[#142c44] border border-sky-300/25 text-[#e6f3fc] font-display font-semibold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
+                class="btn-outline-capsule w-full sm:w-auto px-6 py-3 text-xs sm:text-sm tracking-wider cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>🛒 Agregar al Carrito</span>
+                <span>Agregar al carrito</span>
               </button>
 
               <button
                 type="submit"
                 id="dual-checkout-submit-btn"
-                class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-full font-display font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+                class="btn-gold-capsule w-full sm:w-auto px-8 py-3.5 text-xs sm:text-sm tracking-wider cursor-pointer"
               >
-                ⚡ Confirmar y Enviar Pedido
+                <span>Confirmar y enviar pedido</span>
               </button>
             </div>
           </form>
@@ -555,8 +725,186 @@
       </div>
     <% } %>
 
+    <!-- COMERCIAL #5: ALERTA "AVÍSAME POR WHATSAPP CUANDO HAYA STOCK / BAJE DE PRECIO" -->
+    <section
+      id="alerta-stock-precio"
+      class="rounded-2xl bg-[#0a1520] border border-sky-300/20 p-5 sm:p-6 space-y-3.5"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-[#56ccf2] block">
+            Lista de aviso directo
+          </span>
+          <h2 class="font-display font-bold text-base sm:text-lg text-white mt-0.5">
+            Avísame por WhatsApp cuando haya stock o baje el precio de <%= game.name %>
+          </h2>
+        </div>
+        <span class="text-[11px] font-mono text-slate-400 shrink-0">Sin spam · 1 mensaje directo</span>
+      </div>
+
+      <form id="form-stock-alert-wa" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+        <input type="hidden" id="stock-alert-slug" value="<%= game.slug %>" />
+        <input type="hidden" id="stock-alert-product-name" value="<%= game.name %>" />
+
+        <div class="sm:col-span-3">
+          <input
+            type="text"
+            id="stock-alert-customer-name"
+            value="<%= user && user.nick ? user.nick : '' %>"
+            placeholder="Tu nombre (opcional)"
+            maxlength="60"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#061019] border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#56ccf2]"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <input
+            type="tel"
+            id="stock-alert-whatsapp"
+            required
+            value="<%= user && user.whatsapp ? user.whatsapp : '' %>"
+            placeholder="WhatsApp (Ej: 74652185)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#061019] border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#56ccf2]"
+          />
+        </div>
+        <div class="sm:col-span-3">
+          <select
+            id="stock-alert-type"
+            aria-label="Tipo de aviso"
+            class="w-full px-3 py-2.5 rounded-xl bg-[#061019] border border-white/15 text-xs text-white focus:outline-none focus:border-[#56ccf2]"
+          >
+            <option value="stock" <%= (game.inStock === false || game.stockCount === 0) ? 'selected' : '' %>>Cuando haya stock inmediato</option>
+            <option value="precio" <%= (game.inStock !== false && game.stockCount !== 0) ? 'selected' : '' %>>Cuando baje de precio / oferta</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <button
+            type="submit"
+            id="btn-submit-stock-alert"
+            class="w-full px-4 py-2.5 rounded-xl bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-display font-bold text-xs cursor-pointer transition-colors"
+          >
+            Activar aviso
+          </button>
+        </div>
+      </form>
+      <p id="stock-alert-feedback" class="hidden text-xs font-medium"></p>
+    </section>
+
+    <script>
+      (function () {
+        var alertForm = document.getElementById('form-stock-alert-wa');
+        if (!alertForm) return;
+        alertForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var btn = document.getElementById('btn-submit-stock-alert');
+          var fb = document.getElementById('stock-alert-feedback');
+          var wa = (document.getElementById('stock-alert-whatsapp') || {}).value || '';
+          var custName = (document.getElementById('stock-alert-customer-name') || {}).value || '';
+          var alertType = (document.getElementById('stock-alert-type') || {}).value || 'stock';
+          var slug = (document.getElementById('stock-alert-slug') || {}).value || '';
+          var prodName = (document.getElementById('stock-alert-product-name') || {}).value || '';
+
+          var selectedCard = document.querySelector('[data-package-card].selected') || document.querySelector('[data-package-card]');
+          var pkgName = selectedCard ? (selectedCard.getAttribute('data-pkg-name') || '') : '';
+          var pkgPrice = selectedCard ? Number(selectedCard.getAttribute('data-pkg-raw-price') || 0) : 0;
+
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+          }
+          try {
+            var res = await fetch('/api/alertas-stock', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                productSlug: slug,
+                productName: prodName,
+                packageName: pkgName,
+                priceBs: pkgPrice,
+                customerName: custName,
+                whatsapp: wa,
+                alertType: alertType
+              })
+            });
+            var data = await res.json();
+            if (fb) {
+              fb.classList.remove('hidden', 'text-emerald-300', 'text-rose-300');
+              fb.classList.add(data.ok ? 'text-emerald-300' : 'text-rose-300');
+              fb.textContent = data.ok ? data.message : (data.error || 'No se pudo registrar el aviso.');
+            }
+          } catch (_err) {
+            if (fb) {
+              fb.classList.remove('hidden', 'text-emerald-300');
+              fb.classList.add('text-rose-300');
+              fb.textContent = 'Error de conexión al guardar tu aviso. Intenta otra vez.';
+            }
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Activar aviso';
+            }
+          }
+        });
+      })();
+    </script>
+
+    <!-- #9 PREGUNTAS FRECUENTES CORTAS POR PRODUCTO -->
+    <%
+      const shortFaqs = Array.isArray(productFaqs) ? productFaqs : [];
+    %>
+    <section id="producto-garantia-faq" class="rounded-2xl bg-slate-950/90 border border-white/10 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-white/10">
+        <div>
+          <span class="text-[11px] font-mono text-amber-300 block">
+            Dudas frecuentes · <%= game.name %>
+          </span>
+          <h2 class="font-display font-bold text-lg sm:text-xl text-white mt-0.5">
+            Antes de comprar <%= game.name %>
+          </h2>
+        </div>
+        <span class="text-xs font-mono text-slate-400">
+          Caja 09:00 a 23:30 BOT · Garantía durante todo el plan
+        </span>
+      </div>
+
+      <div class="divide-y divide-white/10 border-t border-b border-white/10">
+        <% shortFaqs.forEach(function(faq, idx) { %>
+          <details <%= idx === 0 ? 'open' : '' %> class="group py-3">
+            <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-display font-semibold text-xs sm:text-sm text-white select-none">
+              <span><%= faq.q %></span>
+              <span class="text-amber-300 font-mono text-base group-open:rotate-45 transition-transform shrink-0">+</span>
+            </summary>
+            <p class="mt-2 pr-6 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <%= faq.a %>
+            </p>
+          </details>
+        <% }); %>
+      </div>
+
+      <p class="text-xs text-slate-400">
+        Cada compra emite recibo <span class="font-mono text-slate-300">#GR-XXXX</span> y factura descargable en PNG desde <a href="/perfil" class="text-amber-300 hover:underline">tu perfil</a>.
+      </p>
+    </section>
+
   </section>
 
 </main>
+
+<% if (typeof preselectedPackageId !== 'undefined' && preselectedPackageId) { %>
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    var targetId = <%- JSON.stringify(String(preselectedPackageId)) %>;
+    if (!targetId) return;
+    setTimeout(function () {
+      var cards = document.querySelectorAll('[data-pkg-id]');
+      for (var i = 0; i < cards.length; i++) {
+        if (String(cards[i].getAttribute('data-pkg-id') || '') === targetId) {
+          cards[i].click();
+          break;
+        }
+      }
+    }, 120);
+  });
+</script>
+<% } %>
 
 <%- include('partials/footer') %>

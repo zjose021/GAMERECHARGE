@@ -1,0 +1,269 @@
+<%- include('partials/header') %>
+
+<main class="flex-1 relative overflow-hidden py-10 sm:py-14 px-4">
+  <div class="pointer-events-none absolute -top-32 left-1/4 w-[520px] h-[300px] hero-orb-primary blur-[120px] rounded-full"></div>
+  <div class="pointer-events-none absolute bottom-0 right-1/4 w-[460px] h-[280px] hero-orb-secondary blur-[120px] rounded-full"></div>
+
+  <div class="relative z-10 max-w-3xl mx-auto space-y-6">
+    <!-- CABECERA DEL VERIFICADOR OFICIAL -->
+    <div class="rounded-3xl bg-slate-950/90 border border-theme-glow p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold-gradient-soft border border-theme-glow text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-theme-light">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>SELLO DE AUTENTICIDAD · GAMERECHARGES BOLIVIA</span>
+        </span>
+        <a href="/" class="btn-outline-capsule px-4 py-1.5 text-[11px] font-mono uppercase tracking-wider">
+          <span>← Volver a la Tienda</span>
+        </a>
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="font-display font-extrabold text-2xl sm:text-4xl text-white uppercase tracking-tight">
+          Verificador Oficial de <span class="text-gold-gradient">Facturas</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Comprueba en segundos que una factura o comprobante emitido por <strong class="text-white">GAMERECHARGES Bolivia</strong> es 100% auténtico. Ingresa el número de factura (<code class="font-mono text-theme-light">FAC-2026-000001</code>), código de verificación (<code class="font-mono text-theme-light">VER-...</code>) o ticket (<code class="font-mono text-theme-light">#GR-XXXX</code>).
+        </p>
+      </div>
+
+      <!-- FORMULARIO DE CONSULTA PÚBLICA -->
+      <form id="verify-invoice-form" action="/verificar-factura" method="GET" class="flex flex-col sm:flex-row gap-2.5">
+        <label for="verify-invoice-input" class="sr-only">Código de factura o verificación</label>
+        <input
+          type="text"
+          id="verify-invoice-input"
+          name="code"
+          value="<%= typeof initialCode !== 'undefined' ? initialCode : '' %>"
+          placeholder="Ej: FAC-2026-000001, VER-... o #GR-7910"
+          required
+          autocomplete="off"
+          class="flex-1 px-5 py-3.5 rounded-full bg-slate-900/95 border border-theme-subtle focus:border-theme-glow text-sm font-mono uppercase tracking-wider text-white placeholder-slate-500 focus:outline-none"
+        />
+        <button
+          type="submit"
+          id="verify-invoice-submit"
+          class="btn-gold-capsule px-7 py-3.5 text-xs tracking-widest cursor-pointer shrink-0"
+        >
+          <span>🔎 VERIFICAR AHORA</span>
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
+        <span>🛡️ Datos personales protegidos:</span>
+        <span>Los números de WhatsApp y referencias privadas se muestran enmascarados automáticamente por seguridad del cliente.</span>
+      </div>
+    </div>
+
+    <!-- RESULTADO DE VERIFICACIÓN -->
+    <div id="verify-invoice-result-container" aria-live="polite">
+      <% if (typeof initialResult !== 'undefined' && initialResult) { %>
+        <% if (initialResult.found && initialResult.invoice) { %>
+          <% const inv = initialResult.invoice; %>
+          <div class="rounded-3xl bg-slate-950/95 border-2 border-emerald-400/50 p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 font-display font-black text-xl shrink-0">
+                  ✓
+                </div>
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-bold text-[10px] uppercase tracking-wider">
+                    ✅ FACTURA AUTÉNTICA VERIFICADA
+                  </span>
+                  <h2 class="font-mono font-black text-xl sm:text-2xl text-gold-gradient mt-1">
+                    <%= inv.invoiceNumber %>
+                  </h2>
+                </div>
+              </div>
+              <div class="sm:text-right font-mono text-xs space-y-0.5">
+                <span class="text-slate-400 block">CÓDIGO DE VERIFICACIÓN</span>
+                <strong class="text-emerald-300 text-sm tracking-wider"><%= inv.verificationCode %></strong>
+                <span class="text-[11px] text-slate-400 block">Ticket: <%= inv.orderCode %></span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-1">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">EMISOR OFICIAL</span>
+                <p class="font-display font-bold text-white text-sm"><%= inv.issuerName %></p>
+                <p class="text-slate-300">Titular Autorizado: <strong class="text-white"><%= inv.issuerHolder %></strong></p>
+                <p class="font-mono text-[11px] text-slate-400">Emitida: <%= inv.issuedAtDisplay || 'Registrada en sistema' %></p>
+              </div>
+              <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-1">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">TITULAR DE COMPRA (PRIVACIDAD PROTEGIDA)</span>
+                <p class="font-display font-bold text-white text-sm"><%= inv.customerNick %></p>
+                <p class="text-slate-300">Destino / ID: <span class="font-mono text-theme-light"><%= inv.customerDestinationMasked %></span></p>
+                <p class="text-slate-300">Pago: <strong class="text-white"><%= inv.paymentMethod %></strong> (<span class="font-mono text-slate-400"><%= inv.paymentReferenceMasked %></span>)</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden">
+              <div class="px-4 py-2.5 bg-white/[0.04] border-b border-white/10 grid grid-cols-12 text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                <span class="col-span-7">DETALLE DEL SERVICIO</span>
+                <span class="col-span-2 text-center">CANT.</span>
+                <span class="col-span-3 text-right">IMPORTE</span>
+              </div>
+              <% (inv.items || []).forEach(function(it) { %>
+                <div class="px-4 py-3 grid grid-cols-12 items-center text-xs border-b border-white/[0.05] last:border-b-0">
+                  <div class="col-span-7 pr-2">
+                    <p class="font-display font-bold text-white"><%= it.name %></p>
+                    <% if (it.detail) { %>
+                      <p class="text-theme-light text-[11px]"><%= it.detail %></p>
+                    <% } %>
+                  </div>
+                  <span class="col-span-2 text-center font-mono text-white font-bold"><%= it.qty %></span>
+                  <span class="col-span-3 text-right font-mono font-bold text-emerald-300"><%= Number(it.amountBs || 0).toFixed(2) %> Bs</span>
+                </div>
+              <% }); %>
+              <div class="px-4 py-3.5 bg-slate-950/80 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-mono text-slate-300">Estado: <strong class="text-emerald-300"><%= inv.statusLabel %></strong></span>
+                <div class="text-right font-mono">
+                  <span class="text-base sm:text-lg font-black text-emerald-300"><%= Number(inv.totalBs || 0).toFixed(2) %> Bs</span>
+                  <span class="text-xs text-slate-400 ml-1.5">($<%= Number(inv.totalUsd || 0).toFixed(2) %> USD)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-4 text-xs space-y-1">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 block">🛡️ CLÁUSULA DE GARANTÍA REGISTRADA</span>
+              <% if (inv.conceptSummary) { %>
+                <p class="text-white font-medium"><%= inv.conceptSummary %></p>
+              <% } %>
+              <p class="text-slate-300 leading-relaxed"><%= inv.warrantyClause %></p>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="rounded-3xl bg-red-950/40 border border-red-500/45 p-6 text-center space-y-2 shadow-xl">
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-red-500/20 border border-red-400/40 text-red-300 text-lg font-bold">✕</span>
+            <h2 class="font-display font-bold text-lg text-white">Factura No Encontrada</h2>
+            <p class="text-xs sm:text-sm text-red-200 max-w-lg mx-auto">
+              <%= initialResult.error || 'No se encontró ninguna factura oficial registrada con ese código.' %>
+            </p>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    var form = document.getElementById('verify-invoice-form');
+    var input = document.getElementById('verify-invoice-input');
+    var container = document.getElementById('verify-invoice-result-container');
+    var submitBtn = document.getElementById('verify-invoice-submit');
+
+    if (!form || !input || !container) return;
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var code = String(input.value || '').trim();
+      if (!code) return;
+
+      if (submitBtn) submitBtn.disabled = true;
+      container.innerHTML =
+        '<div class="rounded-3xl bg-slate-950/90 border border-theme-subtle p-6 text-center text-xs font-mono text-theme-light">⏳ Consultando registro oficial de GAMERECHARGES Bolivia...</div>';
+
+      try {
+        var nextUrl = '/verificar-factura?code=' + encodeURIComponent(code);
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', nextUrl);
+        }
+
+        var resp = await fetch('/api/facturas/verificar?code=' + encodeURIComponent(code));
+        var data = await resp.json();
+
+        if (!data || !data.found || !data.invoice) {
+          container.innerHTML =
+            '<div class="rounded-3xl bg-red-950/40 border border-red-500/45 p-6 text-center space-y-2 shadow-xl">' +
+              '<span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-red-500/20 border border-red-400/40 text-red-300 text-lg font-bold">✕</span>' +
+              '<h2 class="font-display font-bold text-lg text-white">Factura No Encontrada</h2>' +
+              '<p class="text-xs sm:text-sm text-red-200 max-w-lg mx-auto">' + esc((data && data.error) || 'Código inválido o no emitido.') + '</p>' +
+            '</div>';
+          return;
+        }
+
+        var inv = data.invoice;
+        var itemsHtml = (inv.items || []).map(function (it) {
+          return '<div class="px-4 py-3 grid grid-cols-12 items-center text-xs border-b border-white/[0.05] last:border-b-0">' +
+            '<div class="col-span-7 pr-2">' +
+              '<p class="font-display font-bold text-white">' + esc(it.name) + '</p>' +
+              (it.detail ? '<p class="text-theme-light text-[11px]">' + esc(it.detail) + '</p>' : '') +
+            '</div>' +
+            '<span class="col-span-2 text-center font-mono text-white font-bold">' + esc(it.qty) + '</span>' +
+            '<span class="col-span-3 text-right font-mono font-bold text-emerald-300">' + Number(it.amountBs || 0).toFixed(2) + ' Bs</span>' +
+          '</div>';
+        }).join('');
+
+        container.innerHTML =
+          '<div class="rounded-3xl bg-slate-950/95 border-2 border-emerald-400/50 p-6 sm:p-8 shadow-2xl space-y-5">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">' +
+              '<div class="flex items-center gap-3.5">' +
+                '<div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 font-display font-black text-xl shrink-0">✓</div>' +
+                '<div>' +
+                  '<span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-bold text-[10px] uppercase tracking-wider">✅ FACTURA AUTÉNTICA VERIFICADA</span>' +
+                  '<h2 class="font-mono font-black text-xl sm:text-2xl text-gold-gradient mt-1">' + esc(inv.invoiceNumber) + '</h2>' +
+                '</div>' +
+              '</div>' +
+              '<div class="sm:text-right font-mono text-xs space-y-0.5">' +
+                '<span class="text-slate-400 block">CÓDIGO DE VERIFICACIÓN</span>' +
+                '<strong class="text-emerald-300 text-sm tracking-wider">' + esc(inv.verificationCode) + '</strong>' +
+                '<span class="text-[11px] text-slate-400 block">Ticket: ' + esc(inv.orderCode) + '</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">' +
+              '<div class="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-1">' +
+                '<span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">EMISOR OFICIAL</span>' +
+                '<p class="font-display font-bold text-white text-sm">' + esc(inv.issuerName) + '</p>' +
+                '<p class="text-slate-300">Titular Autorizado: <strong class="text-white">' + esc(inv.issuerHolder) + '</strong></p>' +
+                '<p class="font-mono text-[11px] text-slate-400">Emitida: ' + esc(inv.issuedAtDisplay || 'Registrada en sistema') + '</p>' +
+              '</div>' +
+              '<div class="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-1">' +
+                '<span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">TITULAR DE COMPRA (PRIVACIDAD PROTEGIDA)</span>' +
+                '<p class="font-display font-bold text-white text-sm">' + esc(inv.customerNick) + '</p>' +
+                '<p class="text-slate-300">Destino / ID: <span class="font-mono text-theme-light">' + esc(inv.customerDestinationMasked) + '</span></p>' +
+                '<p class="text-slate-300">Pago: <strong class="text-white">' + esc(inv.paymentMethod) + '</strong> (<span class="font-mono text-slate-400">' + esc(inv.paymentReferenceMasked) + '</span>)</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden">' +
+              '<div class="px-4 py-2.5 bg-white/[0.04] border-b border-white/10 grid grid-cols-12 text-[10px] font-mono uppercase tracking-wider text-slate-400">' +
+                '<span class="col-span-7">DETALLE DEL SERVICIO</span>' +
+                '<span class="col-span-2 text-center">CANT.</span>' +
+                '<span class="col-span-3 text-right">IMPORTE</span>' +
+              '</div>' +
+              itemsHtml +
+              '<div class="px-4 py-3.5 bg-slate-950/80 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="text-xs font-mono text-slate-300">Estado: <strong class="text-emerald-300">' + esc(inv.statusLabel) + '</strong></span>' +
+                '<div class="text-right font-mono">' +
+                  '<span class="text-base sm:text-lg font-black text-emerald-300">' + Number(inv.totalBs || 0).toFixed(2) + ' Bs</span>' +
+                  '<span class="text-xs text-slate-400 ml-1.5">($' + Number(inv.totalUsd || 0).toFixed(2) + ' USD)</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-4 text-xs space-y-1">' +
+              '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 block">🛡️ CLÁUSULA DE GARANTÍA REGISTRADA</span>' +
+              (inv.conceptSummary ? '<p class="text-white font-medium">' + esc(inv.conceptSummary) + '</p>' : '') +
+              '<p class="text-slate-300 leading-relaxed">' + esc(inv.warrantyClause) + '</p>' +
+            '</div>' +
+          '</div>';
+      } catch (_err) {
+        container.innerHTML =
+          '<div class="rounded-3xl bg-red-950/40 border border-red-500/45 p-6 text-center text-xs text-red-200">Error de conexión al consultar la factura. Intenta de nuevo.</div>';
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  })();
+</script>
+
+<%- include('partials/footer') %>

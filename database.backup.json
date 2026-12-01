@@ -10,12 +10,12 @@
     "discordWebhookUrl": "https://discord.com/api/webhooks/1563929420840833066/4eGmkWUhGGjUfYWnzW8fTGY-_2Ny4NXayiuwo3GcTE0uG7xD718zdVD2B1_KnKIEYtvo",
     "discordProofWebhookUrl": "https://discord.com/api/webhooks/1564079820701175969/-0wMaCObCMP7_WYi6siHPw3VIAwq9C200c5LcM_iMXOuz9ZOZJGF8M4E96ohltIPgU_7",
     "discordStockWebhookUrl": "https://discord.com/api/webhooks/1569437596839313550/RVarnvrx__BKaTyDJtjzt_lDEEXYeF_M_kON1QE_Jrmptmg9FN4Lc4smJskzjsRm-Luu",
-    "lastBackupAt": "2026-11-09T00:08:30.355Z",
+    "lastBackupAt": "2026-11-30T18:46:31.578Z",
     "doubleGpEvent": {
-      "active": false,
-      "expiresAt": null,
-      "durationMinutes": 60,
-      "startedAt": null,
+      "active": true,
+      "expiresAt": "2026-11-28T22:01:43.304Z",
+      "durationMinutes": 30,
+      "startedAt": "2026-11-28T21:31:43.304Z",
       "label": "Evento Happy Hour 2x GP"
     },
     "binanceAvailable": false,
@@ -51,22 +51,64 @@
       "netflixMonthly1PBs": 35,
       "spotifyMonthlyBs": 50,
       "youtubeAnnualBs": 150,
-      "disneyMonthlyBs": 45,
-      "youtubeProviderCostBs": 24.6
+      "disneyMonthlyBs": 45
     },
     "resellmeApiKey": "sk_live_73825687bc3e4e4e4701509dc5087f2716869b26641b8bf7",
     "resellmeProviderName": "ResellMe (Proveedor #1)",
-    "lastUpdated": 1794509171701,
+    "lastUpdated": 1796064719268,
     "binancePayEnabled": true,
     "binanceAlias": "xzjhoel",
     "binanceQrImage": "/assets/aistudio/image_5bd10551.png",
     "discordInviteUrl": "https://discord.gg/ujcudhKPpb",
-    "saveRevision": 236,
-    "lastSavedIso": "2026-11-12T18:46:11.701Z",
-    "lastAutoResellMeStockCheckAt": "2026-11-12T18:44:38.185Z",
-    "nextAutoResellMeStockCheckAt": "2026-11-12T19:14:38.185Z",
+    "saveRevision": 793,
+    "lastSavedIso": "2026-11-30T18:51:59.268Z",
+    "lastAutoResellMeStockCheckAt": "2026-11-30T18:51:56.800Z",
+    "nextAutoResellMeStockCheckAt": "2026-11-30T19:21:56.800Z",
     "autoResellMeIntervalMinutes": 30,
-    "lastVaultPriceAuditAt": "2026-11-12T18:44:44.567Z"
+    "lastVaultPriceAuditAt": "2026-11-30T18:51:59.268Z",
+    "dailySalesGoalBs": 500,
+    "lastAutoAiVideoDate": "2026-11-28",
+    "lastAutoAiVideoAt": "2026-11-28T21:36:51.662Z",
+    "lastAutoAiVideoProduct": "Spotify Premium",
+    "dailyVideoPromptState": {
+      "dateKey": "2026-11-30",
+      "status": "prompt_created",
+      "questionText": "¿Quieres crear un video automáticamente o deseas crearlo tú con un prompt?",
+      "suggestedProductSlug": "netflix",
+      "suggestedProductName": "Netflix Ultra HD",
+      "suggestedModality": "1 Perfil Individual · 5 Perfiles (Cuenta Completa)",
+      "suggestedPlans": [
+        {
+          "name": "1 Perfil Mensual (30 días)",
+          "accountType": "1 Perfil Individual",
+          "durationLabel": "1 Mes (30 días)",
+          "shortDuration": "Mensual",
+          "priceBs": 15
+        },
+        {
+          "name": "1 Perfil Anual (12 meses)",
+          "accountType": "1 Perfil Individual",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 144
+        },
+        {
+          "name": "5 Perfiles (Cuenta Completa) Anual",
+          "accountType": "5 Perfiles (Cuenta Completa)",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 600
+        }
+      ],
+      "askedAt": "2026-11-30T15:51:50.294Z",
+      "decidedAt": "2026-11-30T18:26:31.277Z",
+      "createdVideoId": "vid_1796063157866",
+      "automatico_diario_cancelado": true
+    },
+    "autoSaveIntervalMinutes": 5,
+    "lastCoreAuditSaveAt": "2026-11-30T18:11:50.042Z",
+    "lastVideoTheme": "CYAN_CYBER",
+    "lastVideoLayout": "BENTO_CLASICO_VERTICAL"
   },
   "users": [
     {
@@ -103,7 +145,22 @@
         "mission_spin_wheel"
       ],
       "referralsCount": 1,
-      "referralGpEarned": 1500
+      "referralGpEarned": 1500,
+      "savedCart": [
+        {
+          "id": "item-1795833757185-912",
+          "gameSlug": "crunchyroll",
+          "gameName": "Crunchyroll",
+          "packageId": "crunchyroll-1-perfil",
+          "packageName": "1 Perfil Crunchyroll",
+          "priceBs": 24,
+          "gamerPoints": 60,
+          "playerId": "",
+          "playerNick": "",
+          "addedAt": 1795833757185
+        }
+      ],
+      "purchaseHistory": []
     },
     {
       "id": "usr-1793226984310",
@@ -144,7 +201,8 @@
           "date": "2026-10-28",
           "createdAt": "2026-10-28T22:36:44.702Z"
         }
-      ]
+      ],
+      "purchaseHistory": []
     },
     {
       "id": "usr-admin-shirley",
@@ -154,7 +212,7 @@
       "password": "$2b$10$BZVrIVcF86TRqn/xn4mGNOPU62ytkr91ZAaxm8HpNFMTqpD131T4G",
       "role": "admin",
       "credits": 0,
-      "gamerPoints": 11,
+      "gamerPoints": 175,
       "isVip": false,
       "dailyStreak": 3,
       "lastLoginDate": "2026-11-07",
@@ -169,7 +227,81 @@
       "savedPlayerIds": {},
       "claimedMissions": [],
       "blocked": false,
-      "createdAt": "2026-11-05T05:26:18.786Z"
+      "createdAt": "2026-11-05T05:26:18.786Z",
+      "purchaseHistory": []
+    },
+    {
+      "id": "usr-verify-temp-admin",
+      "nick": "VerifyAdmin",
+      "email": "verify-temp-admin@gamerecharges.test",
+      "password": "$2b$08$FjitXpk1bvl3Euj3/vxCteHAg7.7BzEsHHSLyLB5X5P5k7HkK9Hai",
+      "role": "subadmin",
+      "isSubadmin": true,
+      "credits": 100,
+      "gamerPoints": 5000,
+      "whatsapp": "59174652185",
+      "adminPermissions": {
+        "canApproveOrders": true,
+        "canEditStock": true,
+        "canViewFinancials": true,
+        "canEditPrices": true,
+        "canManageWallets": true
+      },
+      "dailyStreak": 1,
+      "lastLoginDate": "2026-11-30",
+      "isVip": false,
+      "referralCode": "SQUAD-VERIF7681",
+      "savedPlayerIds": {},
+      "claimedMissions": [],
+      "purchaseHistory": []
+    },
+    {
+      "id": "usr_verify_admin_tmp",
+      "nick": "AdminVerify",
+      "email": "verifyadmin@test.local",
+      "password": "$2b$08$ov.NdMTNAnOEAf8N8R/LLOU3XRtrO0bl8yYlUKFUHMkBCI5GerutK",
+      "role": "admin",
+      "whatsapp": "59174652185",
+      "gamerPoints": 100,
+      "createdAt": "2026-11-30T07:02:04.175Z",
+      "dailyStreak": 1,
+      "lastLoginDate": "2026-11-30",
+      "isVip": false,
+      "referralCode": "SQUAD-ADMINAEBD",
+      "savedPlayerIds": {},
+      "claimedMissions": [],
+      "credits": 0,
+      "purchaseHistory": []
+    },
+    {
+      "id": "usr-verify-admin",
+      "nick": "VerifyAdmin",
+      "email": "verify.admin@gamerecharges.bo",
+      "whatsapp": "59170009988",
+      "password": "$2b$10$epprfgyeBd627LUr8riK7e4DoxXbGNgprFXQz2K2BPgD2uHE5cGzK",
+      "role": "admin",
+      "isSubadmin": false,
+      "credits": 0,
+      "gamerPoints": 0,
+      "purchaseHistory": [],
+      "createdAt": "2026-11-30T18:11:25.688Z",
+      "dailyStreak": 1,
+      "lastLoginDate": "2026-11-30",
+      "isVip": false,
+      "referralCode": "SQUAD-VERIFEE4E",
+      "savedPlayerIds": {},
+      "claimedMissions": []
+    },
+    {
+      "id": "usr_verify_admin",
+      "name": "Verify Admin",
+      "email": "verify-admin@test.bo",
+      "whatsapp": "59174652185",
+      "role": "admin",
+      "passwordHash": "40790f548fdf70577a39970182b976350cf3df38781d3a9bfc566ed896df5a08",
+      "balanceBs": 0,
+      "createdAt": "2026-11-30T18:53:39.991Z",
+      "purchaseHistory": []
     }
   ],
   "products": [
@@ -1171,7 +1303,10 @@
           "providerCostBs": 36,
           "providerCostUsd": 2.97
         }
-      ]
+      ],
+      "stockCount": 0,
+      "inStock": false,
+      "forceOnDemand": true
     },
     {
       "id": "stream-netflix",
@@ -1183,7 +1318,7 @@
       "section": "streaming",
       "currencyName": "Planes 4K (Trimestral / Anual)",
       "status": "operativo",
-      "stockCount": 2,
+      "stockCount": 1,
       "image": "/images/games/netflix.jpg",
       "description": "1 Perfil o Cuenta Completa en calidad 4K Ultra HD con tu propio PIN de seguridad y garantía total. Oferta estrella: 1 Perfil Anual por 144 Bs.",
       "packages": [
@@ -1486,8 +1621,8 @@
           "usdPrice": 12.2,
           "creditsCost": 150,
           "gamerPointsEarned": 375,
-          "providerCostBs": 24.6,
-          "providerCostUsd": 2,
+          "providerCostBs": 37.1,
+          "providerCostUsd": 3.06,
           "features": [
             "Sin anuncios molestos",
             "YouTube Music incluido",
@@ -2796,6 +2931,258 @@
   ],
   "orders": [
     {
+      "id": "ord_quick_1796022145661_614",
+      "code": "#GR-1088",
+      "userId": "usr-admin-shirley",
+      "userNick": "Carlos Mostrador",
+      "userEmail": "shirleydanisebas@gmail.com",
+      "whatsapp": "59174652185",
+      "gameSlug": "netflix",
+      "gameName": "Netflix Ultra HD",
+      "packageId": "netflix-perfil-anual",
+      "packageName": "Perfil Individual (1 Perfil) · Plan Anual (12 Meses)",
+      "playerId": "WhatsApp 59174652185",
+      "modality": "account",
+      "paymentMethod": "qr",
+      "amountBs": 144,
+      "originalPriceBs": 144,
+      "gpEarnedTotal": 144,
+      "status": "entregado",
+      "approvedBy": "AdminVerify",
+      "customerSupportPin": "5782",
+      "receiptReference": "MOSTRADOR-GR-1088",
+      "source": "counter_quick_10s",
+      "deliveredEmail": "",
+      "deliveredPassword": "",
+      "deliveredProfile": "",
+      "deliveredPin": "",
+      "expiresAt": "2027-11-30",
+      "createdAt": "2026-11-30T07:02:25.659Z",
+      "deliveredAt": "2026-11-30T07:02:25.659Z",
+      "invoice": {
+        "invoiceNumber": "FAC-2026-000003",
+        "orderCode": "#GR-1088",
+        "source": "order",
+        "issuedAt": "2026-11-30T07:02:25.662Z",
+        "issuedDateDisplay": "30/11/2026",
+        "issuedTimeDisplay": "03:02:25 BOT",
+        "issuedFullDisplay": "30/11/2026 · 03:02:25 BOT",
+        "issuer": {
+          "brand": "GAMERECHARGES BOLIVIA",
+          "legalHolder": "Hector Zelada Vera",
+          "location": "Bolivia · Tienda Digital Oficial",
+          "whatsapp": "59174652185",
+          "binanceAlias": "xzjhoel",
+          "binanceId": "1054706158"
+        },
+        "customer": {
+          "name": "Carlos Mostrador",
+          "email": "shirleydanisebas@gmail.com",
+          "whatsapp": "59174652185",
+          "playerId": "WhatsApp 59174652185"
+        },
+        "items": [
+          {
+            "productName": "Netflix Ultra HD",
+            "packageName": "Perfil Individual (1 Perfil) · Plan Anual (12 Meses)",
+            "quantity": 1,
+            "unitPriceBs": 144,
+            "subtotalBs": 144,
+            "category": "account"
+          }
+        ],
+        "financials": {
+          "subtotalBs": 144,
+          "discountBs": 0,
+          "gpUsed": 0,
+          "totalBs": 144,
+          "totalUsd": 11.71,
+          "exchangeRate": 12.3,
+          "gpEarned": 144
+        },
+        "payment": {
+          "methodLabel": "QR Simple Bolivia / Yape",
+          "reference": "MOSTRADOR-GR-1088",
+          "statusLabel": "PAGADO Y ENTREGADO",
+          "cashierName": "AdminVerify"
+        },
+        "verificationCode": "VER-69EE-23FD-C12C",
+        "executiveSummary": "Compra oficial de Netflix Ultra HD (Perfil Individual (1 Perfil) · Plan Anual (12 Meses)) registrada bajo el ticket #GR-1088.",
+        "warrantyClause": "Garantía activa durante el periodo contratado. Soporte y reposición prioritaria por WhatsApp oficial presentando tu número de factura o PIN de cliente. No modificar correo ni contraseña en perfiles compartidos.",
+        "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+        "aiGenerated": false,
+        "aiModel": "Motor Oficial GAMERECHARGES"
+      }
+    },
+    {
+      "id": "ord_quick_1796021710544_959",
+      "code": "#GR-1052",
+      "userId": "usr-admin-shirley",
+      "userNick": "Carlos Mostrador",
+      "userEmail": "shirleydanisebas@gmail.com",
+      "whatsapp": "59174652185",
+      "gameSlug": "free-fire",
+      "gameName": "Free Fire",
+      "packageId": "ff-100",
+      "packageName": "100 Diamantes",
+      "playerId": "WhatsApp 59174652185",
+      "modality": "account",
+      "paymentMethod": "qr",
+      "amountBs": 10,
+      "originalPriceBs": 10,
+      "gpEarnedTotal": 10,
+      "status": "entregado",
+      "approvedBy": "AdminVerify",
+      "customerSupportPin": "7041",
+      "receiptReference": "MOSTRADOR-GR-1052",
+      "source": "counter_quick_10s",
+      "deliveredEmail": "",
+      "deliveredPassword": "",
+      "deliveredProfile": "",
+      "deliveredPin": "",
+      "expiresAt": "",
+      "createdAt": "2026-11-30T06:55:10.543Z",
+      "deliveredAt": "2026-11-30T06:55:10.543Z",
+      "invoice": {
+        "invoiceNumber": "FAC-2026-000002",
+        "orderCode": "#GR-1052",
+        "source": "order",
+        "issuedAt": "2026-11-30T06:55:10.544Z",
+        "issuedDateDisplay": "30/11/2026",
+        "issuedTimeDisplay": "02:55:10 BOT",
+        "issuedFullDisplay": "30/11/2026 · 02:55:10 BOT",
+        "issuer": {
+          "brand": "GAMERECHARGES BOLIVIA",
+          "legalHolder": "Hector Zelada Vera",
+          "location": "Bolivia · Tienda Digital Oficial",
+          "whatsapp": "59174652185",
+          "binanceAlias": "xzjhoel",
+          "binanceId": "1054706158"
+        },
+        "customer": {
+          "name": "Carlos Mostrador",
+          "email": "shirleydanisebas@gmail.com",
+          "whatsapp": "59174652185",
+          "playerId": "WhatsApp 59174652185"
+        },
+        "items": [
+          {
+            "productName": "Free Fire",
+            "packageName": "100 Diamantes",
+            "quantity": 1,
+            "unitPriceBs": 10,
+            "subtotalBs": 10,
+            "category": "account"
+          }
+        ],
+        "financials": {
+          "subtotalBs": 10,
+          "discountBs": 0,
+          "gpUsed": 0,
+          "totalBs": 10,
+          "totalUsd": 0.81,
+          "exchangeRate": 12.3,
+          "gpEarned": 10
+        },
+        "payment": {
+          "methodLabel": "QR Simple Bolivia / Yape",
+          "reference": "MOSTRADOR-GR-1052",
+          "statusLabel": "PAGADO Y ENTREGADO",
+          "cashierName": "AdminVerify"
+        },
+        "verificationCode": "VER-DE12-2BB1-4B17",
+        "executiveSummary": "Compra oficial de Free Fire (100 Diamantes) registrada bajo el ticket #GR-1052.",
+        "warrantyClause": "Recarga digital procesada directamente al ID / destino indicado por el cliente. Entrega garantizada en máximo 48 horas o devolución del 100% del monto abonado en Bolivianos.",
+        "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+        "aiGenerated": false,
+        "aiModel": "Motor Oficial GAMERECHARGES"
+      }
+    },
+    {
+      "id": "ord_quick_1796021565193_109",
+      "code": "#GR-1082",
+      "userId": "usr-admin-shirley",
+      "userNick": "Carlos Mostrador",
+      "userEmail": "shirleydanisebas@gmail.com",
+      "whatsapp": "59174652185",
+      "gameSlug": "free-fire",
+      "gameName": "Free Fire",
+      "packageId": "ff-100",
+      "packageName": "100 Diamantes",
+      "playerId": "WhatsApp 59174652185",
+      "modality": "account",
+      "paymentMethod": "qr",
+      "amountBs": 10,
+      "originalPriceBs": 10,
+      "gpEarnedTotal": 10,
+      "status": "entregado",
+      "approvedBy": "AdminVerify",
+      "customerSupportPin": "4983",
+      "receiptReference": "MOSTRADOR-GR-1082",
+      "source": "counter_quick_10s",
+      "deliveredEmail": "",
+      "deliveredPassword": "",
+      "deliveredProfile": "",
+      "deliveredPin": "",
+      "expiresAt": "",
+      "createdAt": "2026-11-30T06:52:45.192Z",
+      "deliveredAt": "2026-11-30T06:52:45.192Z",
+      "invoice": {
+        "invoiceNumber": "FAC-2026-000001",
+        "orderCode": "#GR-1082",
+        "source": "order",
+        "issuedAt": "2026-11-30T06:52:45.195Z",
+        "issuedDateDisplay": "30/11/2026",
+        "issuedTimeDisplay": "02:52:45 BOT",
+        "issuedFullDisplay": "30/11/2026 · 02:52:45 BOT",
+        "issuer": {
+          "brand": "GAMERECHARGES BOLIVIA",
+          "legalHolder": "Hector Zelada Vera",
+          "location": "Bolivia · Tienda Digital Oficial",
+          "whatsapp": "59174652185",
+          "binanceAlias": "xzjhoel",
+          "binanceId": "1054706158"
+        },
+        "customer": {
+          "name": "Carlos Mostrador",
+          "email": "shirleydanisebas@gmail.com",
+          "whatsapp": "59174652185",
+          "playerId": "WhatsApp 59174652185"
+        },
+        "items": [
+          {
+            "productName": "Free Fire",
+            "packageName": "100 Diamantes",
+            "quantity": 1,
+            "unitPriceBs": 10,
+            "subtotalBs": 10,
+            "category": "account"
+          }
+        ],
+        "financials": {
+          "subtotalBs": 10,
+          "discountBs": 0,
+          "gpUsed": 0,
+          "totalBs": 10,
+          "totalUsd": 0.81,
+          "exchangeRate": 12.3,
+          "gpEarned": 10
+        },
+        "payment": {
+          "methodLabel": "QR Simple Bolivia / Yape",
+          "reference": "MOSTRADOR-GR-1082",
+          "statusLabel": "PAGADO Y ENTREGADO",
+          "cashierName": "AdminVerify"
+        },
+        "verificationCode": "VER-FC92-AABD-E517",
+        "executiveSummary": "Compra oficial de Free Fire (100 Diamantes) registrada bajo el ticket #GR-1082.",
+        "warrantyClause": "Recarga digital procesada directamente al ID / destino indicado por el cliente. Entrega garantizada en máximo 48 horas o devolución del 100% del monto abonado en Bolivianos.",
+        "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+        "aiGenerated": false,
+        "aiModel": "Motor Oficial GAMERECHARGES"
+      }
+    },
+    {
       "id": "ord-1793227044653",
       "code": "#GR-7910",
       "userId": "usr-1793226984310",
@@ -2829,7 +3216,69 @@
       "status": "entregado",
       "createdAt": "2026-10-28T22:37:24.653Z",
       "deliveredAt": "2026-10-28T22:39:55.662Z",
-      "proofSentAt": "2026-10-28T22:39:55.662Z"
+      "proofSentAt": "2026-10-28T22:39:55.662Z",
+      "invoice": {
+        "invoiceNumber": "FAC-2026-000001",
+        "orderCode": "#GR-7910",
+        "source": "order",
+        "issuedAt": "2026-11-22T23:15:21.769Z",
+        "issuedDateDisplay": "28/10/2026",
+        "issuedTimeDisplay": "18:39:55 BOT",
+        "issuedFullDisplay": "28/10/2026 · 18:39:55 BOT",
+        "issuer": {
+          "brand": "GAMERECHARGES BOLIVIA",
+          "legalHolder": "Hector Zelada Vera",
+          "location": "Bolivia · Tienda Digital Oficial",
+          "whatsapp": "59174652185",
+          "binanceAlias": "xzjhoel",
+          "binanceId": "1054706158"
+        },
+        "customer": {
+          "name": "marctec",
+          "email": "marcosebastian595@gmail.com",
+          "whatsapp": "59174652185",
+          "playerId": "BILLETERA: marcosebastian595@gmail.com"
+        },
+        "items": [
+          {
+            "productName": "Billetera GAMERECHARGES (Créditos Bs)",
+            "packageName": "10,00 Créditos (Saldo en Bs)",
+            "quantity": 1,
+            "unitPriceBs": 10,
+            "subtotalBs": 10,
+            "category": "wallet_topup"
+          }
+        ],
+        "financials": {
+          "subtotalBs": 10,
+          "discountBs": 0,
+          "gpUsed": 0,
+          "totalBs": 10,
+          "totalUsd": 0.81,
+          "exchangeRate": 12.3,
+          "gpEarned": 1037
+        },
+        "payment": {
+          "methodLabel": "QR Simple Bolivia / Yape",
+          "reference": "28102026/295/398/031/2606",
+          "statusLabel": "PAGADO Y ENTREGADO",
+          "cashierName": "Jhoel"
+        },
+        "verificationCode": "VER-E70D-7A79-36AA",
+        "executiveSummary": "Compra oficial de Billetera GAMERECHARGES (Créditos Bs) (10,00 Créditos (Saldo en Bs)) registrada bajo el ticket #GR-7910.",
+        "warrantyClause": "Recarga digital procesada directamente al ID / destino indicado por el cliente. Entrega garantizada en máximo 48 horas o devolución del 100% del monto abonado en Bolivianos.",
+        "thankYouNote": "¡Gracias por tu compra, marctec! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+        "aiGenerated": false,
+        "aiModel": "Motor Oficial GAMERECHARGES"
+      },
+      "aiVerification": {
+        "isValid": false,
+        "summaryMessage": "❌ No se encontró la imagen del comprobante en el servidor.",
+        "rejectionReasons": [
+          "Archivo no encontrado en disco."
+        ],
+        "verifiedByAdminAt": "2026-11-23T23:26:41.532Z"
+      }
     }
   ],
   "giftCodes": [],
@@ -2852,6 +3301,177 @@
   "chatReferences": [],
   "quoteAppointments": [],
   "adminAuditLogs": [
+    {
+      "id": "audit-1796063191277-150",
+      "timestamp": "2026-11-30T18:26:31.277Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Spotify Premium (45s · CYAN_CYBER)"
+    },
+    {
+      "id": "audit-1796062310042-412",
+      "timestamp": "2026-11-30T18:11:50.042Z",
+      "actorNick": "VerifyAdmin",
+      "actorEmail": "verify.admin@gamerecharges.bo",
+      "roleLabel": "SuperAdmin",
+      "action": "PERSISTENCIA_ATOMICA",
+      "detail": "Ejecutó guardado atómico inmediato (gamerecharges_db.json + Firestore Cloud Sync)"
+    },
+    {
+      "id": "audit-1796059333703-203",
+      "timestamp": "2026-11-30T17:22:13.703Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VENCIMIENTO_CANCELAR_LIBERAR",
+      "detail": "Canceló renovación de Cliente en Netflix 4K Ultra HD y pasó el producto a LIBRE para otro usuario"
+    },
+    {
+      "id": "audit-1796054048020-680",
+      "timestamp": "2026-11-30T15:54:08.020Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Spotify Premium (45s)"
+    },
+    {
+      "id": "audit-1796053910294-90",
+      "timestamp": "2026-11-30T15:51:50.294Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Spotify Premium (45s)"
+    },
+    {
+      "id": "audit-1796022145663-574",
+      "timestamp": "2026-11-30T07:02:25.663Z",
+      "actorNick": "AdminVerify",
+      "actorEmail": "verifyadmin@test.local",
+      "roleLabel": "SuperAdmin",
+      "action": "PEDIDO_RAPIDO_MOSTRADOR",
+      "detail": "Despacho 10s #GR-1088: Netflix Ultra HD (Perfil Individual (1 Perfil) · Plan Anual (12 Meses)) · 144 Bs · Cel: 59174652185 · +144 GP"
+    },
+    {
+      "id": "audit-1796021710545-160",
+      "timestamp": "2026-11-30T06:55:10.545Z",
+      "actorNick": "AdminVerify",
+      "actorEmail": "verifyadmin@test.local",
+      "roleLabel": "SuperAdmin",
+      "action": "PEDIDO_RAPIDO_MOSTRADOR",
+      "detail": "Despacho 10s #GR-1052: Free Fire (100 Diamantes) · 10 Bs · Cel: 59174652185 · +10 GP"
+    },
+    {
+      "id": "audit-1796021565196-819",
+      "timestamp": "2026-11-30T06:52:45.196Z",
+      "actorNick": "AdminVerify",
+      "actorEmail": "verifyadmin@test.local",
+      "roleLabel": "SuperAdmin",
+      "action": "PEDIDO_RAPIDO_MOSTRADOR",
+      "detail": "Despacho 10s #GR-1082: Free Fire (100 Diamantes) · 10 Bs · Cel: 59174652185 · +10 GP"
+    },
+    {
+      "id": "audit-1795903961300-852",
+      "timestamp": "2026-11-28T22:12:41.300Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (45s)"
+    },
+    {
+      "id": "audit-1795902121095-935",
+      "timestamp": "2026-11-28T21:42:01.095Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (46s)"
+    },
+    {
+      "id": "audit-1795901870352-716",
+      "timestamp": "2026-11-28T21:37:50.352Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de YouTube Premium (20s)"
+    },
+    {
+      "id": "audit-1795901814240-212",
+      "timestamp": "2026-11-28T21:36:54.240Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (20s)"
+    },
+    {
+      "id": "audit-1795901700272-797",
+      "timestamp": "2026-11-28T21:35:00.272Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (20s)"
+    },
+    {
+      "id": "audit-1795901682160-623",
+      "timestamp": "2026-11-28T21:34:42.160Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (20s)"
+    },
+    {
+      "id": "audit-1795899902303-186",
+      "timestamp": "2026-11-28T21:05:02.303Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (20s)"
+    },
+    {
+      "id": "audit-1795899521851-369",
+      "timestamp": "2026-11-28T20:58:41.851Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "VIDEO_IA",
+      "detail": "Creó video TikTok/Reels de Netflix Ultra HD (20s)"
+    },
+    {
+      "id": "audit-1795834722420-793",
+      "timestamp": "2026-11-28T02:58:42.420Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "META_DIARIA",
+      "detail": "Actualizó meta de ventas del día a 500 Bs"
+    },
+    {
+      "id": "audit-1794597740996-123",
+      "timestamp": "2026-11-13T19:22:20.996Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "BOVEDA_VENTA_RAPIDA",
+      "detail": "Venta rápida: Spotify Premium (Cuenta Completa (5 Perfiles)) a Noah Alexander por 50 Bs (undefined)"
+    },
+    {
+      "id": "audit-1794597660854-992",
+      "timestamp": "2026-11-13T19:21:00.854Z",
+      "actorNick": "JoseJhoelAdmin",
+      "actorEmail": "zjosejhoel@gmail.com",
+      "roleLabel": "SuperAdmin",
+      "action": "BOVEDA_AGREGAR_CUENTA",
+      "detail": "Agregó en Bóveda: Spotify Premium (Spotify 3) (martinnyy@gmail.com) · 👑 Cuenta Completa"
+    },
     {
       "id": "audit-1794499188068-547",
       "timestamp": "2026-11-12T15:59:48.068Z",
@@ -3027,26 +3647,26 @@
   "customerQuestions": [],
   "streamingVault": [
     {
-      "id": "vault-youtube-3",
-      "platform": "YouTube Premium",
-      "serviceName": "YouTube Premium",
-      "accountAlias": "Youtube premium 3",
+      "id": "vault-1794597660853-641",
+      "platform": "Spotify Premium",
+      "serviceName": "Spotify Premium",
+      "accountAlias": "Spotify 3",
       "specificProfileNumber": null,
       "adminOtpPortalUrl": "",
-      "costBs": 24.6,
-      "defaultSalePriceBs": 150,
-      "salePriceBs": 150,
-      "email": "yt3@cad.tokopro.co",
-      "password": "ClaveYouTube3",
-      "providerName": "Nuevo Proveedor (TokoPro)",
-      "providerWarrantyDays": 365,
-      "purchasedFromProviderAt": "2026-11-12T16:04:00.000Z",
+      "costBs": 47.46,
+      "defaultSalePriceBs": 50,
+      "salePriceBs": 50,
+      "email": "martinnyy@gmail.com",
+      "password": "JoelXz29@@",
+      "providerName": "ResellMe (resellme.xyz)",
+      "providerWarrantyDays": 30,
+      "purchasedFromProviderAt": "2026-11-13T19:21:00.853Z",
       "accountMode": "cuenta_completa",
       "accountModeLabel": "👑 Cuenta Completa",
       "totalProfiles": 1,
-      "durationDays": 365,
-      "createdAt": "2026-11-12T16:04:00.000Z",
-      "expiresAt": "2027-11-12T00:00:00.000Z",
+      "durationDays": 30,
+      "createdAt": "2026-11-13T19:21:00.853Z",
+      "expiresAt": "2026-12-13T00:00:00.000Z",
       "profiles": [
         {
           "slotNumber": 1,
@@ -3054,12 +3674,15 @@
           "pin": "Sin PIN",
           "isFullAccount": true,
           "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
-          "assignedUserNick": "Cliente YouTube 3",
-          "assignedWhatsapp": "",
-          "assignedAt": "2026-11-12T16:05:00.000Z",
-          "salePriceBs": 150,
-          "costBs": 24.6
+          "assignedOrderCode": null,
+          "assignedUserNick": "Noah Alexander",
+          "assignedWhatsapp": "59176703761",
+          "assignedAt": "2026-11-13T19:22:20.996Z",
+          "salePriceBs": 50,
+          "costBs": 47.46,
+          "clientNick": "Noah Alexander",
+          "soldAt": "2026-11-13T19:22:20.996Z",
+          "customerPaymentMethod": "efectivo"
         }
       ],
       "slots": [
@@ -3069,14 +3692,22 @@
           "pin": "Sin PIN",
           "isFullAccount": true,
           "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
-          "assignedUserNick": "Cliente YouTube 3",
-          "assignedWhatsapp": "",
-          "assignedAt": "2026-11-12T16:05:00.000Z",
-          "salePriceBs": 150,
-          "costBs": 24.6
+          "assignedOrderCode": null,
+          "assignedUserNick": "Noah Alexander",
+          "assignedWhatsapp": "59176703761",
+          "assignedAt": "2026-11-13T19:22:20.996Z",
+          "salePriceBs": 50,
+          "costBs": 47.46,
+          "clientNick": "Noah Alexander",
+          "soldAt": "2026-11-13T19:22:20.996Z",
+          "customerPaymentMethod": "efectivo"
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     },
     {
       "id": "vault-1794499188067-354",
@@ -3085,17 +3716,17 @@
       "accountAlias": "Youtube premium 2",
       "specificProfileNumber": null,
       "adminOtpPortalUrl": "",
-      "costBs": 24.6,
+      "costBs": 48.46,
       "defaultSalePriceBs": 150,
       "email": "ejd6222@cad.tokopro.co",
       "password": "Jgndiubahpassya123",
-      "providerName": "Nuevo Proveedor (TokoPro)",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)",
       "providerWarrantyDays": 365,
       "purchasedFromProviderAt": "2026-11-12T15:59:48.067Z",
       "accountMode": "cuenta_completa",
       "accountModeLabel": "👑 Cuenta Completa",
       "totalProfiles": 1,
-      "durationDays": 365,
+      "durationDays": 30,
       "createdAt": "2026-11-12T15:59:48.067Z",
       "expiresAt": "2027-11-12T00:00:00.000Z",
       "profiles": [
@@ -3105,12 +3736,12 @@
           "pin": "Sin PIN",
           "isFullAccount": true,
           "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
+          "assignedOrderCode": null,
           "assignedUserNick": "Cliente YouTube 2",
           "assignedWhatsapp": "",
           "assignedAt": "2026-11-12T16:02:00.000Z",
           "salePriceBs": 150,
-          "costBs": 24.6
+          "costBs": 48.46
         }
       ],
       "salePriceBs": 150,
@@ -3121,66 +3752,56 @@
           "pin": "Sin PIN",
           "isFullAccount": true,
           "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
+          "assignedOrderCode": null,
           "assignedUserNick": "Cliente YouTube 2",
           "assignedWhatsapp": "",
           "assignedAt": "2026-11-12T16:02:00.000Z",
           "salePriceBs": 150,
-          "costBs": 24.6
-        }
-      ]
-    },
-    {
-      "id": "vault-1794498784362-556",
-      "platform": "YouTube Premium",
-      "serviceName": "YouTube Premium",
-      "accountAlias": "Youtube premium 1",
-      "specificProfileNumber": null,
-      "adminOtpPortalUrl": "",
-      "costBs": 24.6,
-      "defaultSalePriceBs": 150,
-      "email": "xfwz8390@cad.tokopro.co",
-      "password": "2612*josez",
-      "providerName": "Nuevo Proveedor (TokoPro)",
-      "providerWarrantyDays": 365,
-      "purchasedFromProviderAt": "2026-11-12T15:53:04.362Z",
-      "accountMode": "cuenta_completa",
-      "accountModeLabel": "👑 Cuenta Completa",
-      "totalProfiles": 1,
-      "durationDays": 365,
-      "createdAt": "2026-11-12T15:53:04.362Z",
-      "expiresAt": "2027-11-12T00:00:00.000Z",
-      "profiles": [
-        {
-          "slotNumber": 1,
-          "profileName": "Cuenta Completa",
-          "pin": "Sin PIN",
-          "isFullAccount": true,
-          "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
-          "assignedUserNick": "Jhonny",
-          "assignedWhatsapp": "59175581097",
-          "assignedAt": "2026-11-12T15:54:48.039Z",
-          "salePriceBs": 150,
-          "costBs": 24.6
+          "costBs": 48.46
         }
       ],
-      "salePriceBs": 150,
-      "slots": [
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 Cuenta baneada / caída · En reclamo de garantía con el proveedor (Sin costo extra)",
+      "warrantyUpdatedAt": "2026-11-22T22:53:21.663Z",
+      "historyLogs": [
         {
-          "slotNumber": 1,
-          "profileName": "Cuenta Completa",
-          "pin": "Sin PIN",
-          "isFullAccount": true,
-          "status": "ocupado",
-          "assignedOrderCode": "WHATSAPP",
-          "assignedUserNick": "Jhonny",
-          "assignedWhatsapp": "59175581097",
-          "assignedAt": "2026-11-12T15:54:48.039Z",
-          "salePriceBs": 150,
-          "costBs": 24.6
+          "id": "vhist-1795388001663-97",
+          "dateIso": "2026-11-22T22:53:21.663Z",
+          "dateDisplay": "22/11/2026",
+          "type": "reemplazo",
+          "previousPassword": null,
+          "newPassword": null,
+          "note": "🚨 Cuenta baneada / caída · En reclamo de garantía con el proveedor (Sin costo extra)"
+        },
+        {
+          "id": "vhist-1795387986641-495",
+          "dateIso": "2026-11-22T22:53:06.641Z",
+          "dateDisplay": "22/11/2026",
+          "type": "reemplazo",
+          "previousPassword": null,
+          "newPassword": null,
+          "note": "✅ Cuenta reactivada / solucionada por garantía"
+        },
+        {
+          "id": "h-luvime-vault-1794499188067-354",
+          "dateIso": "2026-11-14T20:55:00.000Z",
+          "dateDisplay": "14/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 2da cuenta baneada por YouTube (Luvime · 24.60 Bs) · Costo acumulado con 1ra cuenta ResellMe (23.86 Bs) = 48.46 Bs · Ya se habló con proveedor"
+        },
+        {
+          "id": "h-resellme-vault-1794499188067-354",
+          "dateIso": "2026-11-12T15:50:00.000Z",
+          "dateDisplay": "12/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 1ra cuenta baneada por YouTube (ResellMe · 23.86 Bs) · Se reemplazó comprando en Luvime (24.60 Bs)"
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     },
     {
       "id": "vault-spotify-1",
@@ -3230,7 +3851,12 @@
           "assignedWhatsapp": "59172148939",
           "assignedAt": "2026-11-08T22:50:20.465Z"
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     },
     {
       "id": "vault-netflix-1",
@@ -3280,7 +3906,12 @@
           "salePriceBs": 144,
           "costBs": 67.86
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     },
     {
       "id": "vault-spotify-2",
@@ -3330,7 +3961,12 @@
           "salePriceBs": 50,
           "costBs": 47.46
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     },
     {
       "id": "vault-netflix-2",
@@ -3380,10 +4016,228 @@
           "salePriceBs": 144,
           "costBs": 67.86
         }
-      ]
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
+    },
+    {
+      "id": "vault-youtube-3",
+      "platform": "YouTube Premium",
+      "serviceName": "YouTube Premium",
+      "accountAlias": "Youtube premium 3",
+      "specificProfileNumber": null,
+      "adminOtpPortalUrl": "",
+      "costBs": 48.46,
+      "defaultSalePriceBs": 150,
+      "salePriceBs": 150,
+      "email": "yt3@cad.tokopro.co",
+      "password": "ClaveYouTube3",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)",
+      "providerWarrantyDays": 365,
+      "purchasedFromProviderAt": "2026-11-12T16:04:00.000Z",
+      "accountMode": "cuenta_completa",
+      "accountModeLabel": "👑 Cuenta Completa",
+      "totalProfiles": 1,
+      "durationDays": 365,
+      "createdAt": "2026-11-12T16:04:00.000Z",
+      "expiresAt": "2027-11-12T00:00:00.000Z",
+      "profiles": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Cliente YouTube 3",
+          "assignedWhatsapp": "",
+          "assignedAt": "2026-11-12T16:05:00.000Z",
+          "salePriceBs": 150,
+          "costBs": 48.46
+        }
+      ],
+      "slots": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Cliente YouTube 3",
+          "assignedWhatsapp": "",
+          "assignedAt": "2026-11-12T16:05:00.000Z",
+          "salePriceBs": 150,
+          "costBs": 48.46
+        }
+      ],
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 2 cuentas baneadas en esta venta (ResellMe 23.86 Bs + Luvime 24.60 Bs = 48.46 Bs) · En reclamo con proveedor",
+      "warrantyUpdatedAt": "2026-11-14T20:55:03.222Z",
+      "historyLogs": [
+        {
+          "id": "h-luvime-vault-youtube-3",
+          "dateIso": "2026-11-14T20:55:00.000Z",
+          "dateDisplay": "14/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 2da cuenta baneada por YouTube (Luvime · 24.60 Bs) · Costo acumulado con 1ra cuenta ResellMe (23.86 Bs) = 48.46 Bs · Ya se habló con proveedor"
+        },
+        {
+          "id": "h-resellme-vault-youtube-3",
+          "dateIso": "2026-11-12T15:50:00.000Z",
+          "dateDisplay": "12/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 1ra cuenta baneada por YouTube (ResellMe · 23.86 Bs) · Se reemplazó comprando en Luvime (24.60 Bs)"
+        }
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
+    },
+    {
+      "id": "vault-1794498784362-556",
+      "platform": "YouTube Premium",
+      "serviceName": "YouTube Premium",
+      "accountAlias": "Youtube premium 1",
+      "specificProfileNumber": null,
+      "adminOtpPortalUrl": "",
+      "costBs": 48.46,
+      "defaultSalePriceBs": 150,
+      "email": "xfwz8390@cad.tokopro.co",
+      "password": "2612*josez",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)",
+      "providerWarrantyDays": 365,
+      "purchasedFromProviderAt": "2026-11-12T15:53:04.362Z",
+      "accountMode": "cuenta_completa",
+      "accountModeLabel": "👑 Cuenta Completa",
+      "totalProfiles": 1,
+      "durationDays": 30,
+      "createdAt": "2026-11-12T15:53:04.362Z",
+      "expiresAt": "2027-11-12T00:00:00.000Z",
+      "profiles": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Jhonny",
+          "assignedWhatsapp": "59175581097",
+          "assignedAt": "2026-11-12T15:54:48.039Z",
+          "salePriceBs": 150,
+          "costBs": 48.46
+        }
+      ],
+      "salePriceBs": 150,
+      "slots": [
+        {
+          "slotNumber": 1,
+          "profileName": "Cuenta Completa",
+          "pin": "Sin PIN",
+          "isFullAccount": true,
+          "status": "ocupado",
+          "assignedOrderCode": "WHATSAPP",
+          "assignedUserNick": "Jhonny",
+          "assignedWhatsapp": "59175581097",
+          "assignedAt": "2026-11-12T15:54:48.039Z",
+          "salePriceBs": 150,
+          "costBs": 48.46
+        }
+      ],
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 2 cuentas baneadas en esta venta (ResellMe 23.86 Bs + Luvime 24.60 Bs = 48.46 Bs) · En reclamo con proveedor",
+      "warrantyUpdatedAt": "2026-11-14T20:55:03.222Z",
+      "historyLogs": [
+        {
+          "id": "h-luvime-vault-1794498784362-556",
+          "dateIso": "2026-11-14T20:55:00.000Z",
+          "dateDisplay": "14/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 2da cuenta baneada por YouTube (Luvime · 24.60 Bs) · Costo acumulado con 1ra cuenta ResellMe (23.86 Bs) = 48.46 Bs · Ya se habló con proveedor"
+        },
+        {
+          "id": "h-resellme-vault-1794498784362-556",
+          "dateIso": "2026-11-12T15:50:00.000Z",
+          "dateDisplay": "12/11/2026",
+          "type": "reemplazo",
+          "note": "🚨 1ra cuenta baneada por YouTube (ResellMe · 23.86 Bs) · Se reemplazó comprando en Luvime (24.60 Bs)"
+        }
+      ],
+      "totalSlots": 1,
+      "occupiedSlots": 1,
+      "freeSlots": 0,
+      "cupos_libres": 0,
+      "status": "LLENA"
     }
   ],
   "manualRenewals": [
+    {
+      "id": "ren_quick_1796022145663",
+      "clientName": "Carlos Mostrador",
+      "clientPhone": "59174652185",
+      "productSlug": "netflix",
+      "productName": "Netflix Ultra HD",
+      "durationLabel": "Perfil Individual (1 Perfil) · Plan Anual (12 Meses)",
+      "salePriceBs": 144,
+      "startDate": "2026-11-30",
+      "expiresAt": "2027-11-30",
+      "status": "activo",
+      "sellerName": "AdminVerify",
+      "vaultEmail": "",
+      "orderCode": "#GR-1088",
+      "createdAt": "2026-11-30T07:02:25.659Z",
+      "costBs": 67.86
+    },
+    {
+      "id": "ren_verify_cal_tmp",
+      "clientName": "Cliente Calendario Demo",
+      "clientPhone": "59174652185",
+      "productSlug": "netflix",
+      "productName": "Netflix 4K Ultra HD",
+      "durationLabel": "1 Perfil Mensual",
+      "salePriceBs": 15,
+      "startDate": "2026-11-30",
+      "expiresAt": "2026-11-30",
+      "status": "activo",
+      "createdAt": "2026-11-30T06:52:25.140Z",
+      "lastDiscordAlertExpiry": "2026-11-30",
+      "lastDiscordAlertSentAt": "2026-11-30T06:52:30.920Z",
+      "costBs": 67.86
+    },
+    {
+      "id": "ren-1794597740996-668",
+      "customerName": "Noah Alexander",
+      "whatsapp": "59176703761",
+      "productName": "Spotify Premium",
+      "profilesCount": 1,
+      "profilesSold": 1,
+      "isFullAccount": true,
+      "accountModality": "Cuenta Completa",
+      "accountDetails": "Correo: martinnyy@gmail.com | Contra: JoelXz29@@ | Cuenta Completa (5 Perfiles)",
+      "vaultId": "vault-1794597660853-641",
+      "slotNumber": 1,
+      "salePriceBs": 50,
+      "costBs": 47.46,
+      "customerPaymentMethod": "efectivo",
+      "customerPaymentMethodLabel": "💵 En Efectivo",
+      "soldByType": "revendedor",
+      "resellerName": "Kennet (revendedor de waps)",
+      "resellerCommissionBs": 0,
+      "billingCycle": "mensual",
+      "billingCycleLabel": "Mensual (1 Mes)",
+      "durationDays": 30,
+      "paymentStatus": "pagado",
+      "status": "activo",
+      "createdAt": "2026-11-13T19:22:20.996Z",
+      "expiresAt": "2026-12-13T19:22:20.996Z",
+      "lastDiscordAlertExpiry": null
+    },
     {
       "id": "ren-youtube-3",
       "customerName": "Cliente YouTube 3",
@@ -3397,7 +4251,7 @@
       "vaultId": "vault-youtube-3",
       "slotNumber": 1,
       "salePriceBs": 150,
-      "costBs": 24.6,
+      "costBs": 48.46,
       "customerPaymentMethod": "qr",
       "customerPaymentMethodLabel": "📲 Por QR",
       "soldByType": "directo",
@@ -3410,7 +4264,11 @@
       "status": "activo",
       "createdAt": "2026-11-12T16:05:00.000Z",
       "expiresAt": "2027-11-12T12:00:00.000Z",
-      "lastDiscordAlertExpiry": null
+      "lastDiscordAlertExpiry": null,
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 2 cuentas baneadas (ResellMe 23.86 Bs + Luvime 24.60 Bs = 48.46 Bs) · En reclamo con proveedor",
+      "warrantyUpdatedAt": "2026-11-14T20:55:03.222Z",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)"
     },
     {
       "id": "ren-youtube-2",
@@ -3425,7 +4283,7 @@
       "vaultId": "vault-1794499188067-354",
       "slotNumber": 1,
       "salePriceBs": 150,
-      "costBs": 24.6,
+      "costBs": 48.46,
       "customerPaymentMethod": "qr",
       "customerPaymentMethodLabel": "📲 Por QR",
       "soldByType": "directo",
@@ -3438,7 +4296,11 @@
       "status": "activo",
       "createdAt": "2026-11-12T16:02:00.000Z",
       "expiresAt": "2027-11-12T12:00:00.000Z",
-      "lastDiscordAlertExpiry": null
+      "lastDiscordAlertExpiry": null,
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 Cuenta baneada / caída · En reclamo de garantía con el proveedor (Sin costo extra)",
+      "warrantyUpdatedAt": "2026-11-22T22:53:21.663Z",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)"
     },
     {
       "id": "ren-1794498888039-163",
@@ -3453,7 +4315,7 @@
       "vaultId": "vault-1794498784362-556",
       "slotNumber": 1,
       "salePriceBs": 150,
-      "costBs": 24.6,
+      "costBs": 48.46,
       "customerPaymentMethod": "efectivo",
       "customerPaymentMethodLabel": "💵 En Efectivo",
       "soldByType": "directo",
@@ -3466,7 +4328,11 @@
       "status": "activo",
       "createdAt": "2026-11-12T15:54:48.039Z",
       "expiresAt": "2027-11-12T12:00:00.000Z",
-      "lastDiscordAlertExpiry": null
+      "lastDiscordAlertExpiry": null,
+      "warrantyStatus": "en_garantia_proveedor",
+      "warrantyIncidentNote": "🚨 2 cuentas baneadas (ResellMe 23.86 Bs + Luvime 24.60 Bs = 48.46 Bs) · En reclamo con proveedor",
+      "warrantyUpdatedAt": "2026-11-14T20:55:03.222Z",
+      "providerName": "Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)"
     },
     {
       "id": "ren-1794192287908-107",
@@ -3607,50 +4473,703 @@
       "favoriteProduct": "YouTube Premium",
       "lastProduct": "YouTube Premium",
       "note": "Cliente de Vencimientos WhatsApp"
+    },
+    {
+      "id": "fc-59176703761",
+      "name": "Noah Alexander",
+      "customerName": "Noah Alexander",
+      "whatsapp": "59176703761",
+      "favoriteProduct": "Spotify Premium",
+      "lastProduct": "Spotify Premium",
+      "note": "Cliente de Vencimientos WhatsApp"
     }
   ],
   "providerPurchaseBatches": [
     {
-      "id": "batch-yt-3",
-      "platform": "YouTube Premium",
-      "accountAlias": "Youtube premium 3",
-      "email": "yt3@cad.tokopro.co",
-      "providerName": "Nuevo Proveedor (TokoPro)",
-      "baseEur": 0,
-      "cardFeeEur": 0,
-      "totalEurWithFee": 0,
-      "euroRateBs": 13.6,
-      "costBs": 24.6,
-      "purchasedAt": "2026-11-12T16:04:00.000Z",
+      "id": "batch-yt-luvime-3",
+      "platform": "YouTube Premium (3 Cuentas Luvime · Baneadas)",
+      "accountAlias": "Lote 3 Cuentas YouTube (Luvime)",
+      "email": "xfwz8390@cad.tokopro.co, ejd6222@cad.tokopro.co, yt3@cad.tokopro.co",
+      "providerName": "Luvime",
+      "accountsCount": 3,
+      "unitCostBs": 24.6,
+      "costBs": 73.8,
+      "purchasedAt": "2026-11-13T18:00:00.000Z",
+      "purchasedAtDisplay": "13/11/2026"
+    },
+    {
+      "id": "batch-yt-resellme-3",
+      "platform": "YouTube Premium (3 Cuentas ResellMe · Baneadas antes)",
+      "accountAlias": "Lote 3 Cuentas YouTube (ResellMe)",
+      "email": "3 cuentas anteriores ResellMe",
+      "providerName": "ResellMe (resellme.xyz)",
+      "accountsCount": 3,
+      "unitCostBs": 23.86,
+      "costBs": 71.58,
+      "purchasedAt": "2026-11-12T15:50:00.000Z",
       "purchasedAtDisplay": "12/11/2026"
     },
     {
-      "id": "batch-1794499188068-476",
-      "platform": "YouTube Premium",
-      "accountAlias": "Youtube premium 2",
-      "email": "ejd6222@cad.tokopro.co",
-      "providerName": "Nuevo Proveedor (TokoPro)",
+      "id": "batch-1794597660854-477",
+      "platform": "Spotify Premium",
+      "accountAlias": "Spotify 3",
+      "email": "martinnyy@gmail.com",
+      "providerName": "ResellMe (resellme.xyz)",
       "baseEur": 0,
-      "cardFeeEur": 0,
-      "totalEurWithFee": 0,
+      "cardFeeEur": 0.99,
+      "totalEurWithFee": 0.99,
       "euroRateBs": 13.6,
-      "costBs": 24.6,
+      "costBs": 47.46,
+      "purchasedAt": "2026-11-13T19:21:00.854Z",
+      "purchasedAtDisplay": "13/11/2026"
+    },
+    {
+      "id": "batch-1794499188068-476",
+      "platform": "Netflix 4K Ultra HD",
+      "email": "",
+      "providerName": "ResellMe (resellme.xyz)",
+      "baseEur": 4,
+      "cardFeeEur": 0.99,
+      "totalEurWithFee": 4.99,
+      "euroRateBs": 13.6,
+      "costBs": 67.86,
       "purchasedAt": "2026-11-12T15:59:48.068Z",
       "purchasedAtDisplay": "12/11/2026"
     },
     {
       "id": "batch-1794498784394-264",
-      "platform": "YouTube Premium",
-      "accountAlias": "Youtube premium 1",
-      "email": "xfwz8390@cad.tokopro.co",
-      "providerName": "Nuevo Proveedor (TokoPro)",
-      "baseEur": 0,
-      "cardFeeEur": 0,
-      "totalEurWithFee": 0,
+      "platform": "Netflix 4K Ultra HD",
+      "email": "",
+      "providerName": "Cuenta Propia / Local",
+      "baseEur": 4,
+      "cardFeeEur": 0.99,
+      "totalEurWithFee": 4.99,
       "euroRateBs": 13.6,
-      "costBs": 24.6,
+      "costBs": 67.86,
       "purchasedAt": "2026-11-12T15:53:04.394Z",
       "purchasedAtDisplay": "12/11/2026"
+    }
+  ],
+  "warrantyTickets": [],
+  "stockAlerts": [
+    {
+      "id": "sa_1796017380528_bmid",
+      "productSlug": "disney-plus",
+      "productName": "Disney+ Premium",
+      "packageName": "1 Perfil Disney+",
+      "priceBs": 45,
+      "customerName": "TestVerify",
+      "whatsapp": "59171234567",
+      "alertType": "stock",
+      "status": "pendiente",
+      "createdAt": "2026-11-30T05:43:00.528Z",
+      "notifiedAt": null
+    }
+  ],
+  "aiVideos": [
+    {
+      "id": "vid_1796063157866",
+      "createdAt": "2026-11-30T18:25:57.866Z",
+      "boliviaDateKey": "2026-11-30",
+      "triggerType": "manual-admin",
+      "ideaPrompt": "Video para TikTok de Spotify Premium cuenta completa individual a 50 Bs mensual (30 días) y 135 Bs trimestral (3 meses) 500bs anual (12meses) mostrando cómo pedir en la tienda",
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "productImage": "/images/games/spotify.svg",
+      "modalitySummary": "Cuenta Completa Individual",
+      "plans": [
+        {
+          "name": "50 bs mensual",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "1 Mes (30 días)",
+          "shortDuration": "Mensual",
+          "priceBs": 50
+        },
+        {
+          "name": "135 bs trimestral",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "3 Meses",
+          "shortDuration": "Trimestral",
+          "priceBs": 135
+        },
+        {
+          "name": "500bs anual",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 500
+        }
+      ],
+      "tutorialSteps": [
+        {
+          "stepNumber": "PASO 1",
+          "title": "Elige tu Perfil o Cuenta Completa",
+          "detail": "Elige 50 Bs (Mensual) · 135 Bs (Trimestral) · 500 Bs (Anual) en la tienda web o WhatsApp."
+        },
+        {
+          "stepNumber": "PASO 2",
+          "title": "Paga en Bs sin recargos ocultos",
+          "detail": "Escanea con QR Simple desde cualquier banco, Yape Bolivia o transfiere por Binance Pay."
+        },
+        {
+          "stepNumber": "PASO 3",
+          "title": "Envía comprobante y recibe tu acceso",
+          "detail": "Manda tu captura al WhatsApp +591 74652185 y te entregamos tu cuenta en minutos."
+        }
+      ],
+      "paymentMethodsText": "QR Simple, Yape Bolivia y Binance Pay",
+      "whatsappDisplay": "+591 74652185",
+      "spokenPhone": "más cinco nueve uno, siete cuatro seis cinco, dos uno ocho cinco",
+      "colorThemeKey": "CYAN_CYBER",
+      "bentoLayoutKey": "BENTO_CLASICO_VERTICAL",
+      "dynamicDesign": {
+        "tema_color_seleccionado": "CYAN_CYBER",
+        "layout_bento_seleccionado": "BENTO_CLASICO_VERTICAL",
+        "colores_hex": {
+          "fondo": "#070B14",
+          "tarjetas": "#0D1526",
+          "acento_primario": "#00F0FF",
+          "acento_secundario": "#38BDF8",
+          "texto_destacado": "#FACC15"
+        }
+      },
+      "antiBanApproved": true,
+      "title": "Spotify Premium en Bolivia · Precios y Tutorial de Compra",
+      "captionTiktok": "Spotify Premium en Bolivia (50 bs mensual: · 135 bs trimestral: · 500bs anual: ). Cómo pedir sin vueltas: 1) Elige Perfil Individual o Cuenta Completa, 2) Paga por QR Simple, Yape Bolivia y Binance Pay, 3) Recibe al toque por WhatsApp +591 74652185 #bolivia #gamerecharges #spotify",
+      "voiceoverScript": "Ojo al dato si buscas Spotify Premium en Bolivia a precio directo en bolivianos: en Game Recharges tienes cuenta completa individual con activación al toque y garantía real. Mira los planes disponibles hoy: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos. ¿Cómo comprar sin vueltas? Paso uno: entra a nuestra tienda oficial o escríbenos por WhatsApp y elige si prefieres un perfil individual o cuenta completa. Paso dos: paga el monto exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay. Paso tres: manda tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco, dos uno ocho cinco, y recibe tu cuenta verificada al toque.",
+      "sceneVoiceScripts": [
+        "Ojo al dato si buscas Spotify Premium en Bolivia a precio directo en bolivianos: en Game Recharges tienes cuenta completa individual con activación al toque y garantía real.",
+        "Mira los planes disponibles hoy: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos.",
+        "¿Cómo comprar sin vueltas? Paso uno: entra a nuestra tienda oficial o escríbenos por WhatsApp y elige si prefieres un perfil individual o cuenta completa.",
+        "Paso dos: paga el monto exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay.",
+        "Paso tres: manda tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco, dos uno ocho cinco, y recibe tu cuenta verificada al toque."
+      ],
+      "scenes": [
+        {
+          "sceneType": "hero",
+          "tag": "01 · CATÁLOGO OFICIAL BOLIVIA",
+          "headline": "Spotify Premium desde 50 Bs",
+          "subheadline": "Cuenta Completa Individual · Entrega inmediata con garantía",
+          "footerNote": "Precios finales en Bolivianos · Atención 09:00 a 23:30 BOT",
+          "spokenText": "Ojo al dato si buscas Spotify Premium en Bolivia a precio directo en bolivianos: en Game Recharges tienes cuenta completa individual con activación al toque y garantía real."
+        },
+        {
+          "sceneType": "pricing",
+          "tag": "02 · PRECIOS, PERFILES Y DURACIÓN",
+          "headline": "Planes, Duración y Modalidad",
+          "subheadline": "50 bs mensual: 50 Bs · 135 bs trimestral: 135 Bs · 500bs anual: 500 Bs",
+          "footerNote": "Cada perfil cuenta con su propio PIN privado y soporte garantizado",
+          "spokenText": "Mira los planes disponibles hoy: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos."
+        },
+        {
+          "sceneType": "tutorial",
+          "tag": "03 · MINI TUTORIAL DE COMPRA",
+          "headline": "Cómo comprar en 3 pasos simples",
+          "subheadline": "Paso 1: Elige tu Perfil o Cuenta Completa en la tienda o por WhatsApp",
+          "footerNote": "Sin formularios largos ni esperas complicadas",
+          "spokenText": "¿Cómo comprar sin vueltas? Paso uno: entra a nuestra tienda oficial o escríbenos por WhatsApp y elige si prefieres un perfil individual o cuenta completa."
+        },
+        {
+          "sceneType": "payments",
+          "tag": "04 · MÉTODOS DE PAGO EN BOLIVIA",
+          "headline": "QR Simple · Yape · Binance Pay",
+          "subheadline": "Paso 2: Paga desde cualquier banco de Bolivia en Bs o USDT",
+          "footerNote": "0% recargo adicional · Verificación instantánea en caja",
+          "spokenText": "Paso dos: paga el monto exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay."
+        },
+        {
+          "sceneType": "contact",
+          "tag": "05 · ENTREGA INMEDIATA POR WHATSAPP",
+          "headline": "+591 74652185",
+          "subheadline": "Paso 3: Envía tu comprobante y recibe tu Spotify Premium al toque",
+          "footerNote": "GAMERECHARGES Bolivia · Tienda Oficial Verificada",
+          "spokenText": "Paso tres: manda tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco, dos uno ocho cinco, y recibe tu cuenta verificada al toque."
+        }
+      ],
+      "voiceName": "Roger",
+      "voiceEngine": "Voz IA Roger · Masculina Resonante Casual (es_mx_002)",
+      "durationSeconds": 45,
+      "videoUrl": "/uploads/ai-videos/video-spotify-1796063157866.mp4",
+      "notificationSubject": "Generación automática de videos para TikTok e Instagram del producto Spotify Premium",
+      "discordSent": true,
+      "emailSent": false,
+      "emailStatusNote": "Guardado en bandeja del Admin y enviado a Discord (configura Clave de Aplicación Gmail en el estudio para envío SMTP directo)."
+    },
+    {
+      "id": "vid_1796054016553",
+      "createdAt": "2026-11-30T15:53:36.553Z",
+      "boliviaDateKey": "2026-11-30",
+      "triggerType": "manual-admin",
+      "ideaPrompt": "Video para TikTok de Spotify Premium cuenta completa individual a 50 Bs mensual (30 días) y 135 Bs trimestral (3 meses) y 500bs anual (año) mostrando cómo pedir en la tienda",
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "productImage": "/images/games/spotify.svg",
+      "modalitySummary": "Cuenta Completa Individual",
+      "plans": [
+        {
+          "name": "50 bs mensual",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "1 Mes (30 días)",
+          "shortDuration": "Mensual",
+          "priceBs": 50
+        },
+        {
+          "name": "135 bs trimestral",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "3 Meses",
+          "shortDuration": "Trimestral",
+          "priceBs": 135
+        },
+        {
+          "name": "500bs anual",
+          "accountType": "Cuenta Completa Individual",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 500
+        }
+      ],
+      "tutorialSteps": [
+        {
+          "stepNumber": "PASO 1",
+          "title": "Elige tu Perfil o Cuenta Completa",
+          "detail": "Elige 50 Bs (Mensual) · 135 Bs (Trimestral) · 500 Bs (Anual) en la tienda web o WhatsApp."
+        },
+        {
+          "stepNumber": "PASO 2",
+          "title": "Paga en Bs sin recargos ocultos",
+          "detail": "Escanea con QR Simple desde cualquier banco, Yape Bolivia o transfiere por Binance Pay."
+        },
+        {
+          "stepNumber": "PASO 3",
+          "title": "Envía comprobante y recibe tu acceso",
+          "detail": "Manda tu captura al WhatsApp +591 74652185 y te entregamos tu cuenta en minutos."
+        }
+      ],
+      "paymentMethodsText": "QR Simple, Yape Bolivia y Binance Pay",
+      "whatsappDisplay": "+591 74652185",
+      "title": "Spotify Premium en Bolivia · Precios y Tutorial de Compra",
+      "captionTiktok": "Spotify Premium en Bolivia (50 bs mensual: 50 Bs · 135 bs trimestral: 135 Bs · 500bs anual: 500 Bs). Cómo comprar: 1) Elige Perfil o Cuenta Completa, 2) Paga por QR Simple, Yape Bolivia y Binance Pay, 3) Recibe al instante por WhatsApp +591 74652185 #bolivia #gamerecharges #spotify",
+      "voiceoverScript": "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos cuenta completa individual con activación inmediata. Elige tu plan ideal: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos. ¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa. Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay. Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos.",
+      "sceneVoiceScripts": [
+        "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos cuenta completa individual con activación inmediata.",
+        "Elige tu plan ideal: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos.",
+        "¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa.",
+        "Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay.",
+        "Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos."
+      ],
+      "scenes": [
+        {
+          "sceneType": "hero",
+          "tag": "01 · CATÁLOGO OFICIAL BOLIVIA",
+          "headline": "Spotify Premium desde 50 Bs",
+          "subheadline": "Cuenta Completa Individual · Entrega inmediata con garantía",
+          "footerNote": "Precios finales en Bolivianos · Atención 09:00 a 23:30 BOT",
+          "spokenText": "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos cuenta completa individual con activación inmediata."
+        },
+        {
+          "sceneType": "pricing",
+          "tag": "02 · PRECIOS, PERFILES Y DURACIÓN",
+          "headline": "Planes, Duración y Modalidad",
+          "subheadline": "50 bs mensual: 50 Bs · 135 bs trimestral: 135 Bs · 500bs anual: 500 Bs",
+          "footerNote": "Cada perfil cuenta con su propio PIN privado y soporte garantizado",
+          "spokenText": "Elige tu plan ideal: 50 bs mensual por 50 bolivianos, 135 bs trimestral por 135 bolivianos, o 500bs anual por 500 bolivianos."
+        },
+        {
+          "sceneType": "tutorial",
+          "tag": "03 · MINI TUTORIAL DE COMPRA",
+          "headline": "Cómo comprar en 3 pasos simples",
+          "subheadline": "Paso 1: Elige tu Perfil o Cuenta Completa en la tienda o por WhatsApp",
+          "footerNote": "Sin formularios largos ni esperas complicadas",
+          "spokenText": "¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa."
+        },
+        {
+          "sceneType": "payments",
+          "tag": "04 · MÉTODOS DE PAGO EN BOLIVIA",
+          "headline": "QR Simple · Yape · Binance Pay",
+          "subheadline": "Paso 2: Paga desde cualquier banco de Bolivia en Bs o USDT",
+          "footerNote": "0% recargo adicional · Verificación instantánea en caja",
+          "spokenText": "Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay."
+        },
+        {
+          "sceneType": "contact",
+          "tag": "05 · ENTREGA INMEDIATA POR WHATSAPP",
+          "headline": "+591 74652185",
+          "subheadline": "Paso 3: Envía tu comprobante y recibe tu Spotify Premium al toque",
+          "footerNote": "GAMERECHARGES Bolivia · Tienda Oficial Verificada",
+          "spokenText": "Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos."
+        }
+      ],
+      "voiceName": "Roger",
+      "voiceEngine": "Voz IA Roger · Masculina Resonante Casual (es_mx_002)",
+      "durationSeconds": 45,
+      "videoUrl": "/uploads/ai-videos/video-spotify-1796054016553.mp4",
+      "notificationSubject": "Generación automática de videos para TikTok e Instagram del producto Spotify Premium",
+      "discordSent": true,
+      "emailSent": false,
+      "emailStatusNote": "Guardado en bandeja del Admin y enviado a Discord (configura Clave de Aplicación Gmail en el estudio para envío SMTP directo)."
+    },
+    {
+      "id": "vid_1796053880375",
+      "createdAt": "2026-11-30T15:51:20.375Z",
+      "boliviaDateKey": "2026-11-30",
+      "triggerType": "manual-admin",
+      "ideaPrompt": "Hazme un video donde se muestre el producto Netflix con precio de 15 Bs un perfil mensual, 144 Bs 1 perfil anual y 600 Bs 5 perfiles (cuenta completa) anual enseñando cómo pedir en la tienda paso a paso",
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "productImage": "/images/games/spotify.svg",
+      "modalitySummary": "1 Perfil Individual · 5 Perfiles (Cuenta Completa)",
+      "plans": [
+        {
+          "name": "15 bs un perfil mensual",
+          "accountType": "1 Perfil Individual",
+          "durationLabel": "1 Mes (30 días)",
+          "shortDuration": "Mensual",
+          "priceBs": 15
+        },
+        {
+          "name": "144 bs 1 perfil anual",
+          "accountType": "1 Perfil Individual",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 144
+        },
+        {
+          "name": "600 bs 5 perfiles (cuenta completa) anual",
+          "accountType": "5 Perfiles (Cuenta Completa)",
+          "durationLabel": "1 Año (12 meses)",
+          "shortDuration": "Anual",
+          "priceBs": 600
+        }
+      ],
+      "tutorialSteps": [
+        {
+          "stepNumber": "PASO 1",
+          "title": "Elige tu Perfil o Cuenta Completa",
+          "detail": "Elige 15 Bs (Mensual) · 144 Bs (Anual) · 600 Bs (Anual) en la tienda web o WhatsApp."
+        },
+        {
+          "stepNumber": "PASO 2",
+          "title": "Paga en Bs sin recargos ocultos",
+          "detail": "Escanea con QR Simple desde cualquier banco, Yape Bolivia o transfiere por Binance Pay."
+        },
+        {
+          "stepNumber": "PASO 3",
+          "title": "Envía comprobante y recibe tu acceso",
+          "detail": "Manda tu captura al WhatsApp +591 74652185 y te entregamos tu cuenta en minutos."
+        }
+      ],
+      "paymentMethodsText": "QR Simple, Yape Bolivia y Binance Pay",
+      "whatsappDisplay": "+591 74652185",
+      "title": "Spotify Premium en Bolivia · Precios y Tutorial de Compra",
+      "captionTiktok": "Spotify Premium en Bolivia (15 bs un perfil mensual: 15 Bs · 144 bs 1 perfil anual: 144 Bs · 600 bs 5 perfiles (cuenta completa) anual: 600 Bs). Cómo comprar: 1) Elige Perfil o Cuenta Completa, 2) Paga por QR Simple, Yape Bolivia y Binance Pay, 3) Recibe al instante por WhatsApp +591 74652185 #bolivia #gamerecharges #spotify",
+      "voiceoverScript": "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos 1 perfil individual · 5 perfiles (cuenta completa) con activación inmediata. Elige tu plan ideal: 15 bs un perfil mensual por 15 bolivianos, 144 bs 1 perfil anual por 144 bolivianos, o 600 bs 5 perfiles (cuenta completa) anual por 600 bolivianos. ¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa. Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay. Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos.",
+      "sceneVoiceScripts": [
+        "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos 1 perfil individual · 5 perfiles (cuenta completa) con activación inmediata.",
+        "Elige tu plan ideal: 15 bs un perfil mensual por 15 bolivianos, 144 bs 1 perfil anual por 144 bolivianos, o 600 bs 5 perfiles (cuenta completa) anual por 600 bolivianos.",
+        "¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa.",
+        "Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay.",
+        "Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos."
+      ],
+      "scenes": [
+        {
+          "sceneType": "hero",
+          "tag": "01 · CATÁLOGO OFICIAL BOLIVIA",
+          "headline": "Spotify Premium desde 15 Bs",
+          "subheadline": "1 Perfil Individual · 5 Perfiles (Cuenta Completa) · Entrega inmediata con garantía",
+          "footerNote": "Precios finales en Bolivianos · Atención 09:00 a 23:30 BOT",
+          "spokenText": "¿Buscas Spotify Premium en Bolivia a precio directo en bolivianos? En Game Recharges tenemos 1 perfil individual · 5 perfiles (cuenta completa) con activación inmediata."
+        },
+        {
+          "sceneType": "pricing",
+          "tag": "02 · PRECIOS, PERFILES Y DURACIÓN",
+          "headline": "Planes, Duración y Modalidad",
+          "subheadline": "15 bs un perfil mensual: 15 Bs · 144 bs 1 perfil anual: 144 Bs · 600 bs 5 perfiles (cuenta completa) anual: 600 Bs",
+          "footerNote": "Cada perfil cuenta con su propio PIN privado y soporte garantizado",
+          "spokenText": "Elige tu plan ideal: 15 bs un perfil mensual por 15 bolivianos, 144 bs 1 perfil anual por 144 bolivianos, o 600 bs 5 perfiles (cuenta completa) anual por 600 bolivianos."
+        },
+        {
+          "sceneType": "tutorial",
+          "tag": "03 · MINI TUTORIAL DE COMPRA",
+          "headline": "Cómo comprar en 3 pasos simples",
+          "subheadline": "Paso 1: Elige tu Perfil o Cuenta Completa en la tienda o por WhatsApp",
+          "footerNote": "Sin formularios largos ni esperas complicadas",
+          "spokenText": "¿Cómo comprar paso a paso? Paso uno: entra a nuestra tienda web o escríbenos por WhatsApp y elige si deseas un perfil individual o cuenta completa."
+        },
+        {
+          "sceneType": "payments",
+          "tag": "04 · MÉTODOS DE PAGO EN BOLIVIA",
+          "headline": "QR Simple · Yape · Binance Pay",
+          "subheadline": "Paso 2: Paga desde cualquier banco de Bolivia en Bs o USDT",
+          "footerNote": "0% recargo adicional · Verificación instantánea en caja",
+          "spokenText": "Paso dos: realiza tu pago exacto en bolivianos con QR Simple desde cualquier banco, Yape Bolivia o Binance Pay."
+        },
+        {
+          "sceneType": "contact",
+          "tag": "05 · ENTREGA INMEDIATA POR WHATSAPP",
+          "headline": "+591 74652185",
+          "subheadline": "Paso 3: Envía tu comprobante y recibe tu Spotify Premium al toque",
+          "footerNote": "GAMERECHARGES Bolivia · Tienda Oficial Verificada",
+          "spokenText": "Paso tres: envía tu comprobante al WhatsApp más cinco nueve uno, siete cuatro seis cinco dos uno ocho cinco, y recibe tu cuenta activada en minutos."
+        }
+      ],
+      "voiceName": "Roger",
+      "voiceEngine": "Voz IA Roger · Masculina Resonante Casual (es_mx_002)",
+      "durationSeconds": 45,
+      "videoUrl": "/uploads/ai-videos/video-spotify-1796053880375.mp4",
+      "notificationSubject": "Generación automática de videos para TikTok e Instagram del producto Spotify Premium",
+      "discordSent": true,
+      "emailSent": false,
+      "emailStatusNote": "Guardado en bandeja del Admin y enviado a Discord (configura Clave de Aplicación Gmail en el estudio para envío SMTP directo)."
+    }
+  ],
+  "invoices": [
+    {
+      "invoiceNumber": "FAC-2026-000003",
+      "orderCode": "#GR-1088",
+      "source": "order",
+      "issuedAt": "2026-11-30T07:02:25.662Z",
+      "issuedDateDisplay": "30/11/2026",
+      "issuedTimeDisplay": "03:02:25 BOT",
+      "issuedFullDisplay": "30/11/2026 · 03:02:25 BOT",
+      "issuer": {
+        "brand": "GAMERECHARGES BOLIVIA",
+        "legalHolder": "Hector Zelada Vera",
+        "location": "Bolivia · Tienda Digital Oficial",
+        "whatsapp": "59174652185",
+        "binanceAlias": "xzjhoel",
+        "binanceId": "1054706158"
+      },
+      "customer": {
+        "name": "Carlos Mostrador",
+        "email": "shirleydanisebas@gmail.com",
+        "whatsapp": "59174652185",
+        "playerId": "WhatsApp 59174652185"
+      },
+      "items": [
+        {
+          "productName": "Netflix Ultra HD",
+          "packageName": "Perfil Individual (1 Perfil) · Plan Anual (12 Meses)",
+          "quantity": 1,
+          "unitPriceBs": 144,
+          "subtotalBs": 144,
+          "category": "account"
+        }
+      ],
+      "financials": {
+        "subtotalBs": 144,
+        "discountBs": 0,
+        "gpUsed": 0,
+        "totalBs": 144,
+        "totalUsd": 11.71,
+        "exchangeRate": 12.3,
+        "gpEarned": 144
+      },
+      "payment": {
+        "methodLabel": "QR Simple Bolivia / Yape",
+        "reference": "MOSTRADOR-GR-1088",
+        "statusLabel": "PAGADO Y ENTREGADO",
+        "cashierName": "AdminVerify"
+      },
+      "verificationCode": "VER-69EE-23FD-C12C",
+      "executiveSummary": "Compra oficial de Netflix Ultra HD (Perfil Individual (1 Perfil) · Plan Anual (12 Meses)) registrada bajo el ticket #GR-1088.",
+      "warrantyClause": "Garantía activa durante el periodo contratado. Soporte y reposición prioritaria por WhatsApp oficial presentando tu número de factura o PIN de cliente. No modificar correo ni contraseña en perfiles compartidos.",
+      "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+      "aiGenerated": false,
+      "aiModel": "Motor Oficial GAMERECHARGES"
+    },
+    {
+      "invoiceNumber": "FAC-2026-000002",
+      "orderCode": "#GR-1052",
+      "source": "order",
+      "issuedAt": "2026-11-30T06:55:10.544Z",
+      "issuedDateDisplay": "30/11/2026",
+      "issuedTimeDisplay": "02:55:10 BOT",
+      "issuedFullDisplay": "30/11/2026 · 02:55:10 BOT",
+      "issuer": {
+        "brand": "GAMERECHARGES BOLIVIA",
+        "legalHolder": "Hector Zelada Vera",
+        "location": "Bolivia · Tienda Digital Oficial",
+        "whatsapp": "59174652185",
+        "binanceAlias": "xzjhoel",
+        "binanceId": "1054706158"
+      },
+      "customer": {
+        "name": "Carlos Mostrador",
+        "email": "shirleydanisebas@gmail.com",
+        "whatsapp": "59174652185",
+        "playerId": "WhatsApp 59174652185"
+      },
+      "items": [
+        {
+          "productName": "Free Fire",
+          "packageName": "100 Diamantes",
+          "quantity": 1,
+          "unitPriceBs": 10,
+          "subtotalBs": 10,
+          "category": "account"
+        }
+      ],
+      "financials": {
+        "subtotalBs": 10,
+        "discountBs": 0,
+        "gpUsed": 0,
+        "totalBs": 10,
+        "totalUsd": 0.81,
+        "exchangeRate": 12.3,
+        "gpEarned": 10
+      },
+      "payment": {
+        "methodLabel": "QR Simple Bolivia / Yape",
+        "reference": "MOSTRADOR-GR-1052",
+        "statusLabel": "PAGADO Y ENTREGADO",
+        "cashierName": "AdminVerify"
+      },
+      "verificationCode": "VER-DE12-2BB1-4B17",
+      "executiveSummary": "Compra oficial de Free Fire (100 Diamantes) registrada bajo el ticket #GR-1052.",
+      "warrantyClause": "Recarga digital procesada directamente al ID / destino indicado por el cliente. Entrega garantizada en máximo 48 horas o devolución del 100% del monto abonado en Bolivianos.",
+      "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+      "aiGenerated": false,
+      "aiModel": "Motor Oficial GAMERECHARGES"
+    },
+    {
+      "invoiceNumber": "FAC-2026-000001",
+      "orderCode": "#GR-1082",
+      "source": "order",
+      "issuedAt": "2026-11-30T06:52:45.195Z",
+      "issuedDateDisplay": "30/11/2026",
+      "issuedTimeDisplay": "02:52:45 BOT",
+      "issuedFullDisplay": "30/11/2026 · 02:52:45 BOT",
+      "issuer": {
+        "brand": "GAMERECHARGES BOLIVIA",
+        "legalHolder": "Hector Zelada Vera",
+        "location": "Bolivia · Tienda Digital Oficial",
+        "whatsapp": "59174652185",
+        "binanceAlias": "xzjhoel",
+        "binanceId": "1054706158"
+      },
+      "customer": {
+        "name": "Carlos Mostrador",
+        "email": "shirleydanisebas@gmail.com",
+        "whatsapp": "59174652185",
+        "playerId": "WhatsApp 59174652185"
+      },
+      "items": [
+        {
+          "productName": "Free Fire",
+          "packageName": "100 Diamantes",
+          "quantity": 1,
+          "unitPriceBs": 10,
+          "subtotalBs": 10,
+          "category": "account"
+        }
+      ],
+      "financials": {
+        "subtotalBs": 10,
+        "discountBs": 0,
+        "gpUsed": 0,
+        "totalBs": 10,
+        "totalUsd": 0.81,
+        "exchangeRate": 12.3,
+        "gpEarned": 10
+      },
+      "payment": {
+        "methodLabel": "QR Simple Bolivia / Yape",
+        "reference": "MOSTRADOR-GR-1082",
+        "statusLabel": "PAGADO Y ENTREGADO",
+        "cashierName": "AdminVerify"
+      },
+      "verificationCode": "VER-FC92-AABD-E517",
+      "executiveSummary": "Compra oficial de Free Fire (100 Diamantes) registrada bajo el ticket #GR-1082.",
+      "warrantyClause": "Recarga digital procesada directamente al ID / destino indicado por el cliente. Entrega garantizada en máximo 48 horas o devolución del 100% del monto abonado en Bolivianos.",
+      "thankYouNote": "¡Gracias por tu compra, Carlos Mostrador! Conserva esta factura digital como respaldo oficial de garantía en GAMERECHARGES Bolivia.",
+      "aiGenerated": false,
+      "aiModel": "Motor Oficial GAMERECHARGES"
+    }
+  ],
+  "vaultIncidents": [],
+  "customerCrmNotes": {},
+  "productViews": {
+    "disney-plus": 1,
+    "netflix": 2
+  },
+  "aiPosters": [
+    {
+      "id": "poster_1796063148022",
+      "createdAt": "2026-11-30T18:25:48.022Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "isCombo": false,
+      "isFlashSale": false,
+      "pngUrl": "/uploads/ai-posters/poster-spotify-1796063148022.png",
+      "jpgUrl": "/uploads/ai-posters/poster-spotify-1796063148022.jpg",
+      "caption": "Spotify Premium en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
+    },
+    {
+      "id": "poster_1796054003541",
+      "createdAt": "2026-11-30T15:53:23.541Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "isCombo": false,
+      "isFlashSale": false,
+      "pngUrl": "/uploads/ai-posters/poster-spotify-1796054003541.png",
+      "jpgUrl": "/uploads/ai-posters/poster-spotify-1796054003541.jpg",
+      "caption": "Spotify Premium en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
+    },
+    {
+      "id": "poster_1796053874484",
+      "createdAt": "2026-11-30T15:51:14.484Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "spotify",
+      "productName": "Spotify Premium",
+      "isCombo": false,
+      "isFlashSale": false,
+      "pngUrl": "/uploads/ai-posters/poster-spotify-1796053874484.png",
+      "jpgUrl": "/uploads/ai-posters/poster-spotify-1796053874484.jpg",
+      "caption": "Spotify Premium en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
+    },
+    {
+      "id": "poster_1796022146546",
+      "createdAt": "2026-11-30T07:02:26.546Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "netflix",
+      "productName": "Netflix Ultra HD",
+      "isCombo": false,
+      "isFlashSale": true,
+      "pngUrl": "/uploads/ai-posters/poster-netflix-oferta-1796022146546.png",
+      "jpgUrl": "/uploads/ai-posters/poster-netflix-oferta-1796022146546.jpg",
+      "caption": "Netflix Ultra HD en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
+    },
+    {
+      "id": "poster_1796021717422",
+      "createdAt": "2026-11-30T06:55:17.422Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "netflix",
+      "productName": "Netflix Ultra HD",
+      "isCombo": false,
+      "isFlashSale": true,
+      "pngUrl": "/uploads/ai-posters/poster-netflix-oferta-1796021717422.png",
+      "jpgUrl": "/uploads/ai-posters/poster-netflix-oferta-1796021717422.jpg",
+      "caption": "Netflix Ultra HD en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
+    },
+    {
+      "id": "poster_1796021573101",
+      "createdAt": "2026-11-30T06:52:53.101Z",
+      "width": 1080,
+      "height": 1350,
+      "productSlug": "netflix",
+      "productName": "Netflix Ultra HD",
+      "isCombo": false,
+      "isFlashSale": true,
+      "pngUrl": "/uploads/ai-posters/poster-netflix-oferta-1796021573101.png",
+      "jpgUrl": "/uploads/ai-posters/poster-netflix-oferta-1796021573101.jpg",
+      "caption": "Netflix Ultra HD en GAMERECHARGES Bolivia. Paga en Bs por QR Simple, Yape o Binance Pay. Pedidos al +591 74652185."
     }
   ]
 }

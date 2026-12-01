@@ -532,24 +532,63 @@ function isCouponAllowedForSection(section) {
   return ['streaming', 'software', 'giftcards', 'services', 'paginas-web'].includes(clean);
 }
 
+function normalizeCouponCategory(section) {
+  const clean = String(section || '').trim().toLowerCase();
+  if (!clean || clean === 'all' || clean === 'todas') return 'all';
+  if (clean === 'games' || clean === 'juegos' || clean === 'account_recharge' || clean === 'recargas-cuenta') {
+    return 'games';
+  }
+  if (clean === 'streaming' || clean === 'streaming-4k') return 'streaming';
+  if (clean === 'software' || clean === 'licencias') return 'software';
+  if (clean === 'giftcards' || clean === 'gift-cards') return 'giftcards';
+  if (clean === 'services' || clean === 'paginas-web') return 'services';
+  return clean;
+}
+
+const COUPON_CATEGORY_LABELS = {
+  all: 'Streaming, Software, Gift Cards y Web',
+  streaming: 'Solo Streaming',
+  games: 'Solo Videojuegos',
+  software: 'Solo Software y Licencias',
+  giftcards: 'Solo Gift Cards',
+  services: 'Solo Páginas Web y Sistemas',
+};
+
 /**
- * Calcula el descuento de un cupón verificando que el producto no sea un videojuego.
+ * #6 — Verifica si el comprador realiza su primer pedido entregado/activo en la tienda.
+ */
+function isCustomerFirstOrder(orders, { userId, email, whatsapp } = {}) {
+  const list = Array.isArray(orders) ? orders : [];
+  const cleanUserId = userId ? String(userId).trim() : '';
+  const cleanEmail = email ? String(email).trim().toLowerCase() : '';
+  const cleanWa = whatsapp ? String(whatsapp).replace(/\D/g, '') : '';
+  if (!cleanUserId && !cleanEmail && !cleanWa) return true;
+
+  const hasPrevious = list.some((o) => {
+    if (!o || o.isTestNotification) return false;
+    const status = String(o.status || '').toLowerCase();
+    if (status === 'cancelado' || status === 'rechazado') return false;
+    const sameId = cleanUserId && o.userId && String(o.userId).trim() === cleanUserId;
+    const sameEmail = cleanEmail && o.userEmail && String(o.userEmail).trim().toLowerCase() === cleanEmail;
+    const orderWa = o.whatsapp ? String(o.whatsapp).replace(/\D/g, '') : '';
+    const sameWa = cleanWa.length >= 7 && orderWa.length >= 7 && orderWa.endsWith(cleanWa.slice(-8));
+    return Boolean(sameId || sameEmail || sameWa);
+  });
+
+  return !hasPrevious;
+}
+
+/**
+ * Calcula el descuento de un cupón verificando categoría permitida y regla de primer pedido (#6).
  * @param {Object} params
  * @param {Object} params.coupon Objeto cupón de database.json
  * @param {number} params.subtotalBs Monto sobre el cual aplicar el cupón
  * @param {string} [params.section] Sección del producto ('streaming', 'software', 'giftcards', 'services', 'games', etc.)
+ * @param {boolean} [params.isFirstOrder] Si el comprador no tiene pedidos previos en la tienda
  * @returns {{ ok: boolean, error?: string, discountBs: number, finalPriceBs: number }}
  */
-function calculateCouponDiscountForSection({ coupon, subtotalBs, section = 'streaming' }) {
+function calculateCouponDiscountForSection({ coupon, subtotalBs, section = 'streaming', isFirstOrder = true }) {
   const cleanSubtotal = Math.max(0, Number(subtotalBs) || 0);
-  if (!isCouponAllowedForSection(section)) {
-    return {
-      ok: false,
-      error: 'Los cupones promocionales aplican para Streaming, Software, Gift Cards y Páginas Web (no aplican en recargas de videojuegos).',
-      discountBs: 0,
-      finalPriceBs: cleanSubtotal,
-    };
-  }
   if (!coupon || !coupon.active) {
     return {
       ok: false,
@@ -557,6 +596,49 @@ function calculateCouponDiscountForSection({ coupon, subtotalBs, section = 'stre
       discountBs: 0,
       finalPriceBs: cleanSubtotal,
     };
+  }
+
+  const allowedCategory = normalizeCouponCategory(coupon.allowedCategory || 'all');
+  const productCategory = normalizeCouponCategory(section || 'streaming');
+
+  if (allowedCategory === 'all') {
+    if (!isCouponAllowedForSection(section)) {
+      return {
+        ok: false,
+        error: 'Este cupón aplica para Streaming, Software, Gift Cards y Páginas Web (no aplica en recargas de videojuegos).',
+        discountBs: 0,
+        finalPriceBs: cleanSubtotal,
+      };
+    }
+  } else if (allowedCategory !== productCategory) {
+    const label = COUPON_CATEGORY_LABELS[allowedCategory] || allowedCategory;
+    return {
+      ok: false,
+      error: `Este cupón es exclusivo para: ${label}.`,
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+
+  if (coupon.firstOrderOnly && !isFirstOrder) {
+    return {
+      ok: false,
+      error: 'Este cupón es exclusivo para clientes que realizan su primer pedido.',
+      discountBs: 0,
+      finalPriceBs: cleanSubtotal,
+    };
+  }
+
+  if (coupon.expiresAt) {
+    const expTime = new Date(coupon.expiresAt).getTime();
+    if (Number.isFinite(expTime) && Date.now() >= expTime) {
+      return {
+        ok: false,
+        error: 'Este cupón relámpago ya expiró.',
+        discountBs: 0,
+        finalPriceBs: cleanSubtotal,
+      };
+    }
   }
   if (coupon.maxUses > 0 && Number(coupon.usedCount || 0) >= Number(coupon.maxUses)) {
     return {
@@ -1183,6 +1265,9 @@ module.exports = {
   calculateMembershipDiscount,
   requiresManualFraudReview,
   isCouponAllowedForSection,
+  normalizeCouponCategory,
+  COUPON_CATEGORY_LABELS,
+  isCustomerFirstOrder,
   calculateCouponDiscountForSection,
   formatAdminLastSeenLabel,
   calculateOrderWarrantyStatus,

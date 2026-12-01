@@ -126,6 +126,27 @@ router.get('/api/pedidos/estado-vivo', catalogController.pollLiveOrderStatusApi)
 // Registro real de vistas y favoritos en database.json
 router.post('/api/store/track-interaction', catalogController.trackStoreInteractionApi);
 
+// Generador de Factura / Ticket Oficial con IA (@google/genai)
+router.post('/api/ai/generate-invoice', catalogController.generateInvoiceAiApi);
+
+// Verificador Oficial de Facturas (FAC-YYYY-XXXXXX / VER-...)
+router.get('/verificar-factura', catalogController.renderVerifyInvoicePage);
+router.get('/api/facturas/verificar', catalogController.verifyInvoiceApi);
+
+// 2.1 Racha de Compras con recompensa de saldo gratis (Bs) + 2.2 Centro de Garantía y Soporte en 1 clic
+router.post('/perfil/reclamar-racha', catalogController.claimPurchaseStreakBonus);
+router.post('/garantia/reportar', catalogController.submitWarrantySupportTicket);
+
+// #14 Lista de Favoritos persistente + #18 Calificación rápida verificada desde el recibo
+router.post('/api/favoritos/toggle', catalogController.toggleUserFavoriteApi);
+router.post('/orden/recibo/:code/calificar', catalogController.submitVerifiedReceiptRating);
+
+// Asesor IA de Presupuesto y Catálogo (@google/genai gemini-4-hydrogen)
+router.post('/api/ia/recomendar', catalogController.recommendProductsAiApi);
+
+// Comercial #5: Alerta de Stock / Precio por WhatsApp (Lista de espera)
+router.post('/api/alertas-stock', catalogController.subscribeStockAlertApi);
+
 module.exports = router;
 
 

@@ -189,7 +189,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               Compra Verificada en Bolivia
             </span>
@@ -468,121 +468,208 @@
   </div>
 
   <!-- BOTÓN FLOTANTE DE WHATSAPP Y MESA DE AYUDA -->
-  <div class="fixed bottom-20 md:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2">
+  <div class="fixed bottom-20 md:bottom-4 right-3 sm:right-4 z-40 flex flex-col items-end gap-2">
     <div class="flex items-center gap-1.5">
       <a
         id="smart-floating-whatsapp-btn"
-        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20quiero%20consultar%20por%20un%20producto%20de%20la%20tienda"
+        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES%2C%20quiero%20consultar%20por%20un%20producto%20de%20la%20tienda"
         target="_blank"
         rel="noopener noreferrer"
-        class="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#56ccf2] hover:bg-[#74d7f7] text-[#041019] font-display font-bold text-xs shadow-xl shadow-sky-950/60 transition-transform hover:-translate-y-0.5"
+        class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/95 hover:bg-emerald-400 text-slate-950 font-display font-bold text-[11px] shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5"
         title="Consultar directamente por WhatsApp sobre lo que estás viendo"
       >
         <span>📲</span>
-        <span class="text-left leading-tight">
-          <span id="smart-wa-context-label" class="block text-[11px] font-bold text-[#041019]">WhatsApp Directo</span>
-          <span class="block text-[9px] font-medium text-[#072033]">Atención en Caja</span>
-        </span>
+        <span id="smart-wa-context-label" class="whitespace-nowrap">WhatsApp</span>
       </a>
 
       <button
         type="button"
         id="open-ai-support"
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0a1622]/95 hover:bg-[#112437] text-[#e6f3fc] border border-sky-300/25 font-display font-semibold text-xs shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/95 hover:bg-slate-900 text-slate-100 border border-theme-subtle font-display font-semibold text-[11px] shadow-xl shadow-black/60 transition-transform hover:-translate-y-0.5 cursor-pointer backdrop-blur-md"
         aria-label="Abrir Mesa de Ayuda"
       >
-        <span class="relative flex h-2.5 w-2.5 shrink-0">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %> opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %>"></span>
+        <span class="relative flex h-2 w-2 shrink-0">
+          <span class="relative inline-flex rounded-full h-2 w-2 <%= (typeof settings === 'undefined' || !settings || settings.adminOnline !== false) ? 'bg-emerald-400' : 'bg-amber-400' %>"></span>
         </span>
-        <span class="text-left leading-tight hidden sm:inline">
-          <span class="block text-[11px] font-semibold text-white">💬 Ayuda</span>
-          <span id="live-attention-hours-badge" class="block text-[9px] font-medium text-[#7dd3fc]">En línea</span>
-        </span>
+        <span class="hidden sm:inline whitespace-nowrap">💬 Ayuda</span>
+        <span id="live-attention-hours-badge" class="sr-only">En línea</span>
         <span class="sm:hidden text-xs">💬</span>
       </button>
     </div>
   </div>
 
-  <!-- BARRA INFERIOR FIJA ESTILO APP MÓVIL PARA CELULARES -->
+  <!-- BARRA INFERIOR FIJA ESTILO APP MÓVIL OPTIMIZADA PARA CELULARES -->
   <% const activePath = typeof currentPath !== 'undefined' ? currentPath : '/'; %>
   <nav
     id="mobile-bottom-nav"
     aria-label="Navegación rápida en celular"
-    class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#06101a]/95 backdrop-blur-lg border-t border-sky-200/10 shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
+    class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-theme-subtle shadow-[0_-10px_30px_rgba(0,0,0,0.75)]"
   >
-    <div class="grid grid-cols-5 items-center h-16 max-w-md mx-auto px-1">
+    <div class="grid grid-cols-5 items-center h-16 max-w-md mx-auto px-1.5 gap-1">
       <a
         href="/"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath === '/' ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-full transition-all <%= activePath === '/' ? 'bg-gold-gradient-soft border border-theme-glow text-theme-light font-bold' : 'text-slate-400 hover:text-white' %>"
       >
         <span class="text-base leading-none">🏠</span>
-        <span class="text-[10px] tracking-tight mt-1">Inicio</span>
+        <span class="text-[10px] font-mono tracking-tight mt-1">Inicio</span>
       </a>
 
       <a
-        href="/catalogo/streaming"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/streaming') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
-      >
-        <span class="text-base leading-none">🎬</span>
-        <span class="text-[10px] tracking-tight mt-1">Streaming</span>
-      </a>
-
-      <a
-        href="/catalogo/juegos"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/catalogo/juegos') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
+        href="/#explorar-categorias"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-full transition-all <%= activePath.indexOf('/catalogo') === 0 ? 'bg-gold-gradient-soft border border-theme-glow text-theme-light font-bold' : 'text-slate-400 hover:text-white' %>"
       >
         <span class="text-base leading-none">🎮</span>
-        <span class="text-[10px] tracking-tight mt-1">Recargas</span>
+        <span class="text-[10px] font-mono tracking-tight mt-1">Catálogo</span>
       </a>
 
       <a
         href="/carrito"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors <%= activePath.indexOf('/carrito') === 0 ? 'text-[#56ccf2] font-semibold' : 'text-[#8ba5bd] hover:text-white' %>"
+        class="relative flex flex-col items-center justify-center min-h-[48px] rounded-full transition-all <%= activePath.indexOf('/carrito') === 0 ? 'bg-gold-gradient-soft border border-theme-glow text-theme-light font-bold' : 'text-slate-400 hover:text-white' %>"
       >
         <span class="text-base leading-none">🛒</span>
-        <span class="text-[10px] tracking-tight mt-1">Carrito</span>
+        <span
+          id="mobile-cart-count"
+          class="absolute top-1 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-gradient text-[9px] font-mono font-black flex items-center justify-center leading-none"
+        >0</span>
+        <span class="text-[10px] font-mono tracking-tight mt-1">Carrito</span>
+      </a>
+
+      <a
+        href="/perfil"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-full transition-all <%= activePath.indexOf('/perfil') === 0 ? 'bg-gold-gradient-soft border border-theme-glow text-theme-light font-bold' : 'text-slate-400 hover:text-white' %>"
+      >
+        <span class="text-base leading-none">🧾</span>
+        <span class="text-[10px] font-mono tracking-tight mt-1">Pedidos</span>
       </a>
 
       <a
         id="mobile-bottom-wa-link"
-        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20BMO_Store%2C%20tengo%20una%20consulta"
+        href="https://wa.me/<%= (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185' %>?text=Hola%20GAMERECHARGES%2C%20tengo%20una%20consulta"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[#56ccf2] hover:text-white font-medium transition-colors"
+        class="flex flex-col items-center justify-center min-h-[48px] rounded-full text-emerald-400 hover:text-emerald-300 font-semibold transition-all"
       >
         <span class="text-base leading-none">💬</span>
-        <span class="text-[10px] tracking-tight mt-1">WhatsApp</span>
+        <span class="text-[10px] font-mono tracking-tight mt-1">WhatsApp</span>
       </a>
     </div>
   </nav>
 
-  <!-- FOOTER PRINCIPAL -->
-  <footer class="mt-auto border-t border-sky-200/[0.08] bg-[#050d15] py-8">
+  <!-- FOOTER PRINCIPAL UNIFICADO CON TEMA MONOCROMÁTICO -->
+  <footer class="mt-auto border-t border-theme-subtle bg-slate-950/95 py-8 pb-24 md:pb-16">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
       <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3 text-center md:text-left">
-        <span class="font-display font-semibold text-sm tracking-tight text-white">
-          Game<span class="text-[#56ccf2] font-normal">Recharges</span>
+        <span class="font-display font-extrabold text-sm tracking-tight text-white">
+          GAME<span class="text-gold-gradient">RECHARGES</span>
         </span>
-        <span class="text-sky-300/20 hidden sm:inline">•</span>
-        <span class="text-xs text-[#9bb0c4] font-medium">
-          🪙 Binance Pay: <strong class="text-white">Alias: xzjhoel</strong> (ID: <span class="font-mono text-[#7dd3fc]">1054706158</span>)
+        <span class="text-slate-700 hidden sm:inline">•</span>
+        <span class="text-xs text-slate-300 font-medium">
+          🪙 Binance Pay: <strong class="text-white">Alias: xzjhoel</strong> (ID: <span class="font-mono text-theme-light">1054706158</span>)
         </span>
-        <span class="text-sky-300/20 hidden sm:inline">•</span>
-        <span class="text-xs text-[#d8ecf8] font-medium">
+        <span class="text-slate-700 hidden sm:inline">•</span>
+        <span class="text-xs text-slate-200 font-medium">
           🇧🇴 Precio Final en Bs · Sin Recargos Ocultos
         </span>
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs text-[#8ba5bd]">
-        <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="text-[#7dd3fc] hover:text-white font-medium">
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs text-slate-400">
+        <a href="https://discord.gg/ujcudhKPpb" target="_blank" rel="noopener noreferrer" class="text-theme-light hover:text-white font-semibold">
           👾 Discord Oficial
         </a>
-        <a href="/proofs" class="hover:text-white">Comprobantes (#proofs)</a>
-        <a href="/resenas" class="hover:text-white">Valoraciones</a>
-        <span class="text-[#64829a]">© 2026 GAMERECHARGES Bolivia</span>
+        <a href="/verificar-factura" class="text-emerald-300 hover:text-white font-semibold transition-colors">✅ Verificar Factura</a>
+        <a href="/proofs" class="hover:text-white transition-colors">Comprobantes (#proofs)</a>
+        <a href="/resenas" class="hover:text-white transition-colors">Valoraciones</a>
+        <button
+          type="button"
+          id="footer-pwa-install-btn"
+          data-pwa-install-trigger
+          onclick="window.triggerPwaInstall && window.triggerPwaInstall()"
+          class="btn-outline-capsule px-3 py-1 text-[11px] font-mono text-theme-light cursor-pointer"
+        >
+          📲 Instalar App
+        </button>
+        <span class="text-slate-500">© 2026 GAMERECHARGES Bolivia</span>
       </div>
     </div>
   </footer>
+
+  <!-- INDICADOR DE CONECTIVIDAD OFFLINE (PWA) -->
+  <div
+    id="pwa-offline-banner"
+    class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-amber-500 text-slate-950 font-mono font-bold text-xs shadow-2xl border border-amber-300 flex items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <span>📡 Sin conexión a internet · Mostrando modo sin conexión PWA</span>
+  </div>
+
+  <!-- MODAL GUÍA DE INSTALACIÓN PWA PARA IPHONE / SAFARI O INSTALACIÓN MANUAL -->
+  <div
+    id="pwa-ios-guide-modal"
+    class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pwa-ios-guide-title"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-slate-950 border border-theme-glow p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-theme-light block">APP INSTALABLE · PWA OFICIAL</span>
+          <h3 id="pwa-ios-guide-title" class="font-display font-extrabold text-lg text-white mt-0.5">
+            📲 Instala GAMERECHARGES en tu Pantalla
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="window.closePwaGuideModal && window.closePwaGuideModal()"
+          class="w-8 h-8 rounded-full bg-slate-900 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
+          aria-label="Cerrar guía"
+        >
+          ✕
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-white/10">
+          <strong class="text-white block mb-1">🍎 En iPhone / iPad (Safari):</strong>
+          <p>1. Pulsa el botón <strong class="text-theme-light">Compartir (⬆️)</strong> en la barra inferior de Safari.</p>
+          <p>2. Desliza y toca <strong class="text-theme-light">"Agregar a inicio"</strong> → <strong class="text-white">Agregar</strong>.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-white/10">
+          <strong class="text-white block mb-1">🤖 En Android / Chrome / Edge:</strong>
+          <p>1. Abre el menú de tu navegador (<strong class="text-theme-light">⋮</strong>) arriba a la derecha.</p>
+          <p>2. Selecciona <strong class="text-theme-light">"Instalar aplicación"</strong> o <strong class="text-white">"Agregar a la pantalla principal"</strong>.</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button
+          type="button"
+          onclick="window.closePwaGuideModal && window.closePwaGuideModal()"
+          class="btn-gold-capsule px-5 py-2 text-xs tracking-wider cursor-pointer"
+        >
+          <span>Entendido</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/invoiceCanvas.js"></script>
+  <script>
+    (function syncMobileCartBadge() {
+      function update() {
+        try {
+          var cart = JSON.parse(localStorage.getItem('gr_cart') || '[]');
+          var count = Array.isArray(cart) ? cart.length : 0;
+          var el = document.getElementById('mobile-cart-count');
+          if (el) {
+            el.textContent = String(count);
+            el.style.opacity = count > 0 ? '1' : '0.65';
+          }
+        } catch (_e) {}
+      }
+      document.addEventListener('DOMContentLoaded', update);
+      window.addEventListener('storage', update);
+      setInterval(update, 1500);
+    })();
+  </script>
 
   <script>
     window.__GR_SID__ = "<%= typeof sessionToken !== 'undefined' && sessionToken ? sessionToken : '' %>";
@@ -1245,6 +1332,78 @@
     })();
   </script>
   <script src="/js/main.js"></script>
+  <script>
+    (function initPwaController() {
+      var deferredInstallPrompt = null;
+      var isStandalone =
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true;
+
+      function hideInstallTriggers() {
+        var btns = document.querySelectorAll('[data-pwa-install-trigger]');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.add('hidden');
+        }
+      }
+
+      if (isStandalone) {
+        hideInstallTriggers();
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredInstallPrompt = null;
+        hideInstallTriggers();
+      });
+
+      window.closePwaGuideModal = function () {
+        var m = document.getElementById('pwa-ios-guide-modal');
+        if (m) {
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        }
+      };
+
+      window.triggerPwaInstall = async function () {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+          } catch (_e) {}
+          deferredInstallPrompt = null;
+          return;
+        }
+        var m = document.getElementById('pwa-ios-guide-modal');
+        if (m) {
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        }
+      };
+
+      function syncOfflineBanner() {
+        var banner = document.getElementById('pwa-offline-banner');
+        if (!banner) return;
+        if (navigator.onLine === false) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+      window.addEventListener('online', syncOfflineBanner);
+      window.addEventListener('offline', syncOfflineBanner);
+      document.addEventListener('DOMContentLoaded', syncOfflineBanner);
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
 

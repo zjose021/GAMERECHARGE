@@ -19,6 +19,7 @@ const path = require('path');
 const config = require('../firebase-applet-config.json');
 
 const DB_PATH = path.join(__dirname, '..', 'database.json');
+const MIRROR_DB_PATH = path.join(__dirname, '..', 'gamerecharges_db.json');
 const BACKUP_PATH = path.join(__dirname, '..', 'database.backup.json');
 const SESSIONS_PATH = path.join(__dirname, '..', '.sessions.json');
 
@@ -337,6 +338,17 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
   merged.manualRenewals = Array.from(renewalMap.values()).map((r) => {
     const isNf = /netflix/i.test(String(r.productName || ''));
     const isYt = /youtube/i.test(String(r.productName || ''));
+    const rawRcost = r.costBs !== undefined && r.costBs !== null ? Number(r.costBs) : null;
+    const finalRcost =
+      rawRcost !== null
+        ? isYt && (rawRcost === 23.86 || rawRcost === 24.6 || rawRcost === 33.86)
+          ? 48.46
+          : rawRcost
+        : isYt
+        ? 48.46
+        : isNf
+        ? 67.86
+        : 47.46;
     return {
       ...r,
       salePriceBs:
@@ -347,14 +359,7 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
           : isNf
           ? 144
           : 50,
-      costBs:
-        r.costBs !== undefined && r.costBs !== null
-          ? Number(r.costBs)
-          : isYt
-          ? 24.6
-          : isNf
-          ? 67.86
-          : 47.46,
+      costBs: finalRcost,
     };
   });
 
@@ -374,17 +379,23 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
   merged.streamingVault = cloudVault.map((acc) => {
     const localAcc = localVaultMap.get(acc.id);
     const isNetflix = /netflix/i.test(String(acc.serviceName || acc.platform || ''));
-    const isYoutube = /youtube/i.test(String(acc.serviceName || acc.platform || ''));
-    const defaultCost = localAcc?.costBs ?? (isYoutube ? 24.6 : isNetflix ? 67.86 : 47.46);
+    const isYoutube = /youtube/i.test(String(acc.serviceName || acc.platform || acc.accountAlias || ''));
+    const defaultCost = localAcc?.costBs ?? (isYoutube ? 48.46 : isNetflix ? 67.86 : 47.46);
     const defaultSale =
       localAcc?.defaultSalePriceBs ?? localAcc?.salePriceBs ?? (isYoutube ? 150 : isNetflix ? 144 : 50);
-    const accCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
+    const rawAccCost = acc.costBs !== undefined && acc.costBs !== null ? Number(acc.costBs) : defaultCost;
+    const accCost =
+      isYoutube && (rawAccCost === 23.86 || rawAccCost === 24.6 || rawAccCost === 33.86) ? 48.46 : rawAccCost;
     const accSale =
       acc.defaultSalePriceBs !== undefined && acc.defaultSalePriceBs !== null
         ? Number(acc.defaultSalePriceBs)
         : acc.salePriceBs !== undefined && acc.salePriceBs !== null
         ? Number(acc.salePriceBs)
         : defaultSale;
+    const accProviderName =
+      isYoutube && (!acc.providerName || /resellme|propia|tokopro/i.test(String(acc.providerName)))
+        ? 'Luvime + ResellMe (2 cuentas: 23.86 + 24.60 Bs)'
+        : acc.providerName;
 
     const rawProfiles =
       Array.isArray(acc.profiles) && acc.profiles.length > 0
@@ -413,17 +424,21 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
 
       const saleVal =
         p.salePriceBs !== undefined && p.salePriceBs !== null
-          ? Number(p.salePriceBs)
+          ? isYoutube && Number(p.salePriceBs) === 50
+            ? 150
+            : Number(p.salePriceBs)
           : activeRenewal?.salePriceBs !== undefined
           ? Number(activeRenewal.salePriceBs)
           : accSale;
 
-      const costVal =
+      const rawSlotCost =
         p.costBs !== undefined && p.costBs !== null
           ? Number(p.costBs)
           : activeRenewal?.costBs !== undefined
           ? Number(activeRenewal.costBs)
           : accCost;
+      const costVal =
+        isYoutube && (rawSlotCost === 23.86 || rawSlotCost === 24.6 || rawSlotCost === 33.86) ? 48.46 : rawSlotCost;
 
       return {
         ...p,
@@ -441,6 +456,7 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
 
     return {
       ...acc,
+      providerName: accProviderName,
       costBs: accCost,
       defaultSalePriceBs: acc.defaultSalePriceBs ?? accSale,
       salePriceBs: accSale,
@@ -498,11 +514,88 @@ function mergeCloudWithLocalDefaults(cloudData, localData) {
 
   merged.frequentClients = Array.from(freqMap.values());
 
+  // 6. REGLA DE ORO (CERO PÉRDIDA DE CUENTAS Y COMPRAS): APPEND / MERGE de usuarios, pedidos, facturas y videos IA
+  const cloudUsers = Array.isArray(cloudData.users) ? cloudData.users : [];
+  const localUsers = Array.isArray(localData.users) ? localData.users : [];
+  const userByKey = new Map();
+  const getUserMergeKey = (u) => {
+    const em = String((u && u.email) || '').trim().toLowerCase();
+    if (em) return `email:${em}`;
+    const wa = String((u && (u.whatsapp || u.phone)) || '').replace(/\D/g, '').slice(-8);
+    if (wa.length >= 7) return `wa:${wa}`;
+    return `id:${(u && u.id) || Math.random()}`;
+  };
+  for (const lu of localUsers) {
+    if (lu) userByKey.set(getUserMergeKey(lu), structuredClone(lu));
+  }
+  for (const cu of cloudUsers) {
+    if (!cu) continue;
+    const k = getUserMergeKey(cu);
+    const prev = userByKey.get(k);
+    if (!prev) {
+      userByKey.set(k, structuredClone(cu));
+    } else {
+      const mergedHist = [];
+      const seenOrd = new Set();
+      for (const h of [...(cu.purchaseHistory || []), ...(prev.purchaseHistory || [])]) {
+        const hk = (h && (h.orderCode || h.orderId)) || '';
+        if (hk && !seenOrd.has(hk)) {
+          seenOrd.add(hk);
+          mergedHist.push(h);
+        }
+      }
+      userByKey.set(k, {
+        ...prev,
+        ...structuredClone(cu),
+        credits: Math.max(Number(cu.credits || 0), Number(prev.credits || 0)),
+        gamerPoints: Math.max(Number(cu.gamerPoints || 0), Number(prev.gamerPoints || 0)),
+        purchaseHistory: mergedHist,
+      });
+    }
+  }
+  merged.users = Array.from(userByKey.values());
+
+  // Unir pedidos (orders) sin perder registros locales ni de la nube
+  const mergeArrayByKey = (cloudArr, localArr, keyFn) => {
+    const map = new Map();
+    for (const item of Array.isArray(localArr) ? localArr : []) {
+      if (item) map.set(keyFn(item), structuredClone(item));
+    }
+    for (const item of Array.isArray(cloudArr) ? cloudArr : []) {
+      if (item) map.set(keyFn(item), structuredClone(item));
+    }
+    return Array.from(map.values());
+  };
+
+  merged.orders = mergeArrayByKey(
+    cloudData.orders,
+    localData.orders,
+    (o) => o.id || o.code || JSON.stringify(o).slice(0, 40)
+  ).sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
+
+  merged.aiVideos = mergeArrayByKey(
+    cloudData.aiVideos,
+    localData.aiVideos,
+    (v) => v.id || v.videoUrl || String(v.createdAt)
+  ).sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
+
+  merged.invoices = mergeArrayByKey(
+    cloudData.invoices,
+    localData.invoices,
+    (inv) => inv.invoiceNumber || inv.id || String(inv.createdAt)
+  );
+
+  merged.warrantyTickets = mergeArrayByKey(
+    cloudData.warrantyTickets,
+    localData.warrantyTickets,
+    (t) => t.id || t.code || String(t.createdAt)
+  );
+
   return merged;
 }
 
 /**
- * Escribe de forma síncrona e inmediata en `database.json` y `database.backup.json`
+ * Escribe de forma síncrona e inmediata en `database.json`, `gamerecharges_db.json` y `database.backup.json`
  * (usado en el arranque y justo antes de que Render apague o hiberne el contenedor).
  */
 function writeLocalDiskSync(data) {
@@ -513,6 +606,9 @@ function writeLocalDiskSync(data) {
     fsSync.writeFileSync(tempPath, payload, 'utf-8');
     fsSync.renameSync(tempPath, DB_PATH);
     fsSync.writeFileSync(BACKUP_PATH, payload, 'utf-8');
+    const mirrorTmp = `${MIRROR_DB_PATH}.sync.tmp`;
+    fsSync.writeFileSync(mirrorTmp, payload, 'utf-8');
+    fsSync.renameSync(mirrorTmp, MIRROR_DB_PATH);
     return true;
   } catch (err) {
     console.warn('[CLOUD PERSISTENCE] Error en escritura síncrona a disco:', err.message);

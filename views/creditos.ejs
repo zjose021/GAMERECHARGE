@@ -12,31 +12,29 @@
           <span>←</span>
           <span>Volver al Catálogo</span>
         </a>
-        <div class="flex items-center gap-2">
-          <span class="px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-            Billetera Oficial · 1 Crédito = 1 Bs
-          </span>
-        </div>
-        <h1 class="font-display font-black text-3xl sm:text-4xl text-white mt-2">
-          💳 Comprar <span class="text-emerald-400">Créditos (Bs)</span>
+        <span class="text-xs font-mono text-emerald-400 block">
+          Billetera en Bolivianos · 1 Crédito = 1 Bs
+        </span>
+        <h1 class="font-display font-bold text-3xl sm:text-4xl text-white mt-1.5">
+          Comprar <span class="text-emerald-400">Créditos (Bs)</span>
         </h1>
         <p class="text-xs sm:text-sm text-gray-400 mt-1">
-          Recarga saldo en tu billetera de <strong class="text-white">GAMERECHARGES</strong> para comprar paquetes de cualquier juego al instante y acumular <strong class="text-neon">+15 GamerPoints por cada 4 Bs</strong>.
+          Carga saldo una vez y paga tus recargas al instante sumando <strong class="text-white">+15 GP cada 4 Bs</strong>.
         </p>
       </div>
 
       <!-- Saldo actual del usuario -->
-      <div class="rounded-2xl bg-[#11151d] border border-white/15 px-5 py-4 flex items-center gap-5 shrink-0">
+      <div class="rounded-xl bg-[#11151d] border border-white/10 px-5 py-4 flex items-center gap-5 shrink-0">
         <div>
-          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Tu Saldo Actual</span>
-          <span class="font-display font-black text-lg sm:text-xl text-emerald-400 tabular-nums">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Saldo actual</span>
+          <span class="font-display font-bold text-lg sm:text-xl text-emerald-400 tabular-nums">
             <%= user ? formatBs(user.credits) : '0,00' %> Bs
           </span>
         </div>
         <div class="h-9 w-px bg-white/10"></div>
         <div>
-          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Tus GamerPoints</span>
-          <span class="font-display font-black text-lg sm:text-xl text-neon tabular-nums">
+          <span class="text-[11px] uppercase tracking-wider text-gray-400 block">GamerPoints</span>
+          <span class="font-display font-bold text-lg sm:text-xl text-neon tabular-nums">
             <%= user ? Number(user.gamerPoints || 0).toLocaleString('es-BO') : '0' %> GP
           </span>
         </div>
@@ -51,16 +49,16 @@
           `Hola GAMERECHARGES, acabo de generar la solicitud ${createdCreditOrder.code} para comprar ${formatBs(createdCreditOrder.amountBs)} Créditos (Bs) para mi cuenta (${createdCreditOrder.userEmail}). Envío mi comprobante de pago por ${formatBs(createdCreditOrder.amountBs)} Bs.`
         );
       %>
-      <div class="rounded-2xl bg-emerald-500/15 border border-emerald-500/40 p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 shadow-xl">
+      <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/35 p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
         <div class="space-y-1.5">
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-            ✅ Solicitud de Recarga de Créditos Generada
+          <span class="text-xs font-mono text-emerald-300 uppercase tracking-wider block">
+            Solicitud registrada
           </span>
-          <h2 class="font-display font-black text-xl sm:text-2xl text-white">
-            Código de Pedido: <span class="text-neon"><%= createdCreditOrder.code %></span> · +<%= formatBs(createdCreditOrder.amountBs) %> Créditos (Bs)
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-white">
+            Código <span class="text-neon font-mono"><%= createdCreditOrder.code %></span> · +<%= formatBs(createdCreditOrder.amountBs) %> Bs
           </h2>
-          <p class="text-xs sm:text-sm text-gray-200">
-            Estado: <strong class="text-amber-300">En Proceso 🟡</strong> · En cuanto el Administrador verifique tu pago QR/Yape, se acreditarán automáticamente <strong class="text-emerald-400">+<%= formatBs(createdCreditOrder.amountBs) %> Bs en Créditos</strong> y <strong class="text-neon">+<%= Number(createdCreditOrder.gpEarnedTotal || 0).toLocaleString('es-BO') %> GamerPoints (GP)</strong> en tu cuenta.
+          <p class="text-xs sm:text-sm text-gray-300">
+            Estado: <strong class="text-amber-300">En verificación</strong>. Al confirmar tu QR/Yape se acreditan <strong class="text-emerald-400">+<%= formatBs(createdCreditOrder.amountBs) %> Bs</strong> y <strong class="text-neon">+<%= Number(createdCreditOrder.gpEarnedTotal || 0).toLocaleString('es-BO') %> GP</strong>.
           </p>
         </div>
 
@@ -69,23 +67,23 @@
             href="https://wa.me/<%= adminWaClean %>?text=<%= creditWaText %>"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/20"
+            class="px-5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-display font-bold text-xs transition-colors"
           >
-            📲 Enviar Comprobante por WhatsApp (+<%= adminWaClean %>)
+            Enviar comprobante por WhatsApp
           </a>
           <a
             href="/?track=<%= encodeURIComponent(createdCreditOrder.code) %>#catalogo"
-            class="px-4 py-3 rounded-xl bg-[#161c26] hover:bg-[#1f2735] border border-white/15 text-xs font-display font-bold text-white"
+            class="px-4 py-2.5 rounded-lg bg-[#161c26] hover:bg-[#1f2735] border border-white/15 text-xs font-display font-bold text-white transition-colors"
           >
-            🔎 Rastrear <%= createdCreditOrder.code %>
+            Rastrear <%= createdCreditOrder.code %>
           </a>
         </div>
       </div>
     <% } %>
 
     <% if (creditError) { %>
-      <div class="p-4 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs sm:text-sm text-red-300 font-semibold">
-        ⚠️ <%= creditError %>
+      <div class="p-4 rounded-xl bg-red-500/15 border border-red-500/40 text-xs sm:text-sm text-red-300 font-semibold">
+        <%= creditError %>
       </div>
     <% } %>
 
@@ -96,9 +94,9 @@
         <div class="rounded-2xl bg-[#11151c] border border-white/10 p-6">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Paso 1 · Elige el Monto</p>
+              <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Paso 1 · Elige el monto</p>
               <h2 class="font-display font-bold text-lg sm:text-xl text-white">
-                Selecciona tu Paquete de Créditos (1 Crédito = 1 Bs)
+                Selecciona tu recarga (1 Crédito = 1 Bs)
               </h2>
             </div>
           </div>

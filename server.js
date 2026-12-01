@@ -26,6 +26,7 @@ const {
   calculateLastDeliveredOrderInfo,
   getBolivianCashierSlangPhrases,
 } = require('./models/economy');
+const { getActiveFlashCoupon, normalizeStoreAvailabilitySettings } = require('./models/storeUpgrades');
 const authRoutes = require('./routes/authRoutes');
 const catalogRoutes = require('./routes/catalogRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -569,6 +570,19 @@ app.use(async (req, res, next) => {
     res.locals.VIP_TIERS = VIP_TIERS;
     const db = await readDB();
     res.locals.settings = db.settings;
+    res.locals.storeAvailability = normalizeStoreAvailabilitySettings(db.settings);
+    const dbActiveUser = activeUser
+      ? (db.users || []).find(
+          (u) => u.id === activeUser.id || (u.email && activeUser.email && u.email === activeUser.email)
+        )
+      : null;
+    res.locals.userFavoriteSlugs =
+      dbActiveUser && Array.isArray(dbActiveUser.favoriteSlugs)
+        ? dbActiveUser.favoriteSlugs
+        : Array.isArray(activeUser && activeUser.favoriteSlugs)
+        ? activeUser.favoriteSlugs
+        : [];
+    res.locals.activeFlashCoupon = getActiveFlashCoupon(db.coupons || []);
     const cashierName = (db.settings && db.settings.cashierName) || 'Jhoel';
     res.locals.liveQueueStatus = calculateLiveQueueStatus(db.orders || [], cashierName);
     res.locals.lastDeliveredOrderInfo = calculateLastDeliveredOrderInfo(db.orders || []);
@@ -587,6 +601,9 @@ app.use(async (req, res, next) => {
     res.locals.getVipTier = getVipTier;
     res.locals.VIP_TIERS = VIP_TIERS;
     res.locals.settings = { adminOnline: false, maintenanceMode: false };
+    res.locals.storeAvailability = normalizeStoreAvailabilitySettings({ maintenanceMode: false });
+    res.locals.userFavoriteSlugs = [];
+    res.locals.activeFlashCoupon = null;
     res.locals.liveQueueStatus = calculateLiveQueueStatus([], 'Jhoel');
     res.locals.lastDeliveredOrderInfo = calculateLastDeliveredOrderInfo([]);
     res.locals.bolivianCashierSlang = getBolivianCashierSlangPhrases('Jhoel');
@@ -760,6 +777,30 @@ function startDailyDiscordSummaryScheduler() {
   if (timer.unref) timer.unref();
 }
 
+// Programador automático de Videos IA para TikTok e Instagram:
+// Si al día siguiente ningún admin ha creado un video, genera automáticamente un video (<=40s) con otro producto de la tienda,
+// mostrando sus precios reales en Bs, métodos de pago y WhatsApp, y lo envía a zjosejhoel@gmail.com y por Discord.
+const { checkAndRunDailyAutoVideo } = require('./models/aiVideoStudio');
+
+function startDailyAutoAiVideoScheduler() {
+  const runCheck = async () => {
+    try {
+      const now = new Date();
+      const boliviaDate = new Date(now.getTime() - 4 * 60 * 60 * 1000);
+      const boliviaHour = boliviaDate.getUTCHours();
+      // A partir de las 14:00 BOT, si ningún admin creó un video en el día, la IA genera y envía automáticamente el del día
+      if (boliviaHour >= 14) {
+        await checkAndRunDailyAutoVideo({ readDB, updateDB, forceRun: false });
+      }
+    } catch (err) {
+      console.warn('[DAILY AUTO AI VIDEO SCHEDULER NOTICE]:', err.message);
+    }
+  };
+
+  const timer = setInterval(runCheck, 15 * 60 * 1000);
+  if (timer.unref) timer.unref();
+}
+
 // Restaurar copia de seguridad desde Firestore al arrancar o despertar el servidor en Render
 syncOnStartup((restoredData) => {
   refreshInMemoryDbCache(restoredData);
@@ -792,12 +833,14 @@ syncOnStartup((restoredData) => {
     startAutoBackup();
     startDailyDiscordSummaryScheduler();
     startAutoResellMeStockMonitorScheduler();
+    startDailyAutoAiVideoScheduler();
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`====================================================`);
       console.log(`⚡ GAMERECHARGES Servidor activo en http://localhost:${PORT}`);
       console.log(`🛡️  Persistencia Nube Firestore + Respaldo Pre-Hibernación Render activos`);
       console.log(`🤖 Monitor IA ResellMe activo automáticamente cada 30 minutos`);
+      console.log(`🎬 Estudio de Videos IA TikTok/Instagram con rotación diaria activo`);
       console.log(`====================================================`);
     });
   });

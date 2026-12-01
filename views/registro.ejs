@@ -1,31 +1,32 @@
 <%- include('partials/header') %>
 
 <main class="flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden">
-  <div class="absolute inset-0 hero-grid-overlay pointer-events-none"></div>
+  <div class="pointer-events-none absolute -top-24 left-1/4 w-[420px] h-[240px] hero-orb-primary blur-[120px] rounded-full"></div>
+  <div class="pointer-events-none absolute bottom-0 right-1/4 w-[380px] h-[220px] hero-orb-secondary blur-[120px] rounded-full"></div>
 
-  <div class="relative z-10 w-full max-w-md rounded-2xl bg-[#11151c] border border-white/15 shadow-2xl p-6 sm:p-8">
+  <div class="relative z-10 w-full max-w-md rounded-3xl bg-slate-950/90 border border-theme-glow shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-xl p-6 sm:p-8">
     <div class="text-center mb-6">
-      <div class="w-12 h-12 rounded-xl glow-neon-box flex items-center justify-center font-display font-black text-base text-black mx-auto mb-3">
+      <div class="w-12 h-12 rounded-2xl bg-gold-gradient flex items-center justify-center font-display font-black text-base mx-auto mb-3 shadow-lg">
         GR
       </div>
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-neon">Nuevo Jugador</p>
+      <p class="text-xs font-mono font-bold uppercase tracking-[0.2em] text-theme-light">Nuevo Jugador</p>
       <h1 class="font-display font-extrabold text-2xl text-white mt-1">
         Crear Cuenta
       </h1>
-      <p class="text-xs text-gray-400 mt-1">
+      <p class="text-xs text-slate-400 mt-1">
         Regístrate para acumular GamerPoints y recargar con Créditos en Bs.
       </p>
     </div>
 
     <% if (error) { %>
-      <div class="mb-5 p-3.5 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-300 font-medium" role="alert">
+      <div class="mb-5 p-3.5 rounded-2xl bg-red-500/15 border border-red-500/35 text-xs text-red-300 font-medium" role="alert">
         <%= error %>
       </div>
     <% } %>
 
     <form action="/registro" method="POST" class="space-y-4">
       <div>
-        <label for="reg-nick" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+        <label for="reg-nick" class="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
           Nick Gamer
         </label>
         <input
@@ -34,12 +35,12 @@
           name="nick"
           required
           placeholder="Ej: GhostSniperBO"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900 border border-theme-subtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-theme-glow"
         />
       </div>
 
       <div>
-        <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+        <label for="reg-email" class="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
           Correo Electrónico
         </label>
         <input
@@ -49,12 +50,12 @@
           required
           autocomplete="email"
           placeholder="tu@correo.com"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900 border border-theme-subtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-theme-glow"
         />
       </div>
 
       <div>
-        <label for="reg-whatsapp" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+        <label for="reg-whatsapp" class="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
           WhatsApp (Bolivia)
         </label>
         <input
@@ -62,12 +63,12 @@
           id="reg-whatsapp"
           name="whatsapp"
           placeholder="Ej: 59170000000"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900 border border-theme-subtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-theme-glow"
         />
       </div>
 
       <div>
-        <label for="reg-password" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+        <label for="reg-password" class="block text-xs font-mono font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
           Contraseña (mínimo 6 caracteres)
         </label>
         <input
@@ -78,12 +79,12 @@
           minlength="6"
           autocomplete="new-password"
           placeholder="••••••••"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900 border border-theme-subtle text-sm text-white placeholder-slate-500 focus:outline-none focus:border-theme-glow"
         />
       </div>
 
       <div>
-        <label for="reg-referral" class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
+        <label for="reg-referral" class="block text-xs font-mono font-semibold uppercase tracking-wider text-theme-light mb-1.5">
           🤝 Código de Invitación Squad (Opcional · +500 GP gratis)
         </label>
         <input
@@ -92,25 +93,25 @@
           name="referralCode"
           value="<%= typeof refQuery !== 'undefined' && refQuery ? refQuery : '' %>"
           placeholder="Ej: SQUAD-JOSEJ8A2F"
-          class="w-full px-4 py-2.5 rounded-xl bg-[#0d0f12] border border-amber-500/30 font-display text-sm uppercase tracking-wider text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-900 border border-theme-glow font-display text-sm uppercase tracking-wider text-white placeholder-slate-500 focus:outline-none"
         />
       </div>
 
       <button
         type="submit"
-        class="btn-neon w-full py-3 px-5 rounded-xl font-display font-bold text-sm uppercase tracking-wider cursor-pointer"
+        class="btn-gold-capsule w-full py-3.5 px-5 text-sm tracking-widest cursor-pointer"
       >
-        Completar Registro
+        <span>Completar Registro →</span>
       </button>
     </form>
 
-    <div class="mt-6 pt-5 border-t border-white/10 text-center space-y-2">
-      <p class="text-xs text-gray-400">
+    <div class="mt-6 pt-5 border-t border-theme-subtle text-center space-y-2">
+      <p class="text-xs text-slate-400">
         ¿Ya tienes una cuenta registrada?
       </p>
       <a
         href="/login"
-        class="inline-block text-xs font-display font-bold text-neon hover:underline"
+        class="btn-outline-capsule inline-flex items-center px-5 py-2 text-xs tracking-wider"
       >
         Iniciar Sesión →
       </a>

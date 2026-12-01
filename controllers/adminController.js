@@ -9,7 +9,41 @@
  * - Filtro Anti-Fraude: Ventas > 1,000 Bs requieren Revisión Manual Obligatoria + Visor de comprobantes con zoom/lupa.
  */
 
-const { readDB, writeDB, updateDB, createBackup } = require('../models/db');
+const { readDB, writeDB, updateDB, updateDBImmediate, createBackup } = require('../models/db');
+const {
+  buildUnifiedCoreAuditPayload,
+  auditVaultSlotsAndStatuses,
+  buildBoliviaRenewalRadarAlerts,
+  pickNextDynamicVideoThemeAndLayout,
+  AUTO_SAVE_INTERVAL_MINUTES,
+  TARGET_DB_FILENAME,
+} = require('../models/coreOrchestrator');
+const { calculateVaultIncidentsSummary } = require('../models/invoiceGenerator');
+const {
+  buildAccountingClosureReport,
+  checkDuplicateReceiptReference,
+  buildStreamingRenewalRadar,
+  buildAdminVisualAnalytics,
+  getDefaultWhatsappQuickTemplates,
+  buildOrderWaitQueueInfo,
+  buildCustomerCrmProfiles,
+  normalizeStoreAvailabilitySettings,
+  buildPersonalizedRenewalReminder,
+  buildDailySalesGoalProgress,
+} = require('../models/storeUpgrades');
+const {
+  draftWhatsappMessageWithAI,
+  analyzeDailyOperationsWithAI,
+} = require('../models/aiStoreAssist');
+const {
+  generateStorePromoVideo,
+  sendGeneratedVideoToDiscord,
+  sendGeneratedVideoByEmail,
+  checkAndRunDailyAutoVideo,
+  buildDailyVideoPromptState,
+  getVideoGenerationProgress,
+} = require('../models/aiVideoStudio');
+const { verifySavedReceiptFileWithGemini } = require('../models/receiptVerifier');
 const {
   formatBs,
   generateGiftCode,
@@ -21,6 +55,8 @@ const {
   buildAdminQuickWhatsappTemplates,
   detectDuplicateReceiptsInOrders,
   buildDailyCashierCloseSummary,
+  normalizeCouponCategory,
+  COUPON_CATEGORY_LABELS,
 } = require('../models/economy');
 const {
   DEFAULT_SUBADMIN_PERMISSIONS,
@@ -47,6 +83,8 @@ const {
   calculateVaultGlobalProfitSummary,
   registerQuickWhatsAppVaultSale,
   executeVaultWarrantyReplacement,
+  markVaultAccountBannedWarranty,
+  replaceBannedVaultCredentialsFromProvider,
   updateSoldVaultSlotPrices,
   updateSoldOrderPrices,
   buildFrequentClientsAgenda,
@@ -67,6 +105,18 @@ const {
   removeSalesStaffMember,
   auditAndSyncStreamingVaultPrices,
 } = require('../models/operationsHub');
+const {
+  executeTicketVaultSwap,
+  buildVaultAndStockHealthRadar,
+} = require('../models/commercialHub');
+const {
+  generateNeonBentoPromoPoster,
+  draftQuickWhatsappReplyWithGemini,
+  buildWeekendStockForecast,
+  generateWeekendForecastAiAdvice,
+  buildMonthlyRenewalsCalendar,
+  executeCounterQuickOrder,
+} = require('../models/adminAiSuite');
 const {
   sendDiscordOrderEmbed,
   sendDiscordProofEmbed,
@@ -635,6 +685,16 @@ async function renderDashboard(req, res) {
     const netProfitAfterResellerCommissionsBs = Number(
       (netProfitBs - vaultProfitSummary.totalResellerCommissionsBs).toFixed(2)
     );
+    const vaultIncidents = Array.isArray(db.vaultIncidents) ? db.vaultIncidents : [];
+    const vaultIncidentsSummary = calculateVaultIncidentsSummary(
+      vaultIncidents,
+      netProfitAfterResellerCommissionsBs,
+      usdRate
+    );
+    const expiringSoonRenewals = manualRenewals.filter(
+      (r) => r.status !== 'libre' && typeof r.daysLeft === 'number' && r.daysLeft <= 3
+    );
+    const aiInvoices = Array.isArray(db.invoices) ? db.invoices.slice(0, 25) : [];
     const weeklyRenewalsReport = formatWeeklyRenewalsPlainText(rawManualRenewals, nowMs);
     const monthlyFinancialBreakdown = calculateMonthlyFinancialBreakdown(
       db.orders || [],
@@ -693,6 +753,30 @@ async function renderDashboard(req, res) {
       resellmeMonitor
     );
 
+    // 3.1 Radar de Renovaciones de Streaming (próximos 3-7 días con botón de WhatsApp listo)
+    const streamingRenewalRadar = buildStreamingRenewalRadar(db, { nowMs, daysThreshold: 7 });
+
+    // 3.2 Gráficas Visuales de Ventas, Rentabilidad por Categoría y Horas Pico
+    const visualAnalytics = buildAdminVisualAnalytics(db, { nowDate: new Date(nowMs) });
+
+    // 2.2 Centro de Tickets de Garantía y Soporte reportados en 1 clic por clientes
+    const warrantyTickets = Array.isArray(db.warrantyTickets) ? db.warrantyTickets : [];
+    const openWarrantyTicketsCount = warrantyTickets.filter((t) => t && t.status !== 'resuelto').length;
+
+    // #20 Plantillas WhatsApp editables (1 clic), #21 Cola prioritaria (>5 min), #23 Mini-CRM, #24 Modo Reservas/Mantenimiento
+    const whatsappQuickTemplates =
+      db.settings && Array.isArray(db.settings.whatsappQuickTemplates) && db.settings.whatsappQuickTemplates.length > 0
+        ? db.settings.whatsappQuickTemplates
+        : getDefaultWhatsappQuickTemplates();
+    const orderWaitQueue = buildOrderWaitQueueInfo(db.orders || [], nowMs, 5);
+    const customerCrmProfiles = buildCustomerCrmProfiles(db);
+    const storeAvailability = normalizeStoreAvailabilitySettings(db.settings);
+
+    const vaultStockHealthRadar = buildVaultAndStockHealthRadar(
+      { ...db, products: syncedProducts },
+      nowMs
+    );
+
     return res.render('admin/dashboard', {
       title: 'Panel de Control Admin · GAMERECHARGES',
       user: req.session.user,
@@ -705,12 +789,23 @@ async function renderDashboard(req, res) {
         canManageWallets: true,
       },
       settings: db.settings,
+      storeAvailability,
+      whatsappQuickTemplates,
+      orderWaitQueue,
+      customerCrmProfiles,
+      dailySalesGoal: buildDailySalesGoalProgress(db.orders || [], db.settings || {}),
+      buildPersonalizedRenewalReminder,
+      couponCategoryLabels: COUPON_CATEGORY_LABELS,
       financialPeriods,
       monthlyFinancialBreakdown,
       dailyCashierClose,
       duplicateAlertsByCode,
       duplicateCount,
       expiringRenewalReminders,
+      streamingRenewalRadar,
+      visualAnalytics,
+      warrantyTickets,
+      openWarrantyTicketsCount,
       manualRenewals,
       weeklyRenewalsReport,
       manualCommissions,
@@ -721,7 +816,36 @@ async function renderDashboard(req, res) {
       shiftAndCommissionSummary,
       streamingVault,
       availableVaultProfiles,
+      vaultStockHealthRadar,
       vaultProfitSummary,
+      vaultIncidents,
+      vaultIncidentsSummary,
+      expiringSoonRenewals,
+      aiInvoices,
+      aiVideos: Array.isArray(db.aiVideos) ? db.aiVideos.slice(0, 15) : [],
+      dailyVideoPromptState: buildDailyVideoPromptState(db),
+      coreAuditSummary: (() => {
+        const vaultSlotAudit = auditVaultSlotsAndStatuses(db.streamingVault || []);
+        const boliviaRadarAlerts = buildBoliviaRenewalRadarAlerts(db, new Date());
+        const nextDynamicVideoDesign = pickNextDynamicVideoThemeAndLayout(
+          db.settings && db.settings.lastVideoTheme,
+          db.settings && db.settings.lastVideoLayout
+        );
+        return {
+          autoSaveMinutes: AUTO_SAVE_INTERVAL_MINUTES,
+          targetDbFilename: TARGET_DB_FILENAME,
+          vaultTotalAccounts: vaultSlotAudit.totalAccounts,
+          vaultFullAccounts: vaultSlotAudit.fullAccounts,
+          vaultFreeSlots: vaultSlotAudit.totalFreeSlots,
+          radarExpired: boliviaRadarAlerts.filter((a) => a.estado_alerta === 'VENCIDO').length,
+          radarToday: boliviaRadarAlerts.filter((a) => a.estado_alerta === 'VENCE_HOY').length,
+          radarUrgent: boliviaRadarAlerts.filter((a) => a.estado_alerta === 'POR_VENCER_URGENTE').length,
+          radarActive: boliviaRadarAlerts.filter((a) => a.estado_alerta === 'ACTIVO').length,
+          lastVideoTheme: (db.settings && db.settings.lastVideoTheme) || 'CYAN_CYBER',
+          lastVideoLayout: (db.settings && db.settings.lastVideoLayout) || 'BENTO_CLASICO_VERTICAL',
+          nextDynamicVideoDesign,
+        };
+      })(),
       calculateVaultAccountFinancials,
       duplicateVaultReport,
       resellerCurrentAccounts,
@@ -743,6 +867,8 @@ async function renderDashboard(req, res) {
         netProfitBs,
         totalResellerCommissionsBs: vaultProfitSummary.totalResellerCommissionsBs,
         netProfitAfterResellerCommissionsBs,
+        totalIncidentLossBs: vaultIncidentsSummary.totalLossBs,
+        netProfitAfterIncidentsBs: vaultIncidentsSummary.netProfitAfterIncidentsBs,
         totalOrders: db.orders.length,
         pendingOrders: db.orders.filter((o) => o.status !== 'entregado').length,
         totalUsers: db.users.length,
@@ -762,6 +888,22 @@ async function renderDashboard(req, res) {
       quoteAppointments: db.quoteAppointments || [],
       feedback: db.feedback,
       news: db.news,
+      aiPosters: (db.aiPosters || []).slice(0, 12),
+      weekendStockForecast: buildWeekendStockForecast({
+        orders: db.orders || [],
+        manualRenewals: db.manualRenewals || [],
+        streamingVault: db.streamingVault || [],
+        products: syncedProducts,
+        nowDate: new Date(),
+      }),
+      monthlyRenewalsCalendar: buildMonthlyRenewalsCalendar({
+        manualRenewals: db.manualRenewals || [],
+        streamingVault: db.streamingVault || [],
+        year: req.query.calYear ? Number(req.query.calYear) : null,
+        month: req.query.calMonth ? Number(req.query.calMonth) : null,
+        nowDate: new Date(),
+        settings: db.settings || {},
+      }),
       formatBs,
       VIP_GOAL_GP,
     });
@@ -772,86 +914,20 @@ async function renderDashboard(req, res) {
 }
 
 /**
- * Exporta el Dashboard Financiero y Pedidos a Excel / CSV (GET /admin/export-csv)
+ * Exporta el Cierre de Caja y Contabilidad a Excel / CSV (GET /admin/export-csv?period=hoy|mes|todo)
  */
 async function exportFinancialCsv(req, res) {
   try {
     const db = await readDB();
-    const deliveredOrders = db.orders.filter((o) => o.status === 'entregado');
-    const totalRevenueBs = deliveredOrders.reduce((acc, o) => acc + Number(o.amountBs || 0), 0);
-    const totalProviderCostBs = deliveredOrders.reduce(
-      (acc, o) => acc + Number(o.providerCostBs || Number(o.amountBs || 0) * 0.82),
-      0
-    );
-    const netProfitBs = totalRevenueBs - totalProviderCostBs;
+    const rawPeriod = req.query && req.query.period ? String(req.query.period).trim().toLowerCase() : 'todo';
+    const report = buildAccountingClosureReport(db, { period: rawPeriod });
 
-    const escapeCsv = (val) => {
-      const s = String(val === undefined || val === null ? '' : val).replace(/"/g, '""');
-      return `"${s}"`;
-    };
-
-    const lines = [
-      'REPORTE FINANCIERO GAMERECHARGES - BOLIVIA',
-      `Fecha de Exportacion,${escapeCsv(new Date().toISOString())}`,
-      `Ingresos Totales (Bs),${totalRevenueBs.toFixed(2)}`,
-      `Costos de Proveedor (Bs),${totalProviderCostBs.toFixed(2)}`,
-      `Ganancia Neta Limpia (Bs),${netProfitBs.toFixed(2)}`,
-      '',
-      [
-        'Codigo Pedido',
-        'Fecha',
-        'Nick Cliente',
-        'Email',
-        'WhatsApp',
-        'Juego',
-        'Paquete',
-        'Modalidad',
-        'ID Jugador / Destino',
-        'Monto Final (Bs)',
-        'Costo Proveedor (Bs)',
-        'Ganancia Neta (Bs)',
-        'GP Acreditados',
-        'Codigo Regalo Generado',
-        'Filtro Anti-Fraude (>1000 Bs)',
-        'Estado',
-      ].join(','),
-    ];
-
-    for (const o of db.orders) {
-      const amount = Number(o.amountBs || 0);
-      const cost = Number(o.providerCostBs || amount * 0.82);
-      const profit = o.status === 'entregado' ? amount - cost : 0;
-
-      lines.push(
-        [
-          escapeCsv(o.code),
-          escapeCsv(o.createdAt),
-          escapeCsv(o.userNick),
-          escapeCsv(o.userEmail),
-          escapeCsv(o.whatsapp),
-          escapeCsv(o.gameName),
-          escapeCsv(o.packageName),
-          escapeCsv(o.modality === 'gift' ? 'Codigo de Regalo' : 'Recarga Directa'),
-          escapeCsv(o.playerId),
-          amount.toFixed(2),
-          cost.toFixed(2),
-          profit.toFixed(2),
-          Number(o.gpEarnedTotal || 0),
-          escapeCsv(o.giftCodeGenerated || '-'),
-          escapeCsv(o.fraudReview ? 'REVISION MANUAL' : 'Normal'),
-          escapeCsv(o.status === 'entregado' ? 'Entregado' : 'En Proceso'),
-        ].join(',')
-      );
-    }
-
-    // Incluir BOM UTF-8 (\uFEFF) para apertura directa en Microsoft Excel con tildes correctas
-    const csvContent = '\uFEFF' + lines.join('\r\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="reporte-financiero-gamerecharges.csv"'
+      `attachment; filename="${report.filename}"`
     );
-    return res.status(200).send(csvContent);
+    return res.status(200).send(report.csvContent);
   } catch (error) {
     console.error('[ADMIN exportFinancialCsv ERROR]:', error);
     return res.redirect('/admin?error=Error+al+exportar+CSV');
@@ -2170,6 +2246,35 @@ async function createCoupon(req, res) {
     const discountValue = Math.max(0.5, Number(req.body && req.body.discountValue ? req.body.discountValue : 5));
     const minPurchaseBs = Math.max(0, Number(req.body && req.body.minPurchaseBs ? req.body.minPurchaseBs : 0));
     const maxUses = Math.max(0, Number(req.body && req.body.maxUses ? req.body.maxUses : 0));
+    const durationHours = Math.max(0, Number(req.body && req.body.durationHours ? req.body.durationHours : 0));
+    const rawExpiresAt = req.body && req.body.expiresAt ? String(req.body.expiresAt).trim() : '';
+    const isFlash = Boolean(
+      req.body &&
+        (req.body.isFlash === 'on' || req.body.isFlash === 'true' || req.body.isFlash === true || durationHours > 0)
+    );
+    const flashBannerText =
+      req.body && req.body.flashBannerText
+        ? String(req.body.flashBannerText).trim().slice(0, 120)
+        : '';
+    const allowedCategory = normalizeCouponCategory(
+      req.body && req.body.allowedCategory ? req.body.allowedCategory : 'all'
+    );
+    const firstOrderOnly = Boolean(
+      req.body &&
+        (req.body.firstOrderOnly === 'on' ||
+          req.body.firstOrderOnly === 'true' ||
+          req.body.firstOrderOnly === true)
+    );
+
+    let expiresAt = null;
+    if (rawExpiresAt) {
+      const parsed = new Date(rawExpiresAt);
+      if (!Number.isNaN(parsed.getTime())) {
+        expiresAt = parsed.toISOString();
+      }
+    } else if (durationHours > 0) {
+      expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000).toISOString();
+    }
 
     if (!rawCode || rawCode.length < 3) {
       return res.redirect('/admin?error=El+c%C3%B3digo+del+cup%C3%B3n+debe+tener+al+menos+3+caracteres#cupones');
@@ -2190,6 +2295,11 @@ async function createCoupon(req, res) {
         maxUses,
         usedCount: 0,
         active: true,
+        isFlash,
+        expiresAt,
+        flashBannerText,
+        allowedCategory,
+        firstOrderOnly,
         createdAt: new Date().toISOString(),
       });
       created = true;
@@ -2200,7 +2310,10 @@ async function createCoupon(req, res) {
       return res.redirect(`/admin?error=El+cup%C3%B3n+${encodeURIComponent(rawCode)}+ya+existe#cupones`);
     }
 
-    return res.redirect(`/admin?notice=Cup%C3%B3n+${encodeURIComponent(rawCode)}+creado+exitosamente#cupones`);
+    const msg = isFlash
+      ? `⚡ Cupón Relámpago ${rawCode} activado en portada con cuenta regresiva.`
+      : `Cupón ${rawCode} creado exitosamente`;
+    return res.redirect(`/admin?notice=${encodeURIComponent(msg)}#cupones`);
   } catch (error) {
     console.error('[ADMIN createCoupon ERROR]:', error);
     return res.redirect('/admin?error=Error+al+crear+cup%C3%B3n#cupones');
@@ -3260,6 +3373,25 @@ async function updateStreamingVaultAccount(req, res) {
           newPassword: passwordChanged ? current.password : null,
           note: autoNoteParts.join(' · '),
         });
+      }
+
+      // Sincronizar automáticamente Correo y Contraseña con Control de Vencimientos si cambiaron
+      if ((passwordChanged || emailChanged) && Array.isArray(data.manualRenewals)) {
+        for (const r of data.manualRenewals) {
+          if (!r) continue;
+          const matchesVault = r.vaultId === current.id;
+          const matchesPrevEmail =
+            prevEmail && String(r.accountDetails || '').toLowerCase().includes(prevEmail.toLowerCase());
+          if (matchesVault || matchesPrevEmail) {
+            const isFull =
+              Boolean(r.isFullAccount) ||
+              /spotify|youtube|canva|capcut|chatgpt|office|autodesk/i.test(String(r.productName || current.platform || ''));
+            const modalityLabel = isFull
+              ? `Cuenta Completa (${r.productName || current.platform || 'Streaming'})`
+              : `Perfil ${r.slotNumber || 1}`;
+            r.accountDetails = `Correo: ${current.email} | Contraseña: ${current.password} | Modalidad: ${modalityLabel}`;
+          }
+        }
       }
 
       if (expiresAt && String(expiresAt).trim()) {
@@ -4810,6 +4942,34 @@ module.exports = {
   addSalesStaffMemberAction,
   deleteSalesStaffMemberAction,
   auditVaultPricesNowAction,
+  markVaultBannedWarrantyAction,
+  replaceProviderWarrantyCredentialsAction,
+  addVaultIncidentAction,
+  deleteVaultIncidentAction,
+  verifyOrderReceiptAiAdminAction,
+  updateWarrantyTicketStatusAction,
+  manageWhatsappQuickTemplatesAction,
+  saveCustomerCrmNoteAction,
+  updateStoreAvailabilityModeAction,
+  updateDailySalesGoalAction,
+  draftAdminWhatsappAiApi,
+  analyzeDailyOperationsAiApi,
+  createAdminPromoVideoAiApi,
+  runDailyAutoVideoNowApi,
+  handleDailyAutoVideoDecisionApi,
+  getAiVideoGenerationProgressApi,
+  resendAdminPromoVideoApi,
+  saveVideoEmailConfigAction,
+  swapVaultFromWarrantyTicketAction,
+  toggleProductOnDemandStockAction,
+  resolveStockAlertAction,
+  createNeonBentoPosterApi,
+  quickWhatsappDeliveryAssistantApi,
+  getWeekendStockForecastAiApi,
+  getMonthlyRenewalsCalendarApi,
+  executeCounterQuickOrderAction,
+  getNucleoOperativoAuditApi,
+  forceNucleoOperativoSaveNowApi,
 };
 
 /**
@@ -4893,3 +5053,1348 @@ async function auditVaultPricesNowAction(req, res) {
     return res.redirect('/admin?error=Error+al+revisar+precios+de+boveda#boveda-streaming');
   }
 }
+
+/**
+ * Marca una cuenta en Bóveda / Control de Vencimientos como Baneada / En Garantía con el Proveedor o la reactiva
+ */
+async function markVaultBannedWarrantyAction(req, res) {
+  try {
+    const { vaultId, renewalId, status, note, returnAnchor } = req.body || {};
+    const anchor = returnAnchor === 'control-renovaciones' ? '#control-renovaciones' : '#boveda-streaming';
+    await updateDB((data) => {
+      markVaultAccountBannedWarranty(
+        data.streamingVault || [],
+        data.manualRenewals || [],
+        { vaultId, renewalId, status, note }
+      );
+      return data;
+    });
+    const msg =
+      status === 'activa'
+        ? '✅ Cuenta marcada como activa nuevamente.'
+        : '🚨 Cuenta marcada como Baneada / En Garantía con el Proveedor (sin sumar costo extra).';
+    return res.redirect(`/admin?notice=${encodeURIComponent(msg)}${anchor}`);
+  } catch (error) {
+    console.error('[ADMIN markVaultBannedWarrantyAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+actualizar+estado+de+garantia#boveda-streaming');
+  }
+}
+
+/**
+ * Registra el nuevo Correo y Contraseña entregados por el proveedor en garantía (sin duplicar costo)
+ * y actualiza automáticamente tanto Bóveda como Control de Vencimientos
+ */
+async function replaceProviderWarrantyCredentialsAction(req, res) {
+  try {
+    const { vaultId, renewalId, newEmail, newPassword, note, returnAnchor } = req.body || {};
+    const anchor = returnAnchor === 'control-renovaciones' ? '#control-renovaciones' : '#boveda-streaming';
+    let result = null;
+    await updateDB((data) => {
+      result = replaceBannedVaultCredentialsFromProvider(
+        data.streamingVault || [],
+        data.manualRenewals || [],
+        { vaultId, renewalId, newEmail, newPassword, note }
+      );
+      return data;
+    });
+
+    if (!result || !result.ok) {
+      return res.redirect(
+        `/admin?error=${encodeURIComponent((result && result.error) || 'No se pudo actualizar el reemplazo')}${anchor}`
+      );
+    }
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `🔄 Reemplazo por garantía guardado (${result.oldEmail || 'anterior'} → ${result.newEmail}) en Bóveda y Vencimientos sin costo extra.`
+      )}${anchor}`
+    );
+  } catch (error) {
+    console.error('[ADMIN replaceProviderWarrantyCredentialsAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+guardar+reemplazo+de+garantia#boveda-streaming');
+  }
+}
+
+/**
+ * Registra una incidencia / caída / baneo por proveedor en Bóveda y descuenta el costo de las ganancias netas
+ * POST /admin/boveda/incidencias/agregar
+ */
+async function addVaultIncidentAction(req, res) {
+  try {
+    const { provider, service, affectedCount, costBs, reason } = req.body || {};
+    const cleanProvider = String(provider || '').trim() || 'ResellMe';
+    const cleanService = String(service || '').trim() || 'Streaming';
+    const parsedCostBs = Math.max(0, Number(costBs || 0));
+    const parsedAffected = Math.max(1, Number(affectedCount || 1));
+    const cleanReason = String(reason || '').trim() || 'Caída / baneo de cuenta proveedor';
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.vaultIncidents)) data.vaultIncidents = [];
+      const usdRate = Number((data.settings && data.settings.usdExchangeRate) || 12.3);
+      data.vaultIncidents.unshift({
+        id: `inc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        provider: cleanProvider,
+        service: cleanService,
+        affectedCount: parsedAffected,
+        costBs: Number(parsedCostBs.toFixed(2)),
+        costUsd: Number((parsedCostBs / usdRate).toFixed(2)),
+        reason: cleanReason,
+        recordedBy: (req.session && req.session.user && req.session.user.nick) || 'Admin',
+        createdAt: new Date().toISOString(),
+      });
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `📉 Incidencia registrada (${cleanProvider} · ${cleanService} · -${parsedCostBs.toFixed(2)} Bs) y descontada de ganancias netas.`
+      )}#boveda-incidencias`
+    );
+  } catch (error) {
+    console.error('[ADMIN addVaultIncidentAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+registrar+incidencia#boveda-incidencias');
+  }
+}
+
+/**
+ * Elimina un registro de incidencia en Bóveda
+ * POST /admin/boveda/incidencias/eliminar
+ */
+async function deleteVaultIncidentAction(req, res) {
+  try {
+    const { incidentId } = req.body || {};
+    if (incidentId) {
+      await updateDB((data) => {
+        if (Array.isArray(data.vaultIncidents)) {
+          data.vaultIncidents = data.vaultIncidents.filter((i) => i.id !== incidentId);
+        }
+        return data;
+      });
+    }
+    return res.redirect(
+      '/admin?notice=' + encodeURIComponent('🗑️ Incidencia eliminada y balance neto actualizado.') + '#boveda-incidencias'
+    );
+  } catch (error) {
+    console.error('[ADMIN deleteVaultIncidentAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+eliminar+incidencia#boveda-incidencias');
+  }
+}
+
+/**
+ * Verificación IA de comprobante QR/Yape desde el Panel Admin (POST /admin/pedidos/verificar-comprobante-ia)
+ */
+async function verifyOrderReceiptAiAdminAction(req, res) {
+  try {
+    const orderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const orderCode = req.body && req.body.orderCode ? String(req.body.orderCode).trim().toUpperCase() : '';
+
+    if (!orderId && !orderCode) {
+      return res.status(400).json({ ok: false, error: 'Falta identificar el pedido a verificar.' });
+    }
+
+    const db = await readDB();
+    const order = (db.orders || []).find(
+      (o) =>
+        (orderId && String(o.id || '') === orderId) ||
+        (orderCode && String(o.code || '').toUpperCase() === orderCode)
+    );
+
+    if (!order) {
+      return res.status(404).json({ ok: false, error: 'Pedido no encontrado.' });
+    }
+
+    if (!order.receiptImage) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Este pedido no tiene una imagen de comprobante QR/Yape adjunta.',
+      });
+    }
+
+    const expectedAmountBs = Number(order.amountBs || 0);
+    const verification = await verifySavedReceiptFileWithGemini(order.receiptImage, {
+      expectedAmountBs,
+      referenceDate: order.createdAt ? new Date(order.createdAt) : new Date(),
+    });
+
+    if (verification && verification.detectedReference) {
+      const dup = checkDuplicateReceiptReference(
+        db.orders || [],
+        verification.detectedReference,
+        order.id
+      );
+      if (dup.isDuplicate) {
+        verification.isDuplicateReference = true;
+        verification.duplicateOrderCode = dup.matchedOrderCode;
+        verification.isValid = false;
+        if (!Array.isArray(verification.rejectionReasons)) {
+          verification.rejectionReasons = [];
+        }
+        const dupMsg = `Referencia duplicada: "${verification.detectedReference}" ya se usó en ${dup.matchedOrderCode}.`;
+        if (!verification.rejectionReasons.includes(dupMsg)) {
+          verification.rejectionReasons.push(dupMsg);
+        }
+        verification.summaryMessage = `⚠️ ALERTA DUPLICADO: ${dupMsg}`;
+      }
+    }
+
+    verification.verifiedByAdminAt = new Date().toISOString();
+
+    await updateDB((data) => {
+      const target = (data.orders || []).find((o) => String(o.id || '') === String(order.id || ''));
+      if (target) {
+        target.aiVerification = verification;
+        if (verification.detectedReference && !target.receiptReference) {
+          target.receiptReference = verification.detectedReference;
+        }
+      }
+      return data;
+    });
+
+    return res.status(200).json({
+      ok: true,
+      orderId: order.id,
+      orderCode: order.code,
+      expectedAmountBs,
+      verification,
+    });
+  } catch (error) {
+    console.error('[ADMIN verifyOrderReceiptAiAdminAction ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'Error al analizar el comprobante con IA. Intenta de nuevo.',
+    });
+  }
+}
+
+/**
+ * 2.2 — Actualiza el estado de un Ticket de Garantía reportado por cliente (POST /admin/garantias/resolver)
+ */
+async function updateWarrantyTicketStatusAction(req, res) {
+  try {
+    const ticketId = req.body && req.body.ticketId ? String(req.body.ticketId).trim() : '';
+    const nextStatusRaw = req.body && req.body.status ? String(req.body.status).trim() : 'resuelto';
+    const allowedStatuses = ['abierto', 'en_revision', 'resuelto'];
+    const nextStatus = allowedStatuses.includes(nextStatusRaw) ? nextStatusRaw : 'resuelto';
+    const resolutionNote =
+      req.body && req.body.resolutionNote ? String(req.body.resolutionNote).trim().slice(0, 320) : '';
+
+    if (!ticketId) {
+      return res.redirect('/admin?error=Ticket+de+garant%C3%ADa+inv%C3%A1lido#tickets-garantia-admin');
+    }
+
+    let updatedCode = ticketId;
+    await updateDB((data) => {
+      if (!Array.isArray(data.warrantyTickets)) return data;
+      const t = data.warrantyTickets.find((item) => item.id === ticketId || item.ticketCode === ticketId);
+      if (t) {
+        t.status = nextStatus;
+        if (resolutionNote) {
+          t.adminResolutionNote = resolutionNote;
+        }
+        t.handledBy = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+        t.updatedAt = new Date().toISOString();
+        if (nextStatus === 'resuelto') {
+          t.resolvedAt = new Date().toISOString();
+        }
+        updatedCode = t.ticketCode || t.orderCode || ticketId;
+
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'GARANTIA_TICKET',
+            `Actualizó ticket de garantía ${updatedCode} (${t.orderCode}) a "${nextStatus}"${resolutionNote ? ' · ' + resolutionNote : ''}`
+          )
+        );
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `Ticket de Garantía ${updatedCode} actualizado a estado: ${nextStatus.toUpperCase()}.`
+      )}#tickets-garantia-admin`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateWarrantyTicketStatusAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+actualizar+ticket+de+garant%C3%ADa#tickets-garantia-admin');
+  }
+}
+
+/**
+ * #20 — Agregar o eliminar plantillas rápidas de WhatsApp (POST /admin/plantillas-whatsapp)
+ */
+async function manageWhatsappQuickTemplatesAction(req, res) {
+  try {
+    const action = String((req.body && req.body.action) || 'add').trim().toLowerCase();
+    const templateId = String((req.body && req.body.templateId) || '').trim();
+    const title = String((req.body && req.body.title) || '').trim().slice(0, 60);
+    const category = String((req.body && req.body.category) || 'General').trim().slice(0, 28);
+    const body = String((req.body && req.body.body) || '').trim().slice(0, 420);
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      if (!Array.isArray(data.settings.whatsappQuickTemplates) || data.settings.whatsappQuickTemplates.length === 0) {
+        data.settings.whatsappQuickTemplates = getDefaultWhatsappQuickTemplates();
+      }
+      if (action === 'delete' && templateId) {
+        data.settings.whatsappQuickTemplates = data.settings.whatsappQuickTemplates.filter(
+          (t) => t && t.id !== templateId
+        );
+      } else if (title && body) {
+        data.settings.whatsappQuickTemplates.unshift({
+          id: `tpl_${Date.now()}`,
+          title,
+          category: category || 'General',
+          body,
+        });
+        if (data.settings.whatsappQuickTemplates.length > 25) {
+          data.settings.whatsappQuickTemplates = data.settings.whatsappQuickTemplates.slice(0, 25);
+        }
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        action === 'delete' ? 'Plantilla de WhatsApp eliminada.' : `Plantilla "${title}" guardada.`
+      )}#plantillas-whatsapp-admin`
+    );
+  } catch (error) {
+    console.error('[ADMIN manageWhatsappQuickTemplatesAction ERROR]:', error);
+    return res.redirect('/admin?error=No+se+pudo+actualizar+la+plantilla+de+WhatsApp#plantillas-whatsapp-admin');
+  }
+}
+
+/**
+ * #23 — Guardar nota interna del equipo en la Ficha de Cliente / Mini-CRM (POST /admin/clientes/nota)
+ */
+async function saveCustomerCrmNoteAction(req, res) {
+  try {
+    const customerKey = String((req.body && req.body.customerKey) || '').trim().toLowerCase().slice(0, 120);
+    const internalNote = String((req.body && req.body.internalNote) || '').trim().slice(0, 320);
+
+    if (!customerKey) {
+      return res.redirect('/admin?error=Cliente+inv%C3%A1lido#mini-crm-clientes');
+    }
+
+    await updateDB((data) => {
+      if (!data.customerCrmNotes || typeof data.customerCrmNotes !== 'object') {
+        data.customerCrmNotes = {};
+      }
+      if (internalNote) {
+        data.customerCrmNotes[customerKey] = internalNote;
+      } else {
+        delete data.customerCrmNotes[customerKey];
+      }
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'CRM_NOTA',
+          `Actualizó nota interna del cliente ${customerKey}`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent('Nota interna guardada en la ficha del cliente.')}#mini-crm-clientes`
+    );
+  } catch (error) {
+    console.error('[ADMIN saveCustomerCrmNoteAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+guardar+nota+del+cliente#mini-crm-clientes');
+  }
+}
+
+/**
+ * #24 — Modo "Solo Reservas / Mantenimiento" (POST /admin/modo-reservas)
+ */
+async function updateStoreAvailabilityModeAction(req, res) {
+  try {
+    const rawMode = String((req.body && req.body.mode) || 'open').trim().toLowerCase();
+    const mode = ['open', 'reservations', 'maintenance'].includes(rawMode) ? rawMode : 'open';
+    const bannerMessage = String((req.body && req.body.bannerMessage) || '').trim().slice(0, 220);
+    const etaText = String((req.body && req.body.etaText) || '').trim().slice(0, 80);
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.storeAvailability = {
+        mode,
+        bannerMessage,
+        etaText,
+        updatedAt: new Date().toISOString(),
+      };
+      data.settings.maintenanceMode = mode === 'maintenance';
+      if (mode === 'open') {
+        data.settings.adminOnline = true;
+      }
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'MODO_TIENDA',
+          `Cambió disponibilidad de tienda a "${mode}"${etaText ? ' (Regreso: ' + etaText + ')' : ''}`
+        )
+      );
+      return data;
+    });
+
+    const modeLabels = {
+      open: 'Tienda Abierta (entrega normal)',
+      reservations: 'Modo Solo Reservas activado',
+      maintenance: 'Modo Mantenimiento activado',
+    };
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(modeLabels[mode] || 'Modo actualizado.')}#modo-reservas-admin`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateStoreAvailabilityModeAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+cambiar+el+modo+de+la+tienda#modo-reservas-admin');
+  }
+}
+
+/**
+ * #7 — Actualizar meta diaria de ventas en Bs (POST /admin/meta-diaria)
+ */
+async function updateDailySalesGoalAction(req, res) {
+  try {
+    const rawGoal = Number((req.body && req.body.dailySalesGoalBs) || 500);
+    const cleanGoal = Number.isFinite(rawGoal) ? Math.min(100000, Math.max(50, Math.round(rawGoal))) : 500;
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.dailySalesGoalBs = cleanGoal;
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'META_DIARIA',
+          `Actualizó meta de ventas del día a ${cleanGoal} Bs`
+        )
+      );
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(`Meta de ventas del día fijada en ${cleanGoal} Bs.`)}`
+    );
+  } catch (error) {
+    console.error('[ADMIN updateDailySalesGoalAction ERROR]:', error);
+    return res.redirect('/admin?error=No+se+pudo+actualizar+la+meta+diaria');
+  }
+}
+
+/**
+ * IA #2 — Redactor IA de Mensajes WhatsApp en Admin (POST /admin/ia/redactar-whatsapp)
+ */
+async function draftAdminWhatsappAiApi(req, res) {
+  try {
+    const db = await readDB();
+    const cashierName = (db.settings && db.settings.cashierName) || 'Jhoel';
+    const body = req.body || {};
+    const result = await draftWhatsappMessageWithAI({
+      purpose: String(body.purpose || 'renovacion').trim().toLowerCase(),
+      clientName: String(body.clientName || '').trim().slice(0, 80),
+      serviceName: String(body.serviceName || '').trim().slice(0, 80),
+      packageName: String(body.packageName || '').trim().slice(0, 80),
+      expiresDate: String(body.expiresDate || '').trim().slice(0, 40),
+      amountBs: String(body.amountBs || '').trim().slice(0, 20),
+      customContext: String(body.customContext || '').trim().slice(0, 240),
+      cashierName,
+    });
+    if (!result.ok) {
+      return res.status(result.status || 502).json({
+        ok: false,
+        error: result.error || 'No se pudo redactar el mensaje con IA.',
+      });
+    }
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('[ADMIN draftAdminWhatsappAiApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error interno al redactar con IA.' });
+  }
+}
+
+/**
+ * IA #3 — Analista IA del Día en Admin (POST /admin/ia/resumen-dia)
+ */
+async function analyzeDailyOperationsAiApi(req, res) {
+  try {
+    const db = await readDB();
+    const goalProgress = buildDailySalesGoalProgress(db.orders || [], db.settings || {});
+    const waitQueue = buildOrderWaitQueueInfo(db.orders || [], Date.now(), 5);
+    const radar = buildStreamingRenewalRadar(db, { daysThreshold: 7 });
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], db.streamingVault || []);
+    const lowStockProducts = syncedProducts
+      .filter((p) => typeof p.stockCount === 'number' && p.stockCount <= 3)
+      .map((p) => `${p.name} (stock: ${p.stockCount})`);
+
+    const counts = {};
+    (db.orders || []).forEach((o) => {
+      if (o && !o.isTestNotification && o.status === 'entregado' && o.gameName) {
+        counts[o.gameName] = (counts[o.gameName] || 0) + 1;
+      }
+    });
+    const topProducts = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, qty]) => `${name} (${qty})`);
+
+    const result = await analyzeDailyOperationsWithAI({
+      goalProgress,
+      waitQueue,
+      radarSummary: radar.summary,
+      lowStockProducts,
+      topProducts,
+    });
+
+    if (!result.ok) {
+      return res.status(result.status || 502).json({
+        ok: false,
+        error: result.error || 'No se pudo analizar el día con IA.',
+      });
+    }
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('[ADMIN analyzeDailyOperationsAiApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error interno al analizar operaciones con IA.' });
+  }
+}
+
+/**
+ * Estudio de Videos IA — Crear video vertical (9:16, <=40s, Voz IA + Texto + Precios + QR/Yape/Binance + Teléfono)
+ * POST /admin/ia/crear-video
+ */
+async function createAdminPromoVideoAiApi(req, res) {
+  try {
+    const db = await readDB();
+    const body = req.body || {};
+    const ideaPrompt = String(body.ideaPrompt || '').trim().slice(0, 320);
+    const productSlug = String(body.productSlug || '').trim().slice(0, 80);
+    const voiceName = String(body.voiceName || 'Roger').trim();
+    const sendNotifications = body.sendNotifications !== false && body.sendNotifications !== 'false';
+
+    if (!ideaPrompt && !productSlug) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Escribe una idea para el video o selecciona un producto del catálogo.',
+      });
+    }
+
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], db.streamingVault || []);
+    const isFlashMode = body.isFlashSale === true || body.isFlashSale === 'true' || body.mode === 'flash';
+    const flashSale = isFlashMode
+      ? {
+          flashBadge: String(body.flashBadge || 'Solo por hoy fin de semana').trim().slice(0, 60),
+          originalPriceBs: Number(body.originalPriceBs || 0),
+          offerPriceBs: Number(body.offerPriceBs || 0),
+          offerHeadline: String(body.offerHeadline || ideaPrompt || '').trim().slice(0, 140),
+        }
+      : null;
+
+    const videoRecord = await generateStorePromoVideo({
+      ideaPrompt,
+      productSlug,
+      voiceName,
+      triggerType: isFlashMode ? 'flash-sale-admin' : 'manual-admin',
+      sendNotifications,
+      flashSale,
+      db: { ...db, products: syncedProducts },
+    });
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      if (!Array.isArray(data.aiVideos)) data.aiVideos = [];
+      data.aiVideos.unshift(videoRecord);
+      if (data.aiVideos.length > 25) {
+        data.aiVideos = data.aiVideos.slice(0, 25);
+      }
+      const basePromptState = buildDailyVideoPromptState(data);
+      if (videoRecord.colorThemeKey) {
+        data.settings.lastVideoTheme = videoRecord.colorThemeKey;
+      }
+      if (videoRecord.bentoLayoutKey) {
+        data.settings.lastVideoLayout = videoRecord.bentoLayoutKey;
+      }
+      data.settings.dailyVideoPromptState = {
+        ...basePromptState,
+        status: 'prompt_created',
+        automatico_diario_cancelado: true,
+        decidedAt: new Date().toISOString(),
+        createdVideoId: videoRecord.id,
+      };
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'VIDEO_IA',
+          `Creó video TikTok/Reels de ${videoRecord.productName} (${videoRecord.durationSeconds}s · ${videoRecord.colorThemeKey || 'DINÁMICO'})`
+        )
+      );
+      return data;
+    });
+
+    return res.status(200).json({
+      ok: true,
+      video: videoRecord,
+    });
+  } catch (error) {
+    console.error('[ADMIN createAdminPromoVideoAiApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'No se pudo generar el video con IA en este momento. Intenta nuevamente.',
+    });
+  }
+}
+
+/**
+ * Estudio de Videos IA — Ejecutar la creación automática después de que el admin confirma
+ * "Crear un video automáticamente" (elige producto de la página, lee precios, duración y perfil/cuenta completa)
+ * POST /admin/ia/ejecutar-video-diario
+ */
+async function runDailyAutoVideoNowApi(req, res) {
+  try {
+    const preferredProductSlug = String((req.body && req.body.productSlug) || '').trim();
+    const result = await checkAndRunDailyAutoVideo({
+      readDB,
+      updateDB,
+      forceRun: true,
+      executeAutoCreation: true,
+      preferredProductSlug,
+    });
+    if (!result || !result.video) {
+      return res.status(500).json({
+        ok: false,
+        error: (result && (result.error || result.reason)) || 'No se pudo generar el video automático.',
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      video: result.video,
+      promptState: result.promptState,
+    });
+  } catch (error) {
+    console.error('[ADMIN runDailyAutoVideoNowApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'Error al ejecutar la generación automática de video.',
+    });
+  }
+}
+
+/**
+ * Estudio de Videos IA — Procesar la respuesta del Admin a la consulta diaria:
+ * "¿Quieres crear un video automáticamente o deseas crearlo tú con un prompt?"
+ * POST /admin/ia/decision-video-diario
+ * body.decision:
+ *  - 'prompt': Cancela la creación automática de hoy y espera que el admin ingrese su prompt en la página.
+ *  - 'auto': Elige automáticamente un producto de la tienda, lee precios/duración/perfil o cuenta completa y crea el video.
+ *  - 'ask': Envía el mensaje de consulta diaria a Discord y correo sin crear el video todavía.
+ */
+async function handleDailyAutoVideoDecisionApi(req, res) {
+  try {
+    const decision = String((req.body && req.body.decision) || 'prompt').trim().toLowerCase();
+    const preferredProductSlug = String((req.body && req.body.productSlug) || '').trim();
+
+    if (decision === 'prompt' || decision === 'cancel') {
+      let updatedPromptState = null;
+      await updateDB((data) => {
+        if (!data.settings) data.settings = {};
+        const base = buildDailyVideoPromptState(data);
+        updatedPromptState = {
+          ...base,
+          status: 'cancelled_waiting_prompt',
+          decidedAt: new Date().toISOString(),
+        };
+        data.settings.dailyVideoPromptState = updatedPromptState;
+        return data;
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mode: 'cancelled_waiting_prompt',
+        promptState: updatedPromptState,
+        message:
+          'Creación automática cancelada. El sistema queda esperando tu prompt personalizado en esta página.',
+      });
+    }
+
+    if (decision === 'auto') {
+      const result = await checkAndRunDailyAutoVideo({
+        readDB,
+        updateDB,
+        forceRun: true,
+        executeAutoCreation: true,
+        preferredProductSlug,
+      });
+      if (!result || !result.video) {
+        return res.status(500).json({
+          ok: false,
+          error: (result && (result.error || result.reason)) || 'No se pudo crear el video automático.',
+        });
+      }
+      return res.status(200).json({
+        ok: true,
+        mode: 'auto_video_created',
+        video: result.video,
+        promptState: result.promptState,
+      });
+    }
+
+    // decision === 'ask': enviar mensaje de consulta ("¿Quieres crear un video automáticamente o deseas crearlo tú con un prompt?")
+    const askResult = await checkAndRunDailyAutoVideo({
+      readDB,
+      updateDB,
+      forceRun: true,
+      executeAutoCreation: false,
+    });
+    return res.status(200).json({
+      ok: true,
+      mode: 'question_sent',
+      promptState: askResult.promptState,
+      message:
+        'Consulta enviada a Discord y correo: "¿Quieres crear un video automáticamente o deseas crearlo tú con un prompt?"',
+    });
+  } catch (error) {
+    console.error('[ADMIN handleDailyAutoVideoDecisionApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'Error al procesar la decisión del video diario.',
+    });
+  }
+}
+
+/**
+ * Estudio de Videos IA — Reenviar un video ya generado a Discord y al correo zjosejhoel@gmail.com
+ * POST /admin/ia/reenviar-video
+ */
+async function resendAdminPromoVideoApi(req, res) {
+  try {
+    const videoId = String((req.body && req.body.videoId) || '').trim();
+    const db = await readDB();
+    const videos = Array.isArray(db.aiVideos) ? db.aiVideos : [];
+    const target = videos.find((v) => v && v.id === videoId) || videos[0];
+
+    if (!target) {
+      return res.status(404).json({ ok: false, error: 'No se encontró el video solicitado.' });
+    }
+
+    const [discordRes, emailRes] = await Promise.all([
+      sendGeneratedVideoToDiscord(target, db.settings || {}),
+      sendGeneratedVideoByEmail(target, db.settings || {}),
+    ]);
+
+    await updateDB((data) => {
+      const found = (data.aiVideos || []).find((v) => v && v.id === target.id);
+      if (found) {
+        found.discordSent = Boolean(discordRes && discordRes.sent);
+        found.emailSent = Boolean(emailRes && emailRes.sent);
+        found.emailStatusNote =
+          (emailRes && emailRes.reason) || (emailRes && emailRes.sent ? `Enviado a ${emailRes.recipient}` : '');
+      }
+      return data;
+    });
+
+    return res.status(200).json({
+      ok: true,
+      discordSent: Boolean(discordRes && discordRes.sent),
+      emailSent: Boolean(emailRes && emailRes.sent),
+      emailStatusNote:
+        (emailRes && emailRes.reason) || (emailRes && emailRes.sent ? `Enviado a ${emailRes.recipient}` : ''),
+    });
+  } catch (error) {
+    console.error('[ADMIN resendAdminPromoVideoApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'No se pudo reenviar el video.' });
+  }
+}
+
+/**
+ * Estudio de Videos IA — Guardar correo destino, clave SMTP Gmail y clave opcional de ElevenLabs
+ * POST /admin/ia/config-correo-video
+ */
+async function saveVideoEmailConfigAction(req, res) {
+  try {
+    const body = req.body || {};
+    const videoNotificationEmail = String(body.videoNotificationEmail || 'zjosejhoel@gmail.com').trim().slice(0, 120);
+    const smtpUser = String(body.smtpUser || 'zjosejhoel@gmail.com').trim().slice(0, 120);
+    const smtpPass = String(body.smtpPass || '').trim().slice(0, 120);
+    const elevenLabsApiKey = String(body.elevenLabsApiKey || '').trim().slice(0, 160);
+
+    await updateDB((data) => {
+      if (!data.settings) data.settings = {};
+      data.settings.videoNotificationEmail = videoNotificationEmail || 'zjosejhoel@gmail.com';
+      data.settings.smtpUser = smtpUser || 'zjosejhoel@gmail.com';
+      if (smtpPass) {
+        data.settings.smtpPass = smtpPass;
+      }
+      if (elevenLabsApiKey) {
+        data.settings.elevenLabsApiKey = elevenLabsApiKey;
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `Configuración de voz IA y envío automático de videos actualizada (${videoNotificationEmail}).`
+      )}#estudio-videos-ia`
+    );
+  } catch (error) {
+    console.error('[ADMIN saveVideoEmailConfigAction ERROR]:', error);
+    return res.redirect('/admin?error=No+se+pudo+guardar+la+configuraci%C3%B3n+de+correo#estudio-videos-ia');
+  }
+}
+
+/**
+ * Estudio de Videos IA — Devuelve el progreso en vivo (1/100% a 100/100%) y tiempo de espera aproximado
+ * GET /admin/ia/progreso-video
+ */
+function getAiVideoGenerationProgressApi(_req, res) {
+  try {
+    const progress = getVideoGenerationProgress();
+    return res.status(200).json({
+      ok: true,
+      progress,
+    });
+  } catch (error) {
+    return res.status(200).json({
+      ok: true,
+      progress: {
+        active: false,
+        percent: 0,
+        fractionText: '0/100%',
+        stageLabel: 'En espera',
+        etaSeconds: 0,
+        etaText: 'Tiempo de espera: 0 segundos',
+      },
+    });
+  }
+}
+
+/**
+ * Admin & Bóveda #1 — Swap de Bóveda en 1 Clic desde un Ticket de Garantía
+ * POST /admin/garantias/swap-boveda
+ */
+async function swapVaultFromWarrantyTicketAction(req, res) {
+  const wantsJson =
+    (req.headers && req.headers.accept && req.headers.accept.includes('application/json')) ||
+    (req.headers && req.headers['content-type'] && req.headers['content-type'].includes('application/json'));
+
+  try {
+    const ticketId = String((req.body && req.body.ticketId) || '').trim();
+    const vaultSelection = String((req.body && req.body.vaultSelection) || '').trim();
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+
+    let swapResult = null;
+    await updateDB((data) => {
+      if (!Array.isArray(data.streamingVault)) data.streamingVault = [];
+      if (!Array.isArray(data.orders)) data.orders = [];
+      if (!Array.isArray(data.warrantyTickets)) data.warrantyTickets = [];
+
+      swapResult = executeTicketVaultSwap(
+        data.streamingVault,
+        data.orders,
+        data.warrantyTickets,
+        { ticketId, vaultSelection, adminNick, nowDate: new Date() }
+      );
+
+      if (swapResult && swapResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'GARANTIA_SWAP_BOVEDA',
+            `Swap 1-Clic en ticket ${swapResult.ticketCode} (${swapResult.orderCode || 'N/A'}) -> asignó ${swapResult.newEmail} (${swapResult.newProfileLabel})${swapResult.markedOldAccountEmail ? ' y marcó caída ' + swapResult.markedOldAccountEmail : ''}`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!swapResult || !swapResult.ok) {
+      const errMsg = (swapResult && swapResult.error) || 'No se pudo completar el reemplazo desde la Bóveda.';
+      if (wantsJson) return res.status(400).json({ ok: false, error: errMsg });
+      return res.redirect(`/admin?error=${encodeURIComponent(errMsg)}#tickets-garantia-admin`);
+    }
+
+    // Enviar también notificación automática a Discord del Swap de Bóveda en 1 clic
+    try {
+      const freshDb = await readDB();
+      const webhookUrl =
+        (freshDb.settings && freshDb.settings.discordWebhookUrl) || DEFAULT_DISCORD_WEBHOOK_URL;
+      if (webhookUrl && typeof fetch === 'function') {
+        fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: 'GAMERECHARGES · Garantía 1-Clic',
+            embeds: [
+              {
+                title: `🔄 Swap de Bóveda Ejecutado · ${swapResult.ticketCode}`,
+                color: 0x10b981,
+                description: `Se asignó automáticamente un nuevo perfil libre de la Bóveda para el pedido **${swapResult.orderCode || 'N/A'}**.`,
+                fields: [
+                  { name: 'Nuevo Acceso', value: `\`${swapResult.newEmail}\` (${swapResult.newProfileLabel})`, inline: true },
+                  { name: 'Atendido por', value: adminNick, inline: true },
+                  { name: 'Cuenta anterior', value: swapResult.markedOldAccountEmail || 'Sin vínculo previo', inline: false },
+                ],
+                timestamp: new Date().toISOString(),
+              },
+            ],
+          }),
+        }).catch(() => {});
+      }
+    } catch {}
+
+    if (wantsJson) {
+      return res.status(200).json({ ok: true, swap: swapResult });
+    }
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `Swap completado para ${swapResult.ticketCode}: asignado ${swapResult.newEmail} (${swapResult.newProfileLabel}). Notificado a Discord y listo para enviar por WhatsApp.`
+      )}#tickets-garantia-admin`
+    );
+  } catch (error) {
+    console.error('[ADMIN swapVaultFromWarrantyTicketAction ERROR]:', error);
+    if (wantsJson) {
+      return res.status(500).json({ ok: false, error: 'Error interno al ejecutar el Swap de Bóveda.' });
+    }
+    return res.redirect('/admin?error=Error+al+ejecutar+el+Swap+de+B%C3%B3veda#tickets-garantia-admin');
+  }
+}
+
+/**
+ * Admin & Bóveda #2 — Toggle rápido entre "A pedido (0)" y "En stock (+5)"
+ * POST /admin/catalogo/toggle-a-pedido
+ */
+async function toggleProductOnDemandStockAction(req, res) {
+  try {
+    const slug = String((req.body && req.body.slug) || '').trim().toLowerCase();
+    const mode = String((req.body && req.body.mode) || 'a_pedido').trim().toLowerCase();
+    const customStock = req.body && req.body.stockCount !== undefined ? parseInt(req.body.stockCount, 10) : NaN;
+
+    if (!slug) {
+      return res.redirect('/admin?error=Producto+inv%C3%A1lido#radar-salud-boveda');
+    }
+
+    let updatedName = slug;
+    let nextStockValue = 0;
+
+    await updateDB((data) => {
+      const prod = (data.products || []).find((p) => String(p.slug || '').toLowerCase() === slug);
+      if (!prod) return data;
+
+      updatedName = prod.name;
+      if (mode === 'a_pedido') {
+        prod.stockCount = 0;
+        prod.inStock = false;
+        prod.forceOnDemand = true;
+        nextStockValue = 0;
+      } else {
+        const restockQty = Number.isFinite(customStock) && customStock > 0 ? customStock : 5;
+        prod.stockCount = restockQty;
+        prod.inStock = true;
+        prod.forceOnDemand = false;
+        nextStockValue = restockQty;
+      }
+
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'RADAR_STOCK_PEDIDO',
+          nextStockValue === 0
+            ? `Puso "${prod.name}" en modo A PEDIDO (0 stock, pedido directo por WhatsApp).`
+            : `Repuso "${prod.name}" a stock inmediato (${nextStockValue} disp.).`
+        )
+      );
+      return data;
+    });
+
+    const msg =
+      nextStockValue === 0
+        ? `"${updatedName}" ahora figura como A PEDIDO (botón directo a WhatsApp con QR).`
+        : `"${updatedName}" repuesto a stock inmediato (${nextStockValue} disponibles).`;
+
+    return res.redirect(`/admin?notice=${encodeURIComponent(msg)}#radar-salud-boveda`);
+  } catch (error) {
+    console.error('[ADMIN toggleProductOnDemandStockAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+cambiar+estado+de+stock#radar-salud-boveda');
+  }
+}
+
+/**
+ * Admin & Bóveda #2 — Resolver o eliminar una alerta de la Lista de Espera ("Avísame por WhatsApp")
+ * POST /admin/alertas-stock/resolver
+ */
+async function resolveStockAlertAction(req, res) {
+  try {
+    const alertId = String((req.body && req.body.alertId) || '').trim();
+    const action = String((req.body && req.body.action) || 'avisado').trim().toLowerCase();
+    if (!alertId) {
+      return res.redirect('/admin?error=Alerta+inv%C3%A1lida#radar-salud-boveda');
+    }
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.stockAlerts)) return data;
+      if (action === 'delete') {
+        data.stockAlerts = data.stockAlerts.filter((a) => a && a.id !== alertId);
+      } else {
+        const found = data.stockAlerts.find((a) => a && a.id === alertId);
+        if (found) {
+          found.status = 'avisado';
+          found.notifiedAt = new Date().toISOString();
+        }
+      }
+      return data;
+    });
+
+    const noticeMsg =
+      action === 'delete'
+        ? 'Alerta eliminada de la lista de espera.'
+        : 'Alerta marcada como avisada por WhatsApp.';
+
+    return res.redirect(`/admin?notice=${encodeURIComponent(noticeMsg)}#radar-salud-boveda`);
+  } catch (error) {
+    console.error('[ADMIN resolveStockAlertAction ERROR]:', error);
+    return res.redirect('/admin?error=Error+al+actualizar+la+alerta+de+stock#radar-salud-boveda');
+  }
+}
+
+/**
+ * IA Comercial #1 — Generador IA de Pósters e Imágenes Promocionales 1080x1350 (PNG + JPG)
+ * POST /admin/ia/crear-poster
+ */
+async function createNeonBentoPosterApi(req, res) {
+  try {
+    const db = await readDB();
+    const body = req.body || {};
+    const productSlug = String(body.productSlug || '').trim();
+    const ideaPrompt = String(body.ideaPrompt || '').trim().slice(0, 260);
+    const comboSlugs = Array.isArray(body.comboSlugs)
+      ? body.comboSlugs.map((s) => String(s || '').trim()).filter(Boolean)
+      : String(body.comboSlugs || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    const isFlashSale = body.isFlashSale === true || body.isFlashSale === 'true';
+    const flashSale = isFlashSale
+      ? {
+          flashBadge: String(body.flashBadge || 'OFERTA RELÁMPAGO HOY').trim(),
+          originalPriceBs: Number(body.originalPriceBs || 0),
+          offerPriceBs: Number(body.offerPriceBs || 0),
+          offerSubtitle: String(body.offerSubtitle || '').trim(),
+        }
+      : null;
+
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], db.streamingVault || []);
+    const poster = generateNeonBentoPromoPoster({
+      productSlug,
+      comboSlugs,
+      ideaPrompt,
+      flashSale,
+      customHeadline: String(body.customHeadline || '').trim(),
+      customBadge: String(body.customBadge || '').trim(),
+      products: syncedProducts,
+      settings: db.settings || {},
+    });
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.aiPosters)) data.aiPosters = [];
+      data.aiPosters.unshift(poster);
+      if (data.aiPosters.length > 20) data.aiPosters = data.aiPosters.slice(0, 20);
+      return data;
+    });
+
+    return res.status(200).json({ ok: true, poster });
+  } catch (error) {
+    console.error('[ADMIN createNeonBentoPosterApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'No se pudo renderizar el póster 1080x1350.' });
+  }
+}
+
+/**
+ * IA Comercial #4 — Asistente IA de Respuestas Rápidas para WhatsApp en el Panel Admin
+ * POST /admin/ia/respuesta-rapida-whatsapp
+ */
+async function quickWhatsappDeliveryAssistantApi(req, res) {
+  try {
+    const db = await readDB();
+    const body = req.body || {};
+    const orderId = String(body.orderId || '').trim();
+    const ticketId = String(body.ticketId || '').trim();
+    const mode = String(body.mode || 'delivery').trim();
+    const extraInstruction = String(body.extraInstruction || '').trim().slice(0, 200);
+
+    let order = orderId
+      ? (db.orders || []).find((o) => o && (o.id === orderId || o.code === orderId)) || null
+      : null;
+    const ticket = ticketId
+      ? (db.warrantyTickets || []).find((t) => t && (t.id === ticketId || t.code === ticketId)) || null
+      : null;
+
+    if (!order && ticket && ticket.orderCode) {
+      order = (db.orders || []).find((o) => o && o.code === ticket.orderCode) || null;
+    }
+
+    // Buscar credenciales vinculadas en la Bóveda Streaming por teléfono, correo o servicio
+    let vaultMatch = null;
+    const targetPhoneDigits = String((order && order.whatsapp) || (ticket && ticket.whatsapp) || '').replace(/\D/g, '');
+    const targetLast8 = targetPhoneDigits.slice(-8);
+    const targetService = String((order && order.gameName) || (ticket && ticket.gameName) || '').toLowerCase();
+
+    if (Array.isArray(db.streamingVault)) {
+      for (const acc of db.streamingVault) {
+        if (!acc || !Array.isArray(acc.profiles)) continue;
+        const prof = acc.profiles.find((p) => {
+          if (!p) return false;
+          const pDigits = String(p.clientPhone || '').replace(/\D/g, '');
+          if (targetLast8 && pDigits && pDigits.slice(-8) === targetLast8) return true;
+          if (order && order.deliveredEmail && acc.email === order.deliveredEmail) return true;
+          return false;
+        });
+        if (prof) {
+          vaultMatch = {
+            serviceName: acc.serviceName || acc.service || targetService,
+            email: acc.email || '',
+            password: acc.password || '',
+            profileLabel: prof.label || `Perfil ${prof.profileIndex || 1}`,
+            pin: prof.pin || '',
+            expiresAt: prof.expiresAt || acc.expiresAt || '',
+          };
+          break;
+        }
+      }
+    }
+
+    const result = await draftQuickWhatsappReplyWithGemini({
+      order,
+      ticket,
+      vaultMatch,
+      settings: db.settings || {},
+      mode: ticket ? 'warranty_swap' : mode,
+      extraInstruction,
+    });
+
+    return res.status(200).json({ ok: true, ...result });
+  } catch (error) {
+    console.error('[ADMIN quickWhatsappDeliveryAssistantApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'No se pudo redactar la respuesta rápida.' });
+  }
+}
+
+/**
+ * IA Comercial #5 — Pronóstico IA de Stock para Fin de Semana + Envío opcional a Discord
+ * POST /admin/ia/pronostico-fin-de-semana
+ */
+async function getWeekendStockForecastAiApi(req, res) {
+  try {
+    const db = await readDB();
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], db.streamingVault || []);
+    const forecast = buildWeekendStockForecast({
+      orders: db.orders || [],
+      manualRenewals: db.manualRenewals || [],
+      streamingVault: db.streamingVault || [],
+      products: syncedProducts,
+      nowDate: new Date(),
+    });
+
+    const aiExtra = await generateWeekendForecastAiAdvice(forecast);
+    const sendDiscord = req.body && (req.body.sendDiscord === true || req.body.sendDiscord === 'true');
+    let discordSent = false;
+
+    if (sendDiscord) {
+      const webhookUrl =
+        (db.settings && db.settings.discordWebhookUrl) || DEFAULT_DISCORD_WEBHOOK_URL;
+      if (webhookUrl && typeof fetch === 'function') {
+        try {
+          const r = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: 'GAMERECHARGES · Pronóstico IA Stock',
+              embeds: [
+                {
+                  title: '📈 Pronóstico IA de Stock para Fin de Semana',
+                  color: 0xf59e0b,
+                  description: `**${forecast.headline}**${aiExtra.advice ? `\n\n💡 ${aiExtra.advice}` : ''}`,
+                  fields: (forecast.items || []).slice(0, 5).map((it) => ({
+                    name: it.label,
+                    value: `Lun-Jue: **${it.monThuSales}** · Finde est.: **${it.projectedWeekendNeed}** · Libres: **${it.availableStock}** · Faltan: **${it.deficitToBuy} ${it.unit}**`,
+                    inline: false,
+                  })),
+                  timestamp: new Date().toISOString(),
+                },
+              ],
+            }),
+          });
+          discordSent = Boolean(r && r.ok);
+        } catch {}
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      forecast,
+      aiAdvice: aiExtra.advice,
+      discordSent,
+    });
+  } catch (error) {
+    console.error('[ADMIN getWeekendStockForecastAiApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al calcular pronóstico de fin de semana.' });
+  }
+}
+
+/**
+ * Admin & Bóveda #7 — Calendario Visual de Vencimientos del Mes (JSON para cambio rápido de mes)
+ * GET /admin/api/calendario-vencimientos?year=2026&month=11
+ */
+async function getMonthlyRenewalsCalendarApi(req, res) {
+  try {
+    const db = await readDB();
+    const year = req.query && req.query.year ? Number(req.query.year) : null;
+    const month = req.query && req.query.month ? Number(req.query.month) : null;
+    const calendar = buildMonthlyRenewalsCalendar({
+      manualRenewals: db.manualRenewals || [],
+      streamingVault: db.streamingVault || [],
+      year,
+      month,
+      nowDate: new Date(),
+      settings: db.settings || {},
+    });
+    return res.status(200).json({ ok: true, calendar });
+  } catch (error) {
+    console.error('[ADMIN getMonthlyRenewalsCalendarApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al cargar el calendario mensual.' });
+  }
+}
+
+/**
+ * Admin & Bóveda #8 — Modo "Pedido Rápido de Mostrador / WhatsApp" en 10 Segundos (+ GamerPoints)
+ * POST /admin/pedido-rapido-mostrador
+ */
+async function executeCounterQuickOrderAction(req, res) {
+  const wantsJson =
+    (req.headers && req.headers.accept && req.headers.accept.includes('application/json')) ||
+    (req.headers && req.headers['content-type'] && req.headers['content-type'].includes('application/json'));
+
+  try {
+    const body = req.body || {};
+    const adminNick = (req.session && req.session.user && req.session.user.nick) || 'Jhoel';
+    let quickResult = null;
+
+    await updateDB((data) => {
+      quickResult = executeCounterQuickOrder(data, {
+        productSlug: body.productSlug,
+        packageId: body.packageId,
+        customerPhone: body.customerPhone,
+        customerName: body.customerName,
+        paymentMethod: body.paymentMethod || 'qr',
+        adminNick,
+        nowDate: new Date(),
+      });
+
+      if (quickResult && quickResult.ok) {
+        if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+        data.adminAuditLogs.unshift(
+          createAuditLogEntry(
+            req.session ? req.session.user : null,
+            'PEDIDO_RAPIDO_MOSTRADOR',
+            `Despacho 10s ${quickResult.order.code}: ${quickResult.order.gameName} (${quickResult.order.packageName}) · ${quickResult.order.amountBs} Bs · Cel: ${quickResult.order.whatsapp}${quickResult.claimedVault ? ' · Bóveda: ' + quickResult.claimedVault.email : ''}${quickResult.gpAwardedToUser ? ' · +' + quickResult.gpReward + ' GP' : ''}`
+          )
+        );
+      }
+      return data;
+    });
+
+    if (!quickResult || !quickResult.ok) {
+      const msg = (quickResult && quickResult.error) || 'No se pudo crear el pedido rápido.';
+      if (wantsJson) return res.status(400).json({ ok: false, error: msg });
+      return res.redirect(`/admin?error=${encodeURIComponent(msg)}#pedido-rapido-mostrador`);
+    }
+
+    if (wantsJson) {
+      return res.status(200).json(quickResult);
+    }
+    return res.redirect(
+      `/admin?notice=${encodeURIComponent(
+        `⚡ Pedido rápido ${quickResult.order.code} despachado (${quickResult.order.gameName} · ${quickResult.order.amountBs} Bs). Factura ${quickResult.invoice.invoiceNumber} lista.`
+      )}#pedido-rapido-mostrador`
+    );
+  } catch (error) {
+    console.error('[ADMIN executeCounterQuickOrderAction ERROR]:', error);
+    if (wantsJson) return res.status(500).json({ ok: false, error: 'Error interno al crear el pedido rápido.' });
+    return res.redirect('/admin?error=Error+al+procesar+el+pedido+r%C3%A1pido#pedido-rapido-mostrador');
+  }
+}
+
+/**
+ * Núcleo Operativo Unificado — Auditoría JSON pura de Usuarios, Catálogo, Bóveda (LLENA), Radar Bolivia y Persistencia 5m
+ * GET /admin/api/nucleo-operativo/auditoria
+ */
+async function getNucleoOperativoAuditApi(_req, res) {
+  try {
+    const db = await readDB();
+    const payload = buildUnifiedCoreAuditPayload(db, {
+      accion_ejecutada: 'AUDITORIA_RADAR_DIARIA',
+      modo_video: 'NO_APLICA',
+      automatico_diario_cancelado: Boolean(
+        db.settings &&
+          db.settings.dailyVideoPromptState &&
+          db.settings.dailyVideoPromptState.automatico_diario_cancelado
+      ),
+      nowDate: new Date(),
+    });
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error('[ADMIN getNucleoOperativoAuditApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al generar la auditoría del Núcleo Operativo.' });
+  }
+}
+
+/**
+ * Núcleo Operativo Unificado — Guardado Atómico Inmediato (db_temp.json -> gamerecharges_db.json + Firestore Cloud Sync)
+ * POST /admin/api/nucleo-operativo/guardar-ahora
+ */
+async function forceNucleoOperativoSaveNowApi(req, res) {
+  try {
+    await updateDBImmediate((data) => {
+      auditVaultSlotsAndStatuses(data.streamingVault || []);
+      if (!data.settings) data.settings = {};
+      data.settings.lastCoreAuditSaveAt = new Date().toISOString();
+      if (!Array.isArray(data.adminAuditLogs)) data.adminAuditLogs = [];
+      data.adminAuditLogs.unshift(
+        createAuditLogEntry(
+          req.session ? req.session.user : null,
+          'PERSISTENCIA_ATOMICA',
+          'Ejecutó guardado atómico inmediato (gamerecharges_db.json + Firestore Cloud Sync)'
+        )
+      );
+      return data;
+    }, 'manual_core_immediate_save');
+
+    await createBackup().catch(() => {});
+    const freshDb = await readDB();
+    const payload = buildUnifiedCoreAuditPayload(freshDb, {
+      accion_ejecutada: 'PERSISTENCIA_ATOMICA_INMEDIATA',
+      modo_video: 'NO_APLICA',
+      automatico_diario_cancelado: Boolean(
+        freshDb.settings &&
+          freshDb.settings.dailyVideoPromptState &&
+          freshDb.settings.dailyVideoPromptState.automatico_diario_cancelado
+      ),
+      nowDate: new Date(),
+    });
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error('[ADMIN forceNucleoOperativoSaveNowApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'Error al ejecutar el guardado atómico inmediato.' });
+  }
+}
+
+
+
+
+
+

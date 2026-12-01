@@ -7,7 +7,11 @@
  */
 
 const bcrypt = require('bcryptjs');
-const { readDB, updateDB } = require('../models/db');
+const { readDB, updateDBImmediate } = require('../models/db');
+const {
+  findExistingUserByEmailOrWhatsapp,
+  syncUserPurchaseHistoryFromOrders,
+} = require('../models/coreOrchestrator');
 const {
   calculateVipProgress,
   calculateDailyStreakPoints,
@@ -124,7 +128,7 @@ async function login(req, res) {
     const todayStr = getTodayDateString();
     let updatedUserRecord = foundUser;
 
-    await updateDB((data) => {
+    await updateDBImmediate((data) => {
       const target = data.users.find((u) => u.id === foundUser.id || u.email.toLowerCase() === rawEmail);
       if (target) {
         const diff = getDayDifference(target.lastLoginDate, todayStr);
@@ -146,13 +150,17 @@ async function login(req, res) {
         if (!Array.isArray(target.claimedMissions)) {
           target.claimedMissions = [];
         }
+        if (!Array.isArray(target.purchaseHistory)) {
+          target.purchaseHistory = [];
+        }
+        syncUserPurchaseHistoryFromOrders(target, data.orders || []);
         if (isAdminEmail(target.email) || target.role === 'admin') {
           target.role = 'admin';
         }
         updatedUserRecord = { ...target };
       }
       return data;
-    });
+    }, 'user_login');
 
     const resolvedRole =
       isAdminEmail(updatedUserRecord.email) || updatedUserRecord.role === 'admin'
@@ -275,14 +283,21 @@ async function register(req, res) {
       });
     }
 
-    const emailExists = db.users.some((u) => u.email && u.email.toLowerCase() === email);
-    if (emailExists) {
+    const duplicateMatch = findExistingUserByEmailOrWhatsapp(db.users || [], {
+      email,
+      whatsapp,
+    });
+    if (duplicateMatch) {
+      const dupError =
+        duplicateMatch.matchedBy === 'whatsapp'
+          ? 'Este número de WhatsApp ya pertenece a una cuenta registrada. Inicia sesión para conservar tu historial y saldo.'
+          : 'Este correo electrónico ya está registrado. Inicia sesión para conservar tu historial y saldo.';
       return res.status(409).render('registro', {
         title: 'Crear Cuenta · GAMERECHARGES',
         user: req.session.user || null,
         settings: db.settings,
         refQuery: rawRefCode,
-        error: 'Este correo electrónico ya está registrado. Inicia sesión.',
+        error: dupError,
       });
     }
 
@@ -326,14 +341,20 @@ async function register(req, res) {
       referralGpEarned: 0,
       savedPlayerIds: {},
       claimedMissions: [],
+      purchaseHistory: [],
       blocked: false,
       createdAt: new Date().toISOString(),
     };
 
-    await updateDB((data) => {
-      data.users.push(newUser);
+    await updateDBImmediate((data) => {
+      if (!Array.isArray(data.users)) data.users = [];
+      const raceMatch = findExistingUserByEmailOrWhatsapp(data.users, { email, whatsapp });
+      if (!raceMatch) {
+        syncUserPurchaseHistoryFromOrders(newUser, data.orders || []);
+        data.users.push(newUser);
+      }
       return data;
-    });
+    }, 'user_register');
 
     req.session.user = {
       id: newUser.id,

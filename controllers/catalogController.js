@@ -5,6 +5,20 @@
  */
 
 const { readDB, updateDB } = require('../models/db');
+const { linkPurchaseToUserHistory } = require('../models/coreOrchestrator');
+const {
+  generateOfficialInvoiceWithAI,
+  buildFeaturedFlashOffers,
+} = require('../models/invoiceGenerator');
+const {
+  verifyOfficialInvoiceCode,
+  buildRepeatPurchaseUrl,
+  checkDuplicateReceiptReference,
+  buildPurchaseStreakBannerInfo,
+  createWarrantySupportTicket,
+  buildProductShortFaqs,
+} = require('../models/storeUpgrades');
+const { recommendProductsWithAI } = require('../models/aiStoreAssist');
 const {
   calculateGamerPoints,
   calculateVipProgress,
@@ -28,6 +42,7 @@ const {
   getUserSubscriptionStatus,
   calculateMembershipDiscount,
   isCouponAllowedForSection,
+  isCustomerFirstOrder,
   calculateCouponDiscountForSection,
   formatAdminLastSeenLabel,
   calculateOrderWarrantyStatus,
@@ -86,6 +101,15 @@ const {
   formatRelativeDaysLabel,
   calculateRealReviewStats,
 } = require('../models/reviewFormatter');
+const {
+  buildOnDemandWhatsappOrder,
+  extractPlanDurationLabel,
+  calculateCustomComboQuote,
+  buildComboBuilderCatalog,
+  buildMonthlyVsAnnualComparison,
+  buildCartCrossSellSuggestions,
+  normalizeStockAlertEntry,
+} = require('../models/commercialHub');
 
 function getTodayDateString() {
   return new Date().toISOString().slice(0, 10);
@@ -181,6 +205,8 @@ function syncSessionUser(req, db) {
     gamerPoints: gp,
     dailyStreak: Number(fresh.dailyStreak || 1),
     rechargeStreak: Number(fresh.rechargeStreak || 0),
+    claimedStreakCycles: Number(fresh.claimedStreakCycles || 0),
+    claimedPwaInstallBonus: Boolean(fresh.claimedPwaInstallBonus),
     lastWheelSpin: fresh.lastWheelSpin || null,
     canSpinWheelToday: fresh.lastWheelSpin !== todayStr,
     vipProgress: calculateVipProgress(gp),
@@ -192,6 +218,7 @@ function syncSessionUser(req, db) {
     referralGpEarned: Number(fresh.referralGpEarned || 0),
     savedPlayerIds,
     savedCart: Array.isArray(fresh.savedCart) ? fresh.savedCart : [],
+    favoriteSlugs: Array.isArray(fresh.favoriteSlugs) ? fresh.favoriteSlugs : [],
     claimedMissions,
     subscription: fresh.subscription || null,
     supportPin: getOrGenerateCustomerPin(fresh),
@@ -513,6 +540,8 @@ function buildCommonLocals(db, user) {
     customerSupportPin,
     realStoreMetrics,
     formatBs,
+    buildOnDemandWhatsappOrder,
+    extractPlanDurationLabel,
     VIP_GOAL_GP,
     getVipTier,
   };
@@ -539,6 +568,32 @@ async function renderHome(req, res) {
     const reviewStats = calculateRealReviewStats(db.reviews || []);
     const annualPlansShowcase = buildAnnualPlansShowcase(allProds, common.exchangeRate);
     const lastDeliveryStats = computeLastRealDeliveryStats(db);
+    const featuredFlashOffers = buildFeaturedFlashOffers(allProds, common.exchangeRate, 6);
+    const searchableCatalog = allProds.map((p) => {
+      const pkgs = Array.isArray(p.packages) ? p.packages.filter((pk) => Number(pk.priceBs) > 0) : [];
+      const minBs = pkgs.length > 0 ? Math.min(...pkgs.map((pk) => Number(pk.priceBs))) : 0;
+      return {
+        slug: p.slug,
+        name: p.name,
+        category: p.category || '',
+        section: p.section || 'games',
+        image: p.image || '',
+        minPriceBs: Number(minBs.toFixed(2)),
+        minPriceUsd: Number((minBs / (common.exchangeRate || 12.3)).toFixed(2)),
+        stockCount: typeof p.stockCount === 'number' ? p.stockCount : null,
+        packagesText: pkgs.map((pk) => pk.name).join(' · ').slice(0, 220),
+      };
+    });
+
+    const purchaseStreakInfo = buildPurchaseStreakBannerInfo(user, db.orders || [], 3, 5);
+    const homeMissions = user
+      ? buildUserMissions(
+          user,
+          (db.orders || []).filter((o) => o.userId === user.id || o.userEmail === user.email)
+        )
+      : [];
+
+    const comboBuilderCatalog = buildComboBuilderCatalog(allProds, common.exchangeRate);
 
     return res.render('index', {
       title: 'GAMERECHARGES - Recargas de videojuegos en Bolivia',
@@ -549,8 +604,13 @@ async function renderHome(req, res) {
       accountLoginProducts,
       softwareProducts,
       servicesProducts,
+      featuredFlashOffers,
+      searchableCatalog,
       annualPlansShowcase,
+      comboBuilderCatalog,
       lastDeliveryStats,
+      purchaseStreakInfo,
+      homeMissions,
       recentProofs,
       realProofs: recentProofs,
       reviewStats,
@@ -705,6 +765,39 @@ async function renderProductDetail(req, res) {
           }
         : null;
 
+    const repeatOrderParam = req.query.repeatOrder ? String(req.query.repeatOrder).trim() : '';
+    const repeatPkgIdParam = req.query.packageId ? String(req.query.packageId).trim() : '';
+    const repeatPkgNameParam = req.query.packageName ? String(req.query.packageName).trim() : '';
+    const repeatWhatsappParam = req.query.whatsapp ? String(req.query.whatsapp).trim() : '';
+
+    let matchedRepeatPackage = null;
+    if (repeatPkgIdParam) {
+      matchedRepeatPackage = enrichedPackages.find(
+        (p) => String(p.id || '').trim() === repeatPkgIdParam
+      );
+    }
+    if (!matchedRepeatPackage && repeatPkgNameParam) {
+      const targetLower = repeatPkgNameParam.toLowerCase();
+      matchedRepeatPackage =
+        enrichedPackages.find((p) => String(p.name || '').trim().toLowerCase() === targetLower) ||
+        enrichedPackages.find((p) => String(p.name || '').trim().toLowerCase().includes(targetLower));
+    }
+
+    const repeatOrderInfo =
+      repeatOrderParam || repeatPkgNameParam || matchedRepeatPackage
+        ? {
+            active: true,
+            orderCode: repeatOrderParam,
+            packageName: (matchedRepeatPackage && matchedRepeatPackage.name) || repeatPkgNameParam,
+            playerId: req.query.playerId ? String(req.query.playerId).trim() : '',
+          }
+        : null;
+
+    const monthlyVsAnnualComparison = buildMonthlyVsAnnualComparison(
+      { ...game, packages: enrichedPackages },
+      usdRateNow
+    );
+
     return res.render('producto', {
       title: `${game.name} · Recargas en GAMERECHARGES`,
       user,
@@ -715,15 +808,22 @@ async function renderProductDetail(req, res) {
       answeredProductQuestions,
       netflixAnnualSavings,
       profileVsFullComparison,
+      monthlyVsAnnualComparison,
+      buildOnDemandWhatsappOrder,
+      extractPlanDurationLabel,
       productLastDelivery,
       giftCardTemplates: GIFT_CARD_TEMPLATES,
       renewSameAccountInfo,
+      repeatOrderInfo,
       preselectedPlayerId: renewEmailParam
         ? `RENOVAR MISMA CUENTA: ${renewEmailParam}`
         : req.query.playerId
         ? String(req.query.playerId).trim()
         : '',
-      preselectedPackageId: req.query.packageId ? String(req.query.packageId).trim() : '',
+      preselectedWhatsapp: repeatWhatsappParam || (user && user.whatsapp ? String(user.whatsapp) : ''),
+      preselectedPackageId: matchedRepeatPackage
+        ? String(matchedRepeatPackage.id)
+        : repeatPkgIdParam,
       settings: db.settings,
       game,
       currencyPackages,
@@ -744,7 +844,10 @@ async function renderProductDetail(req, res) {
       todayDateDisplay: getReferenceDateParts().ddmmyy,
       reviews: (db.reviews || []).filter(r => r.gameName === game.name || !r.gameName),
       coupons: (db.coupons || []).filter((c) => c.active),
-      isCouponAllowed: isCouponAllowedForSection(game.section),
+      isCouponAllowed:
+        isCouponAllowedForSection(game.section) ||
+        (db.coupons || []).some((c) => c && c.active && String(c.allowedCategory || '') === 'games'),
+      productFaqs: buildProductShortFaqs(game, db.settings),
       adminLastSeenLabel: formatAdminLastSeenLabel(
         db.settings && db.settings.lastAdminSeenAt,
         (db.settings && db.settings.cashierName) || 'Jhoel'
@@ -907,15 +1010,6 @@ async function createOrder(req, res) {
       }
     }
 
-    // Idea 10: Si enviaron un cupón, verificar que NO sea un videojuego
-    if (rawCouponCode && !isCouponAllowedForSection(game.section)) {
-      return res.redirect(
-        `/juego/${game.slug}?orderError=${encodeURIComponent(
-          'Los cupones de descuento aplican para todos los catálogos MENOS videojuegos (válidos en Streaming, Software, Gift Cards y Páginas Web).'
-        )}`
-      );
-    }
-
     // Calcular monto esperado para validar el comprobante (aplicando Precio Mayorista si es Revendedor Oficial — Idea 2)
     const currentUserInDb = db.users.find(
       (u) => u.id === req.session.user.id || u.email === req.session.user.email
@@ -936,16 +1030,26 @@ async function createOrder(req, res) {
       packageType: pkg.type,
     });
 
-    if (rawCouponCode && isCouponAllowedForSection(game.section)) {
+    const buyerIsFirstOrderPreview = isCustomerFirstOrder(db.orders || [], {
+      userId: currentUserInDb ? currentUserInDb.id : null,
+      email: currentUserInDb ? currentUserInDb.email : null,
+      whatsapp: whatsapp || (currentUserInDb ? currentUserInDb.whatsapp : ''),
+    });
+
+    if (rawCouponCode) {
       const matchedPreviewCoupon = (db.coupons || []).find((c) => c.code === rawCouponCode && c.active);
       const previewCouponRes = calculateCouponDiscountForSection({
         coupon: matchedPreviewCoupon,
         subtotalBs: previewBreakdown.finalPriceBs,
         section: game.section,
+        isFirstOrder: buyerIsFirstOrderPreview,
       });
-      if (previewCouponRes.ok) {
-        previewBreakdown.finalPriceBs = previewCouponRes.finalPriceBs;
+      if (!previewCouponRes.ok) {
+        return res.redirect(
+          `/juego/${game.slug}?orderError=${encodeURIComponent(previewCouponRes.error || 'Cupón no válido para este pedido.')}`
+        );
       }
+      previewBreakdown.finalPriceBs = previewCouponRes.finalPriceBs;
     }
 
     let aiVerificationResult = null;
@@ -1028,15 +1132,21 @@ async function createOrder(req, res) {
       breakdown.isResellerOrder = resellerCheck.isReseller;
       breakdown.resellerTierName = resellerCheck.isReseller ? resellerCheck.tier.name : null;
 
-      // Idea 10: Aplicar cupón manual si corresponde (SOLO categorías que NO sean videojuegos)
+      // #6: Aplicar cupón verificando categoría permitida y primer pedido en el servidor
       let couponDiscountBs = 0;
       let appliedCouponCode = null;
-      if (rawCouponCode && isCouponAllowedForSection(game.section)) {
+      if (rawCouponCode) {
         const dbCoupon = (data.coupons || []).find((c) => c.code === rawCouponCode && c.active);
+        const buyerIsFirstOrderCommit = isCustomerFirstOrder(data.orders || [], {
+          userId: userInDb ? userInDb.id : null,
+          email: userInDb ? userInDb.email : null,
+          whatsapp: whatsapp || (userInDb ? userInDb.whatsapp : ''),
+        });
         const cpnCalc = calculateCouponDiscountForSection({
           coupon: dbCoupon,
           subtotalBs: breakdown.finalPriceBs,
           section: game.section,
+          isFirstOrder: buyerIsFirstOrderCommit,
         });
         if (cpnCalc.ok && dbCoupon) {
           couponDiscountBs = cpnCalc.discountBs;
@@ -1273,6 +1383,15 @@ async function createOrder(req, res) {
       };
 
       data.orders.unshift(createdOrderRecord);
+      const linkedBuyer = (data.users || []).find(
+        (u) =>
+          (createdOrderRecord.userId && u.id === createdOrderRecord.userId) ||
+          (createdOrderRecord.userEmail &&
+            String(u.email || '').toLowerCase() === String(createdOrderRecord.userEmail).toLowerCase())
+      );
+      if (linkedBuyer) {
+        linkPurchaseToUserHistory(linkedBuyer, createdOrderRecord);
+      }
       return data;
     });
 
@@ -1764,6 +1883,15 @@ async function createCreditTopupOrder(req, res) {
       };
 
       data.orders.unshift(createdOrderRecord);
+      const linkedTopupUser = (data.users || []).find(
+        (u) =>
+          (createdOrderRecord.userId && u.id === createdOrderRecord.userId) ||
+          (createdOrderRecord.userEmail &&
+            String(u.email || '').toLowerCase() === String(createdOrderRecord.userEmail).toLowerCase())
+      );
+      if (linkedTopupUser) {
+        linkPurchaseToUserHistory(linkedTopupUser, createdOrderRecord);
+      }
       return data;
     });
 
@@ -1809,6 +1937,24 @@ async function verifyReceiptAiApi(req, res) {
       imageDataUrl,
       expectedAmountBs,
     });
+
+    if (verification && verification.detectedReference) {
+      const db = await readDB().catch(() => ({ orders: [] }));
+      const dup = checkDuplicateReceiptReference(db.orders || [], verification.detectedReference);
+      if (dup.isDuplicate) {
+        verification.isDuplicateReference = true;
+        verification.duplicateOrderCode = dup.matchedOrderCode;
+        verification.isValid = false;
+        if (!Array.isArray(verification.rejectionReasons)) {
+          verification.rejectionReasons = [];
+        }
+        const dupMsg = `Referencia de pago duplicada: el código "${verification.detectedReference}" ya fue registrado en el pedido ${dup.matchedOrderCode}.`;
+        if (!verification.rejectionReasons.includes(dupMsg)) {
+          verification.rejectionReasons.push(dupMsg);
+        }
+        verification.summaryMessage = `⚠️ ALERTA ANTI-FRAUDE: ${dupMsg}`;
+      }
+    }
 
     return res.status(200).json({
       ok: true,
@@ -1873,6 +2019,11 @@ async function renderOrderReceipt(req, res) {
 
     const signature = generateReceiptSignature(order);
     const proof = buildRealPurchaseProof(order);
+    const orderWarrantyTickets = (Array.isArray(db.warrantyTickets) ? db.warrantyTickets : []).filter(
+      (t) =>
+        String(t.orderId || '') === String(order.id || '') ||
+        String(t.orderCode || '').toUpperCase() === String(order.code || '').toUpperCase()
+    );
 
     return res.render('recibo', {
       title: `Comprobante Digital ${order.code} · GAMERECHARGES`,
@@ -1881,6 +2032,9 @@ async function renderOrderReceipt(req, res) {
       order,
       signature,
       proof,
+      orderWarrantyTickets,
+      receiptNotice: req.query.notice || null,
+      receiptError: req.query.error || null,
       formatBs,
       VIP_GOAL_GP,
       getVipTier,
@@ -1917,6 +2071,7 @@ async function renderProfilePage(req, res) {
         ...o,
         credentialParts: credParts,
         renewSameAccountUrl,
+        repeatPurchaseUrl: buildRepeatPurchaseUrl(o, user.whatsapp),
         profileWarrantyView: formatOrderCredentialsForCustomerProfile(o, adminPhoneClean),
         warrantyReportUrl: buildResellerWarrantyReportUrl(o, '', adminPhoneClean),
         sameIdRechargeCount: countPlayerIdRecharges(db.orders || [], o.playerId),
@@ -1925,17 +2080,32 @@ async function renderProfilePage(req, res) {
     const lastCompletedGameOrder = myOrders.find(
       (o) => o.status === 'entregado' && o.gameSlug && o.gameSlug !== 'creditos' && o.gameSlug !== 'membresia-vip'
     );
+    const lastRepeatPurchaseUrl = lastCompletedGameOrder
+      ? buildRepeatPurchaseUrl(lastCompletedGameOrder, user.whatsapp)
+      : null;
     const myGiftCodes = db.giftCodes.filter(
       (g) => g.buyerId === user.id || g.buyerEmail === user.email
     );
     const userMissions = buildUserMissions(user, myOrders);
     const resellerStatus = getResellerStatusAndTier(user, db.orders || []);
+    const purchaseStreakInfo = buildPurchaseStreakBannerInfo(user, db.orders || [], 3, 5);
+    const myWarrantyTickets = (Array.isArray(db.warrantyTickets) ? db.warrantyTickets : []).filter(
+      (t) =>
+        (t.userId && String(t.userId) === String(user.id)) ||
+        (t.userEmail && user.email && String(t.userEmail).toLowerCase() === String(user.email).toLowerCase())
+    );
+    const favSlugsSet = new Set(Array.isArray(user.favoriteSlugs) ? user.favoriteSlugs : []);
+    const favoriteProducts = (db.products || []).filter((p) => p && favSlugsSet.has(p.slug));
 
     return res.render('perfil', {
       title: `Mi Perfil Gamer (${user.nick}) · GAMERECHARGES`,
       user,
       resellerStatus,
+      purchaseStreakInfo,
+      myWarrantyTickets,
+      favoriteProducts,
       lastCompletedGameOrder: lastCompletedGameOrder || null,
+      lastRepeatPurchaseUrl,
       settings: db.settings,
       products: db.products,
       myOrders,
@@ -2268,7 +2438,7 @@ async function purchaseMembership(req, res) {
 
       // Registrar también en el historial de pedidos
       const orderCode = `#SUB-${Math.floor(1000 + Math.random() * 9000)}`;
-      data.orders.unshift({
+      const subOrderRecord = {
         id: `ord-${Date.now()}`,
         code: orderCode,
         userId: userRecord.id,
@@ -2303,7 +2473,9 @@ async function purchaseMembership(req, res) {
         adminQrUrl: null,
         createdAt: new Date(now).toISOString(),
         deliveredAt: new Date(now).toISOString(),
-      });
+      };
+      data.orders.unshift(subOrderRecord);
+      linkPurchaseToUserHistory(userRecord, subOrderRecord);
 
       return data;
     });
@@ -2410,11 +2582,6 @@ async function validateCouponApi(req, res) {
       }
     }
 
-    if (!isCouponAllowedForSection(section)) {
-      const msg = 'Los cupones promocionales aplican en Streaming, Software, Gift Cards y Páginas Web (no aplican en videojuegos).';
-      return res.status(400).json({ ok: false, error: msg, message: msg });
-    }
-
     const coupons = Array.isArray(db.coupons) ? db.coupons : [];
     const coupon = coupons.find((c) => c.code === rawCode);
 
@@ -2423,10 +2590,19 @@ async function validateCouponApi(req, res) {
       return res.status(404).json({ ok: false, error: msg, message: msg });
     }
 
+    const sessionUser = req.session && req.session.user ? req.session.user : null;
+    const rawWa = req.body && req.body.whatsapp ? String(req.body.whatsapp).trim() : '';
+    const isFirstOrder = isCustomerFirstOrder(db.orders || [], {
+      userId: sessionUser ? sessionUser.id : null,
+      email: sessionUser ? sessionUser.email : null,
+      whatsapp: rawWa || (sessionUser ? sessionUser.whatsapp : ''),
+    });
+
     const calc = calculateCouponDiscountForSection({
       coupon,
       subtotalBs,
       section,
+      isFirstOrder,
     });
 
     if (!calc.ok) {
@@ -2459,6 +2635,17 @@ async function renderCartPage(req, res) {
 
     const activeUser = req.session && req.session.user ? req.session.user : null;
     const userSubscription = activeUser ? getUserSubscriptionStatus(activeUser) : null;
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+    const syncedForCrossSell = syncPublicProductsStockWithVault(
+      db.products || [],
+      db.streamingVault || []
+    );
+    const cartCrossSellSuggestions = buildCartCrossSellSuggestions(
+      syncedForCrossSell,
+      [],
+      usdRate,
+      6
+    );
 
     return res.render('carrito', {
       title: 'Carrito de Compras Multi-Recarga · GAMERECHARGES',
@@ -2466,6 +2653,8 @@ async function renderCartPage(req, res) {
       userSubscription,
       products: db.products,
       settings: db.settings,
+      exchangeRate: usdRate,
+      cartCrossSellSuggestions,
       OFFICIAL_QR_IMAGE_PATH,
       OFFICIAL_QR_RECIPIENT,
       OFFICIAL_QR_ACCOUNT_LABEL,
@@ -2568,16 +2757,21 @@ async function checkoutCart(req, res) {
       return sendCartError('No se encontraron productos válidos en tu carrito.');
     }
 
+    const usdRate = Number((db.settings && db.settings.usdExchangeRate) || 12.3);
+    const comboQuote = calculateCustomComboQuote(validatedItems, usdRate);
+    const comboDiscountBs = Number(comboQuote.discountBs || 0);
+
     let couponDiscountBs = 0;
     let matchedCoupon = null;
     if (couponCode) {
       const c = (db.coupons || []).find((cp) => cp.code === couponCode && cp.active);
       if (c && subtotalBs >= Number(c.minPurchaseBs || 0)) {
         matchedCoupon = c;
+        const baseAfterCombo = Math.max(0, subtotalBs - comboDiscountBs);
         if (c.discountType === 'percentage') {
-          couponDiscountBs = Number(((subtotalBs * Number(c.discountValue || 0)) / 100).toFixed(2));
+          couponDiscountBs = Number(((baseAfterCombo * Number(c.discountValue || 0)) / 100).toFixed(2));
         } else {
-          couponDiscountBs = Math.min(subtotalBs, Number(c.discountValue || 0));
+          couponDiscountBs = Math.min(baseAfterCombo, Number(c.discountValue || 0));
         }
       }
     }
@@ -2585,13 +2779,16 @@ async function checkoutCart(req, res) {
     let gpUsed = 0;
     let gpDiscountBs = 0;
     if (activeUser && redeemGp && activeUser.gamerPoints > 0) {
-      const maxDiscountPossible = Math.max(0, subtotalBs - couponDiscountBs);
+      const maxDiscountPossible = Math.max(0, subtotalBs - comboDiscountBs - couponDiscountBs);
       const gpBreakdown = calculateDiscountFromGP(activeUser.gamerPoints, maxDiscountPossible);
       gpUsed = gpBreakdown.gpUsed;
       gpDiscountBs = gpBreakdown.discountBs;
     }
 
-    const finalTotalBs = Math.max(0, Number((subtotalBs - couponDiscountBs - gpDiscountBs).toFixed(2)));
+    const finalTotalBs =
+      subtotalBs > 0
+        ? Math.max(0.5, Number((subtotalBs - comboDiscountBs - couponDiscountBs - gpDiscountBs).toFixed(2)))
+        : 0;
 
     if (paymentMethod === 'credits') {
       if (!activeUser) {
@@ -2606,6 +2803,16 @@ async function checkoutCart(req, res) {
     if ((paymentMethod === 'qr' || paymentMethod === 'binance') && receiptBase64) {
       const saved = saveBase64ReceiptImage(receiptBase64);
       if (saved) receiptImagePath = saved.publicUrl;
+      if (paymentMethod === 'qr' && (!aiVerification || !aiVerification.detectedAmountBs)) {
+        try {
+          aiVerification = await verifyReceiptWithGemini({
+            imageDataUrl: receiptBase64,
+            expectedAmountBs: finalTotalBs,
+          });
+        } catch (vErr) {
+          console.warn('[CART RECEIPT VISION NOTICE]:', vErr.message);
+        }
+      }
     }
 
     const createdOrderCodes = [];
@@ -2640,7 +2847,7 @@ async function checkoutCart(req, res) {
         createdOrderCodes.push(orderCode);
 
         // 100% MANUAL: Todas las órdenes del carrito entran como 'pendiente' para entrega manual por el Admin
-        data.orders.unshift({
+        const cartOrderObj = {
           id: `ord-cart-${Date.now()}-${idx}`,
           code: orderCode,
           userId: activeUser ? activeUser.id : null,
@@ -2657,6 +2864,8 @@ async function checkoutCart(req, res) {
           originalPriceBs: item.priceBs,
           flashDiscountPct: 0,
           flashDiscountBs: 0,
+          comboTierLabel: comboQuote.hasComboDiscount ? comboQuote.tierLabel : null,
+          comboDiscountBs: Number((comboDiscountBs * itemFraction).toFixed(2)),
           discountBs: Number((item.priceBs - itemFinalBs).toFixed(2)),
           gpUsed: Math.round(gpUsed * itemFraction),
           amountBs: itemFinalBs,
@@ -2688,7 +2897,11 @@ async function checkoutCart(req, res) {
           adminQrUrl: null,
           createdAt: nowIso,
           deliveredAt: null,
-        });
+        };
+        data.orders.unshift(cartOrderObj);
+        if (userInDb) {
+          linkPurchaseToUserHistory(userInDb, cartOrderObj);
+        }
       });
 
       return data;
@@ -3654,6 +3867,558 @@ async function trackStoreInteractionApi(req, res) {
   }
 }
 
+/**
+ * Genera y persiste una Factura / Ticket Oficial con IA (@google/genai)
+ * Soporta tanto pedidos reales existentes (por orderCode/orderId) como ventas manuales del Admin
+ * POST /api/ai/generate-invoice
+ */
+async function generateInvoiceAiApi(req, res) {
+  try {
+    const body = req.body || {};
+    const db = await readDB();
+    const existingInvoices = Array.isArray(db.invoices) ? db.invoices : [];
+    const sessionUser = req.session && req.session.user ? req.session.user : null;
+    const isAdminSession = Boolean(
+      sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'subadmin')
+    );
+
+    if (body.manual) {
+      if (!isAdminSession) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Solo administradores pueden emitir facturas manuales libres.',
+        });
+      }
+      const productName = String(body.productName || '').trim();
+      const amountBs = Number(body.amountBs || 0);
+      if (!productName || !Number.isFinite(amountBs) || amountBs <= 0) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Ingresa el nombre del producto y un monto válido mayor a 0 Bs.',
+        });
+      }
+
+      const invoice = await generateOfficialInvoiceWithAI({
+        manualInput: {
+          customerName: String(body.customerName || 'Cliente WhatsApp').trim(),
+          customerWhatsapp: String(body.customerWhatsapp || '').trim(),
+          customerEmail: String(body.customerEmail || '').trim(),
+          playerId: String(body.playerId || '').trim(),
+          productName,
+          packageName: String(body.packageName || 'Plan Oficial').trim(),
+          quantity: Math.max(1, Number(body.quantity || 1)),
+          amountBs,
+          discountBs: Math.max(0, Number(body.discountBs || 0)),
+          paymentMethod: String(body.paymentMethod || 'qr').trim(),
+          reference: String(body.reference || '').trim(),
+          statusLabel: String(body.statusLabel || 'PAGADO Y ENTREGADO').trim(),
+          category: String(body.category || 'digital').trim(),
+          orderCode: String(body.orderCode || '').trim() || undefined,
+          cashierName: (sessionUser && sessionUser.nick) || (db.settings && db.settings.cashierName) || 'Jhoel',
+        },
+        settings: db.settings || {},
+        existingInvoices,
+      });
+
+      await updateDB((data) => {
+        if (!Array.isArray(data.invoices)) data.invoices = [];
+        data.invoices.unshift(invoice);
+        if (data.invoices.length > 500) data.invoices = data.invoices.slice(0, 500);
+        return data;
+      });
+
+      return res.status(200).json({ ok: true, invoice });
+    }
+
+    const rawCode = String(body.orderCode || '').trim().toUpperCase();
+    const cleanCode = rawCode.replace(/^#/, '');
+    const withHash = cleanCode ? `#${cleanCode}` : '';
+    const orderId = String(body.orderId || '').trim();
+
+    const order = (db.orders || []).find((o) => {
+      if (orderId && String(o.id) === orderId) return true;
+      const codeUpper = String(o.code || '').toUpperCase();
+      return Boolean(cleanCode && (codeUpper === withHash || codeUpper === cleanCode));
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        ok: false,
+        error: 'Pedido no encontrado para emitir la factura oficial.',
+      });
+    }
+
+    if (order.invoice && !body.forceRegenerate) {
+      return res.status(200).json({ ok: true, invoice: order.invoice, cached: true });
+    }
+
+    const invoice = await generateOfficialInvoiceWithAI({
+      order,
+      settings: db.settings || {},
+      existingInvoices,
+    });
+
+    await updateDB((data) => {
+      const targetOrder = (data.orders || []).find((o) => String(o.id) === String(order.id));
+      if (targetOrder) {
+        targetOrder.invoice = invoice;
+      }
+      if (!Array.isArray(data.invoices)) data.invoices = [];
+      const existingIdx = data.invoices.findIndex((i) => i.invoiceNumber === invoice.invoiceNumber);
+      if (existingIdx >= 0) {
+        data.invoices[existingIdx] = invoice;
+      } else {
+        data.invoices.unshift(invoice);
+        if (data.invoices.length > 500) data.invoices = data.invoices.slice(0, 500);
+      }
+      return data;
+    });
+
+    return res.status(200).json({ ok: true, invoice });
+  } catch (error) {
+    console.error('[CATALOG generateInvoiceAiApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'No se pudo generar la factura oficial.' });
+  }
+}
+
+/**
+ * Verificador Oficial de Facturas (GET /verificar-factura)
+ */
+async function renderVerifyInvoicePage(req, res) {
+  try {
+    const db = await readDB();
+    const user = syncSessionUser(req, db);
+    const initialCode = req.query && req.query.code ? String(req.query.code).trim() : '';
+    const initialResult = initialCode ? verifyOfficialInvoiceCode(db, initialCode) : null;
+
+    return res.render('verificar-factura', {
+      title: 'Verificador Oficial de Facturas · GAMERECHARGES Bolivia',
+      user,
+      settings: db.settings,
+      initialCode,
+      initialResult,
+    });
+  } catch (error) {
+    console.error('[CATALOG renderVerifyInvoicePage ERROR]:', error);
+    return res.redirect('/');
+  }
+}
+
+/**
+ * API Pública de Verificación de Facturas (GET /api/facturas/verificar?code=FAC-...)
+ */
+async function verifyInvoiceApi(req, res) {
+  try {
+    const rawCode = req.query && req.query.code ? String(req.query.code).trim() : '';
+    const db = await readDB();
+    const result = verifyOfficialInvoiceCode(db, rawCode);
+    return res.status(200).json({ ok: true, ...result });
+  } catch (error) {
+    console.error('[CATALOG verifyInvoiceApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      found: false,
+      error: 'Error al consultar la factura oficial. Intenta nuevamente.',
+    });
+  }
+}
+
+/**
+ * 2.1 — Reclama el bono de +5.00 Bs de saldo gratis por completar un ciclo de Racha de Compras (POST /perfil/reclamar-racha)
+ */
+async function claimPurchaseStreakBonus(req, res) {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.redirect('/login?error=Inicia+sesi%C3%B3n+para+reclamar+tu+bono+de+racha');
+    }
+    const rawRedirect = req.body && req.body.redirectTo ? String(req.body.redirectTo).trim() : '/perfil';
+    const safeRedirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/perfil';
+
+    let errorMsg = null;
+    let creditedBs = 0;
+
+    await updateDB((data) => {
+      const userRecord = (data.users || []).find(
+        (u) => u.id === req.session.user.id || u.email === req.session.user.email
+      );
+      if (!userRecord) {
+        errorMsg = 'Cuenta no encontrada.';
+        return data;
+      }
+      const streakInfo = buildPurchaseStreakBannerInfo(userRecord, data.orders || [], 3, 5);
+      if (!streakInfo.canClaimStreakBonus) {
+        errorMsg = `Aún te faltan ${streakInfo.ordersRemaining} compra(s) entregada(s) para desbloquear tu próximo bono de +${streakInfo.bonusRewardBs} Bs.`;
+        return data;
+      }
+
+      creditedBs = streakInfo.bonusRewardBs;
+      userRecord.claimedStreakCycles = Number(userRecord.claimedStreakCycles || 0) + 1;
+      userRecord.credits = Number((Number(userRecord.credits || 0) + creditedBs).toFixed(2));
+      return data;
+    });
+
+    const freshDb = await readDB();
+    syncSessionUser(req, freshDb);
+
+    const sep = safeRedirect.includes('?') ? '&' : '?';
+    if (errorMsg) {
+      return res.redirect(`${safeRedirect}${sep}error=${encodeURIComponent(errorMsg)}`);
+    }
+    return res.redirect(
+      `${safeRedirect}${sep}notice=${encodeURIComponent(
+        `🎉 ¡Bono de Racha reclamado! Se acreditaron +${creditedBs.toFixed(2)} Bs gratis a tu Billetera.`
+      )}`
+    );
+  } catch (error) {
+    console.error('[CATALOG claimPurchaseStreakBonus ERROR]:', error);
+    return res.redirect('/perfil?error=No+se+pudo+reclamar+el+bono+de+racha');
+  }
+}
+
+/**
+ * 2.2 — Centro de Garantía y Soporte en 1 Clic (POST /garantia/reportar)
+ * Crea un ticket de garantía vinculado a un pedido real (#GR-XXXX) que aparece al instante en /admin.
+ */
+async function submitWarrantySupportTicket(req, res) {
+  try {
+    const wantsJson =
+      (req.headers && req.headers['content-type'] && req.headers['content-type'].includes('application/json')) ||
+      (req.headers && req.headers.accept && req.headers.accept.includes('application/json'));
+
+    const rawOrderId = req.body && req.body.orderId ? String(req.body.orderId).trim() : '';
+    const rawOrderCode = req.body && req.body.orderCode ? String(req.body.orderCode).trim().toUpperCase() : '';
+    const cleanCode = rawOrderCode.replace(/^#/, '');
+    const withHash = cleanCode ? `#${cleanCode}` : '';
+    const receiptSig = req.body && req.body.receiptSignature ? String(req.body.receiptSignature).trim() : '';
+    const issueType = req.body && req.body.issueType ? String(req.body.issueType).trim() : 'caida_cuenta';
+    const description = req.body && req.body.description ? String(req.body.description).trim() : '';
+    const contactWhatsapp = req.body && req.body.whatsapp ? String(req.body.whatsapp).trim() : '';
+    const rawRedirect = req.body && req.body.redirectTo ? String(req.body.redirectTo).trim() : '/perfil';
+    const safeRedirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/perfil';
+
+    const db = await readDB();
+    const sessionUser = syncSessionUser(req, db);
+
+    const order = (db.orders || []).find((o) => {
+      if (rawOrderId && String(o.id || '') === rawOrderId) return true;
+      const c = String(o.code || '').toUpperCase();
+      return Boolean(cleanCode && (c === withHash || c === cleanCode));
+    });
+
+    const fail = (msg, statusCode = 400) => {
+      if (wantsJson) {
+        return res.status(statusCode).json({ ok: false, error: msg });
+      }
+      const sep = safeRedirect.includes('?') ? '&' : '?';
+      return res.redirect(`${safeRedirect}${sep}error=${encodeURIComponent(msg)}`);
+    };
+
+    if (!order) {
+      return fail('No encontramos el pedido indicado para abrir el ticket de garantía.', 404);
+    }
+
+    // Control de autorización: dueño del pedido autenticado, administrador, o firma válida del ticket digital
+    const isAdmin = Boolean(sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'subadmin'));
+    const isOwner = Boolean(
+      sessionUser &&
+        ((order.userId && String(order.userId) === String(sessionUser.id)) ||
+          (order.userEmail &&
+            sessionUser.email &&
+            String(order.userEmail).toLowerCase() === String(sessionUser.email).toLowerCase()))
+    );
+    const expectedSig = generateReceiptSignature(order);
+    const hasValidReceiptSignature = Boolean(receiptSig && expectedSig && receiptSig === expectedSig);
+
+    if (!isAdmin && !isOwner && !hasValidReceiptSignature) {
+      return fail('Inicia sesión con tu cuenta o abre el reporte directamente desde tu recibo oficial.', 403);
+    }
+
+    const ticketResult = createWarrantySupportTicket({
+      order,
+      user: sessionUser,
+      issueType,
+      description,
+      contactWhatsapp,
+    });
+
+    if (!ticketResult.ok) {
+      return fail(ticketResult.error || 'No se pudo registrar el ticket de garantía.', 400);
+    }
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.warrantyTickets)) data.warrantyTickets = [];
+      data.warrantyTickets.unshift(ticketResult.ticket);
+      if (data.warrantyTickets.length > 300) {
+        data.warrantyTickets = data.warrantyTickets.slice(0, 300);
+      }
+      return data;
+    });
+
+    if (wantsJson) {
+      return res.status(200).json({ ok: true, ticket: ticketResult.ticket });
+    }
+
+    const sep = safeRedirect.includes('?') ? '&' : '?';
+    return res.redirect(
+      `${safeRedirect}${sep}notice=${encodeURIComponent(
+        `🛡️ Ticket de Garantía ${ticketResult.ticket.ticketCode} creado y enviado a Caja (${order.code}). Jhoel revisará tu caso al instante.`
+      )}`
+    );
+  } catch (error) {
+    console.error('[CATALOG submitWarrantySupportTicket ERROR]:', error);
+    return res.redirect('/perfil?error=Error+al+crear+el+ticket+de+garant%C3%ADa');
+  }
+}
+
+/**
+ * #14 — Lista de Favoritos: agrega o quita un producto de la cuenta del usuario (POST /api/favoritos/toggle)
+ */
+async function toggleUserFavoriteApi(req, res) {
+  try {
+    const rawSlug = String((req.body && req.body.slug) || '').trim().toLowerCase();
+    if (!rawSlug || rawSlug.length > 80 || !/^[a-z0-9-]+$/.test(rawSlug)) {
+      return res.status(400).json({ ok: false, error: 'Producto inválido.' });
+    }
+
+    const db = await readDB();
+    const sessionUser = syncSessionUser(req, db);
+    const existsProd = (db.products || []).some((p) => p && String(p.slug || '').toLowerCase() === rawSlug);
+    if (!existsProd) {
+      return res.status(404).json({ ok: false, error: 'Producto no encontrado.' });
+    }
+
+    if (!sessionUser) {
+      return res.status(200).json({ ok: true, authenticated: false, slug: rawSlug, localOnly: true });
+    }
+
+    let isFavorite = false;
+    let updatedSlugs = [];
+    await updateDB((data) => {
+      const u = (data.users || []).find(
+        (usr) => usr.id === sessionUser.id || (usr.email && sessionUser.email && usr.email === sessionUser.email)
+      );
+      if (!u) return data;
+      if (!Array.isArray(u.favoriteSlugs)) u.favoriteSlugs = [];
+      const idx = u.favoriteSlugs.indexOf(rawSlug);
+      if (idx >= 0) {
+        u.favoriteSlugs.splice(idx, 1);
+        isFavorite = false;
+      } else {
+        u.favoriteSlugs.unshift(rawSlug);
+        if (u.favoriteSlugs.length > 40) u.favoriteSlugs = u.favoriteSlugs.slice(0, 40);
+        isFavorite = true;
+      }
+      updatedSlugs = [...u.favoriteSlugs];
+      if (!data.productFavorites || typeof data.productFavorites !== 'object') {
+        data.productFavorites = {};
+      }
+      const prevCnt = Math.max(0, Number(data.productFavorites[rawSlug] || 0));
+      data.productFavorites[rawSlug] = isFavorite ? prevCnt + 1 : Math.max(0, prevCnt - 1);
+      return data;
+    });
+
+    if (req.session && req.session.user) {
+      req.session.user.favoriteSlugs = updatedSlugs;
+    }
+
+    return res.status(200).json({
+      ok: true,
+      authenticated: true,
+      slug: rawSlug,
+      isFavorite,
+      favoriteSlugs: updatedSlugs,
+    });
+  } catch (error) {
+    console.error('[CATALOG toggleUserFavoriteApi ERROR]:', error);
+    return res.status(500).json({ ok: false, error: 'No se pudo actualizar favoritos.' });
+  }
+}
+
+/**
+ * #18 — Calificación rápida en el recibo (1 clic) -> crea reseña 100% verificada (POST /orden/recibo/:code/calificar)
+ */
+async function submitVerifiedReceiptRating(req, res) {
+  try {
+    const rawCode = String((req.params && req.params.code) || (req.body && req.body.orderCode) || '')
+      .trim()
+      .toUpperCase();
+    const cleanCode = rawCode.replace(/^#/, '');
+    const withHash = `#${cleanCode}`;
+    const receiptPath = `/orden/recibo/${encodeURIComponent(cleanCode)}`;
+
+    const db = await readDB();
+    const sessionUser = syncSessionUser(req, db);
+    const order = (db.orders || []).find((o) => {
+      const c = String(o.code || '').toUpperCase();
+      return c === withHash || c === cleanCode;
+    });
+
+    if (!order) {
+      return res.redirect('/?error=Pedido+no+encontrado');
+    }
+
+    const receiptSig = req.body && req.body.receiptSignature ? String(req.body.receiptSignature).trim() : '';
+    const isAdmin = Boolean(sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'subadmin'));
+    const isOwner = Boolean(
+      sessionUser &&
+        ((order.userId && String(order.userId) === String(sessionUser.id)) ||
+          (order.userEmail &&
+            sessionUser.email &&
+            String(order.userEmail).toLowerCase() === String(sessionUser.email).toLowerCase()))
+    );
+    const expectedSig = generateReceiptSignature(order);
+    const hasValidSig = Boolean(receiptSig && expectedSig && receiptSig === expectedSig);
+
+    if (!isAdmin && !isOwner && !hasValidSig) {
+      return res.redirect(`${receiptPath}?error=No+autorizado+para+calificar+este+pedido#calificar-recibo`);
+    }
+
+    const rating = clampStarRating(req.body && req.body.rating);
+    const rawComment = String((req.body && req.body.comment) || '').trim().slice(0, 280);
+    const defaultCommentByStars = {
+      5: 'Entrega rápida y todo funcionó perfecto.',
+      4: 'Muy buena atención y entrega confiable.',
+      3: 'Pedido entregado correctamente.',
+      2: 'Demoró un poco, pero se completó.',
+      1: 'Tuve un inconveniente con mi pedido.',
+    };
+    const finalComment = rawComment || defaultCommentByStars[rating] || 'Compra verificada en GAMERECHARGES.';
+    const authorNick =
+      (sessionUser && sessionUser.nick) || order.userNick || 'Cliente Verificado';
+
+    await updateDB((data) => {
+      const targetOrder = (data.orders || []).find((o) => String(o.id) === String(order.id));
+      if (targetOrder) {
+        targetOrder.customerRating = rating;
+        targetOrder.customerReviewComment = finalComment;
+        targetOrder.customerRatedAt = new Date().toISOString();
+      }
+      if (!Array.isArray(data.reviews)) data.reviews = [];
+      const existingIdx = data.reviews.findIndex(
+        (r) => r && r.orderCode && String(r.orderCode).toUpperCase() === String(order.code).toUpperCase()
+      );
+      const reviewEntry = {
+        id: existingIdx >= 0 ? data.reviews[existingIdx].id : `rev-ord-${Date.now()}`,
+        userId: (sessionUser && sessionUser.id) || order.userId || null,
+        nick: authorNick,
+        author: authorNick,
+        city: 'Bolivia',
+        gameName: order.gameName || 'Recarga',
+        packageName: order.packageName || 'Compra Verificada',
+        orderCode: order.code,
+        rating,
+        comment: finalComment,
+        text: finalComment,
+        createdAt: new Date().toISOString(),
+        verified: true,
+        source: 'receipt_quick_rating',
+      };
+      if (existingIdx >= 0) {
+        data.reviews[existingIdx] = reviewEntry;
+      } else {
+        data.reviews.unshift(reviewEntry);
+      }
+      return data;
+    });
+
+    return res.redirect(
+      `${receiptPath}?notice=${encodeURIComponent(
+        `Gracias por tu calificación de ${rating}/5 estrellas. Tu opinión verificada ya suma confianza a la comunidad.`
+      )}#calificar-recibo`
+    );
+  } catch (error) {
+    console.error('[CATALOG submitVerifiedReceiptRating ERROR]:', error);
+    return res.redirect('/resenas');
+  }
+}
+
+/**
+ * Asesor IA de Presupuesto y Catálogo (POST /api/ia/recomendar)
+ */
+async function recommendProductsAiApi(req, res) {
+  try {
+    const query = String((req.body && req.body.query) || '').trim().slice(0, 260);
+    const budgetBs = Number((req.body && req.body.budgetBs) || 0);
+    const db = await readDB();
+    const syncedProducts = syncPublicProductsStockWithVault(db.products || [], db.streamingVault || []);
+    const result = await recommendProductsWithAI({
+      query,
+      budgetBs,
+      products: syncedProducts,
+    });
+    if (!result.ok) {
+      return res.status(result.status || 502).json({
+        ok: false,
+        error: result.error || 'No se pudo generar una recomendación ahora.',
+      });
+    }
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error('[CATALOG recommendProductsAiApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'Error interno al consultar el recomendador IA.',
+    });
+  }
+}
+
+/**
+ * Comercial #5 — Suscripción a Alerta de Stock / Precio por WhatsApp (POST /api/alertas-stock)
+ */
+async function subscribeStockAlertApi(req, res) {
+  try {
+    const body = req.body || {};
+    const parsed = normalizeStockAlertEntry(body, new Date());
+    if (!parsed.ok) {
+      return res.status(400).json({ ok: false, error: parsed.error });
+    }
+
+    let savedAlert = parsed.alert;
+    let duplicateFound = false;
+
+    await updateDB((data) => {
+      if (!Array.isArray(data.stockAlerts)) data.stockAlerts = [];
+      const existing = data.stockAlerts.find(
+        (a) =>
+          a &&
+          a.status !== 'avisado' &&
+          String(a.whatsapp || '') === savedAlert.whatsapp &&
+          String(a.productSlug || '') === savedAlert.productSlug &&
+          String(a.alertType || 'stock') === savedAlert.alertType
+      );
+      if (existing) {
+        duplicateFound = true;
+        existing.packageName = savedAlert.packageName || existing.packageName;
+        existing.priceBs = savedAlert.priceBs || existing.priceBs;
+        existing.customerName = savedAlert.customerName || existing.customerName;
+        existing.updatedAt = new Date().toISOString();
+        savedAlert = existing;
+      } else {
+        data.stockAlerts.unshift(savedAlert);
+        if (data.stockAlerts.length > 300) {
+          data.stockAlerts = data.stockAlerts.slice(0, 300);
+        }
+      }
+      return data;
+    });
+
+    return res.status(200).json({
+      ok: true,
+      duplicate: duplicateFound,
+      message: duplicateFound
+        ? `Tu alerta para ${savedAlert.productName} ya estaba registrada y la actualizamos. Te escribimos al WhatsApp ${savedAlert.whatsapp}.`
+        : `Listo. Te avisaremos al WhatsApp ${savedAlert.whatsapp} en cuanto haya ${savedAlert.alertType === 'precio' ? 'oferta o bajada de precio' : 'stock inmediato'} de ${savedAlert.productName}.`,
+      alert: savedAlert,
+    });
+  } catch (error) {
+    console.error('[CATALOG subscribeStockAlertApi ERROR]:', error);
+    return res.status(500).json({
+      ok: false,
+      error: 'No se pudo registrar tu alerta en este momento. Intenta nuevamente.',
+    });
+  }
+}
+
 module.exports = {
   renderHome,
   renderCatalogSectionPage,
@@ -3670,6 +4435,12 @@ module.exports = {
   deleteSavedPlayerId,
   applyReferralCode,
   claimGamerMission,
+  claimPurchaseStreakBonus,
+  submitWarrantySupportTicket,
+  toggleUserFavoriteApi,
+  submitVerifiedReceiptRating,
+  recommendProductsAiApi,
+  subscribeStockAlertApi,
   spinDailyWheel,
   renderRedeemCodePage,
   redeemGiftCode,
@@ -3700,6 +4471,9 @@ module.exports = {
   searchOrdersQuickApi,
   pollLiveOrderStatusApi,
   trackStoreInteractionApi,
+  generateInvoiceAiApi,
+  renderVerifyInvoicePage,
+  verifyInvoiceApi,
 };
 
 

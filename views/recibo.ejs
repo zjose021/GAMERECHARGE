@@ -14,6 +14,14 @@
       </a>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="btn-generate-ai-invoice"
+          onclick="window.generateOfficialAiInvoice()"
+          class="btn-gold-capsule px-4 py-2 text-xs tracking-wider cursor-pointer inline-flex items-center gap-1.5"
+        >
+          <span>✨ Generar Factura Oficial (IA)</span>
+        </button>
         <%
           const adminWaClean = String((settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185').replace(/\D/g, '');
           const avisarWaText = encodeURIComponent(
@@ -24,9 +32,9 @@
           href="https://wa.me/<%= adminWaClean %>?text=<%= avisarWaText %>"
           target="_blank"
           rel="noopener noreferrer"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-display font-black shadow-lg shadow-emerald-500/25 transition-all inline-flex items-center gap-1.5"
+          class="btn-category-capsule px-4 py-2 bg-gradient-to-r from-emerald-300 via-emerald-500 to-emerald-700 text-slate-950 text-xs tracking-wider inline-flex items-center gap-1.5"
         >
-          <span>📲 Avisar Pedido por WhatsApp</span>
+          <span>📲 Avisar por WhatsApp</span>
         </a>
         <%
           const waNum = (typeof settings !== 'undefined' && settings && settings.whatsappNumber) ? settings.whatsappNumber : '59174652185';
@@ -38,65 +46,133 @@
           href="<%= wUrl %>"
           target="_blank"
           rel="noopener noreferrer"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-display font-bold text-emerald-300 inline-flex items-center gap-1.5 transition-all"
+          class="btn-outline-capsule px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
           title="Contactar soporte técnico oficial en WhatsApp para este ticket"
         >
-          <span>🛡️ Soporte / Garantía WhatsApp</span>
+          <span>📲 Garantía WhatsApp</span>
+        </a>
+        <a
+          href="#centro-garantia-recibo"
+          class="btn-category-capsule px-4 py-2 bg-gradient-to-r from-rose-400 via-rose-600 to-red-700 text-white text-xs tracking-wider inline-flex items-center gap-1.5"
+        >
+          <span>🛡️ Reportar Fallo (1 Clic)</span>
         </a>
         <button
           type="button"
           id="btn-toggle-gift-receipt"
           onclick="window.toggleGiftCardReceiptMode()"
-          class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-xs font-display font-extrabold text-purple-200 cursor-pointer transition-all"
+          class="btn-outline-capsule px-3.5 py-2 text-xs cursor-pointer"
         >
-          🎁 Modo Tarjeta de Regalo (Ocultar Precio en Bs)
+          🎁 Modo Regalo
         </button>
         <a
           href="/recibo-marca-blanca/<%= encodeURIComponent(String(order.code).replace(/^#/, '')) %>"
           target="_blank"
-          class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs font-display font-extrabold text-amber-200 transition-all"
+          class="btn-outline-capsule px-3.5 py-2 text-xs"
           title="Recibo Marca Blanca sin logos ni precios para revendedores"
         >
-          📄 Recibo Marca Blanca
+          📄 Marca Blanca
         </a>
         <button
           type="button"
           onclick="window.downloadOfficialReceiptPng()"
-          class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-xs font-display font-extrabold text-cyan-200 cursor-pointer"
+          class="btn-outline-capsule px-3.5 py-2 text-xs cursor-pointer"
         >
-          🖼️ Descargar Recibo PNG
+          🖼️ Recibo PNG
         </button>
         <button
           type="button"
           onclick="window.print()"
-          class="px-3.5 py-2 rounded-xl bg-[#161c26] hover:bg-[#1f2836] border border-white/15 text-xs font-display font-bold text-gray-200 cursor-pointer"
+          class="btn-outline-capsule px-3.5 py-2 text-xs cursor-pointer"
         >
-          🖨️ Imprimir / Guardar PDF
+          🖨️ Imprimir / PDF
         </button>
         <button
           type="button"
           data-copy-text="<%= order.code %> | <%= signature %>"
-          class="btn-neon px-3.5 py-2 rounded-xl font-display font-bold text-xs cursor-pointer"
+          class="btn-outline-capsule px-3.5 py-2 text-xs cursor-pointer"
         >
-          📋 Copiar Firma Proof
+          📋 Copiar Proof
         </button>
       </div>
     </div>
 
+    <% if (typeof receiptNotice !== 'undefined' && receiptNotice) { %>
+      <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 text-xs sm:text-sm text-emerald-200 font-semibold">
+        ✅ <%= receiptNotice %>
+      </div>
+    <% } %>
+    <% if (typeof receiptError !== 'undefined' && receiptError) { %>
+      <div class="p-4 rounded-2xl bg-rose-500/15 border border-rose-400/45 text-xs sm:text-sm text-rose-200 font-semibold">
+        ⚠️ <%= receiptError %>
+      </div>
+    <% } %>
+
+    <!-- ========================================================================= -->
+    <!-- FACTURA / TICKET OFICIAL GENERADA POR IA (@google/genai) + DESCARGA PNG   -->
+    <!-- ========================================================================= -->
+    <section
+      id="factura-oficial-ia"
+      class="rounded-3xl bg-slate-950/95 border border-theme-glow shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden"
+    >
+      <div class="p-5 sm:p-6 bg-gold-gradient-soft border-b border-theme-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-theme-light block">
+            🧾 SISTEMA DE FACTURACIÓN ELECTRÓNICA CON IA
+          </span>
+          <h2 class="font-display font-extrabold text-lg sm:text-xl text-white mt-0.5">
+            Factura Oficial de Compra &amp; Ticket Completo
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-generate-ai-invoice-card"
+            onclick="window.generateOfficialAiInvoice()"
+            class="btn-gold-capsule px-4 py-2 text-xs tracking-wider cursor-pointer"
+          >
+            <span><%= order.invoice ? '🔄 Actualizar Factura IA' : '✨ Emitir Factura Oficial IA' %></span>
+          </button>
+          <button
+            type="button"
+            id="btn-download-ai-invoice-png"
+            onclick="window.downloadCurrentAiInvoicePng()"
+            class="<%= order.invoice ? '' : 'hidden' %> btn-category-capsule px-4 py-2 bg-gradient-to-r from-emerald-300 via-emerald-500 to-emerald-700 text-slate-950 text-xs tracking-wider cursor-pointer"
+          >
+            <span>📥 Descargar Factura PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="ai-invoice-status-msg" class="hidden px-5 pt-4 text-xs font-mono"></div>
+
+      <div id="ai-invoice-render-container" class="p-5 sm:p-6 <%= order.invoice ? '' : 'hidden' %>">
+        <!-- Renderizado dinámicamente por renderAiInvoiceCard() -->
+      </div>
+
+      <% if (!order.invoice) { %>
+        <div id="ai-invoice-placeholder" class="p-6 text-center space-y-2">
+          <p class="text-xs sm:text-sm text-slate-300">
+            Pulsa <strong class="text-theme-light">"✨ Emitir Factura Oficial IA"</strong> para que el sistema genere automáticamente tu <strong class="text-white">Número de Factura único (FAC-YYYY-XXXXXX)</strong>, monto exacto en Bs y USD, garantía personalizada y archivo PNG listo para guardar o enviar por WhatsApp.
+          </p>
+        </div>
+      <% } %>
+    </section>
+
     <!-- TICKET / COMPROBANTE DIGITAL OFICIAL GAMERECHARGES (#10) -->
-    <div class="rounded-2xl bg-[#11151d] border border-cyan-500/35 shadow-2xl overflow-hidden">
+    <div class="rounded-3xl bg-slate-950/90 border border-theme-subtle shadow-2xl overflow-hidden">
       <!-- Encabezado del Ticket -->
-      <div class="p-6 sm:p-8 bg-gradient-to-r from-[#0f1722] via-[#121926] to-[#0f1722] border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="p-6 sm:p-8 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-b border-theme-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-xl glow-neon-box flex items-center justify-center font-display font-black text-base text-black shrink-0">
+          <div class="w-12 h-12 rounded-2xl bg-gold-gradient flex items-center justify-center font-display font-black text-base shrink-0 shadow-lg">
             GR
           </div>
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-neon block">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-theme-light block">
               COMPROBANTE DIGITAL OFICIAL · BOLIVIA
             </span>
             <h1 class="font-display font-black text-2xl sm:text-3xl text-white mt-0.5">
-              Pedido <span class="text-neon"><%= order.code %></span>
+              Pedido <span class="text-gold-gradient"><%= order.code %></span>
             </h1>
           </div>
         </div>
@@ -107,7 +183,7 @@
           >
             <%= order.status === 'entregado' ? '✅ COMPRA REAL COMPLETADA' : (order.status === 'verificando' ? '🔵 VERIFICANDO TU QR EN CAJA (' + (order.takenBy || 'Jhoel') + ')' : '🟡 EN PROCESO DE VERIFICACIÓN') %>
           </span>
-          <p class="text-[11px] text-gray-400 mt-1.5 font-mono">
+          <p class="text-[11px] text-slate-400 mt-1.5 font-mono">
             <%= new Date(order.deliveredAt || order.createdAt).toLocaleString('es-BO') %>
           </p>
         </div>
@@ -167,23 +243,45 @@
 
       <!-- Cuerpo del Comprobante -->
       <div class="p-6 sm:p-8 space-y-6">
-        <!-- IDEA 6: TARJETA DEDICATORIA DE REGALO (SIN MOSTRAR PRECIO EN BS) -->
+        <!-- COMERCIAL #3: TARJETA DEDICATORIA DE REGALO (SIN MOSTRAR PRECIO EN BS) -->
+        <%
+          const hasGiftCardData = Boolean(
+            (order.giftCard && order.giftCard.enabled) || order.giftRecipientNote
+          );
+          const giftFromLabel = (order.giftCard && order.giftCard.fromName) || order.userNick || 'Un amigo';
+          const giftToLabel = (order.giftCard && order.giftCard.toName) || order.recipientName || 'Ti';
+          const giftNoteBody =
+            (order.giftCard && order.giftCard.message) ||
+            order.giftRecipientNote ||
+            'Disfruta tu regalo activado y garantizado en GAMERECHARGES Bolivia.';
+          const giftShareMsg = `Hola ${giftToLabel}, ${giftFromLabel} te envió un regalo digital en GAMERECHARGES: ${order.gameName} (${order.packageName}). Mensaje: "${giftNoteBody}" · Ticket ${order.code}`;
+        %>
         <div
           id="gift-card-dedication-banner"
-          class="<%= order.giftRecipientNote ? '' : 'hidden' %> rounded-2xl bg-gradient-to-r from-purple-950/60 via-[#151326] to-amber-950/40 border-2 border-purple-400/50 p-5 space-y-2 shadow-xl"
+          class="<%= hasGiftCardData ? '' : 'hidden' %> rounded-2xl bg-gradient-to-r from-purple-950/60 via-[#151326] to-amber-950/40 border border-purple-400/50 p-5 space-y-3 shadow-xl"
         >
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/40 text-[10px] font-display font-extrabold uppercase tracking-wider text-purple-200">
-              🎁 TARJETA OFICIAL DE REGALO GAMER · PRECIO OCULTO
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
+              Tarjeta de regalo · Precio oculto
             </span>
-            <span class="text-xs font-mono text-amber-300">Ticket <%= order.code %></span>
+            <span class="text-xs font-mono text-slate-300">Ticket <%= order.code %></span>
           </div>
-          <h3 class="font-display font-black text-lg text-white">
-            ¡Tienes un regalo digital de <span class="text-neon"><%= order.userNick %></span> en GAMERECHARGES!
+          <h3 class="font-display font-bold text-lg text-white">
+            Para <span class="text-amber-300"><%= giftToLabel %></span> · De parte de <span class="text-[#56ccf2]"><%= giftFromLabel %></span>
           </h3>
-          <p class="text-xs sm:text-sm text-purple-100 italic bg-black/40 border border-white/10 rounded-xl p-3">
-            "<%= order.giftRecipientNote || '¡Que disfrutes tu regalo bro! Activado y garantizado en GAMERECHARGES Bolivia.' %>"
+          <p class="text-xs sm:text-sm text-purple-100 bg-black/40 border border-white/10 rounded-xl p-3">
+            "<%= giftNoteBody %>"
           </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <a
+              href="https://wa.me/?text=<%= encodeURIComponent(giftShareMsg) %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#041019] font-display font-bold text-xs transition-colors"
+            >
+              Enviar regalo por WhatsApp
+            </a>
+          </div>
         </div>
 
         <!-- Resumen Principal -->
@@ -473,8 +571,381 @@
         </div>
       </div>
     </div>
+
+    <!-- ========================================================================= -->
+    <!-- #18 CALIFICACIÓN RÁPIDA EN EL RECIBO (RESEÑA 100% VERIFICADA)             -->
+    <!-- ========================================================================= -->
+    <section
+      id="calificar-recibo"
+      class="rounded-2xl bg-slate-950/95 border border-amber-400/35 p-6 space-y-4"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+        <div>
+          <span class="text-xs font-mono text-amber-300 block">
+            Reseña verificada · Pedido <%= order.code %>
+          </span>
+          <h2 class="font-display font-bold text-lg text-white mt-0.5">
+            ¿Cómo fue tu entrega de <%= order.gameName %>?
+          </h2>
+        </div>
+        <% if (order.customerRating) { %>
+          <span class="font-mono text-xs text-emerald-300 font-semibold">
+            Calificado: <%= order.customerRating %>/5 estrellas
+          </span>
+        <% } %>
+      </div>
+
+      <% if (order.customerRating) { %>
+        <div class="rounded-xl bg-emerald-500/10 border border-emerald-400/30 p-4 text-xs text-emerald-100 space-y-1">
+          <div class="flex items-center gap-1 text-amber-300">
+            <% for (var sIdx = 1; sIdx <= 5; sIdx++) { %>
+              <svg class="w-4 h-4" fill="<%= sIdx <= order.customerRating ? 'currentColor' : 'none' %>" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+              </svg>
+            <% } %>
+          </div>
+          <p class="text-white font-medium">"<%= order.customerReviewComment || 'Entrega verificada.' %>"</p>
+          <p class="text-slate-400">Tu calificación ya está publicada en <a href="/resenas" class="text-amber-300 underline">Reseñas verificadas</a>.</p>
+        </div>
+      <% } %>
+
+      <form action="/orden/recibo/<%= encodeURIComponent(String(order.code).replace(/^#/, '')) %>/calificar" method="POST" class="space-y-3">
+        <input type="hidden" name="orderCode" value="<%= order.code %>" />
+        <input type="hidden" name="receiptSignature" value="<%= signature %>" />
+        <input type="hidden" name="rating" id="receipt-rating-value" value="<%= order.customerRating || 5 %>" />
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+            <% for (var star = 1; star <= 5; star++) { %>
+              <button
+                type="button"
+                data-receipt-star="<%= star %>"
+                onclick="window.selectReceiptRatingStar(<%= star %>)"
+                class="w-10 h-10 rounded-xl border border-amber-400/35 bg-slate-900 flex items-center justify-center text-amber-300 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                aria-label="<%= star %> estrellas"
+              >
+                <svg class="w-5 h-5" fill="<%= star <= (order.customerRating || 5) ? 'currentColor' : 'none' %>" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                </svg>
+              </button>
+            <% } %>
+            <span id="receipt-rating-label" class="ml-2 text-xs font-mono text-amber-200 font-semibold">
+              <%= (order.customerRating || 5) %>/5 · Excelente
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <% ['Llegó al toque', 'Todo funcionó perfecto', 'Buena atención en Caja'].forEach(function(preset) { %>
+              <button
+                type="button"
+                onclick="var el=document.getElementById('receipt-rating-comment'); if(el){ el.value='<%= preset %>'; }"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-[11px] text-slate-300 cursor-pointer transition-colors"
+              >
+                <%= preset %>
+              </button>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            id="receipt-rating-comment"
+            name="comment"
+            maxlength="280"
+            value="<%= order.customerReviewComment || '' %>"
+            placeholder="Comentario breve opcional (ej: me llegó en 3 minutos por QR Simple)"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          />
+          <button
+            type="submit"
+            id="btn-submit-receipt-rating"
+            class="btn-gold-capsule px-5 py-2.5 text-xs font-bold cursor-pointer shrink-0"
+          >
+            <span><%= order.customerRating ? 'Actualizar calificación' : 'Enviar calificación' %></span>
+          </button>
+        </div>
+      </form>
+      <script>
+        window.selectReceiptRatingStar = function (val) {
+          var v = Math.max(1, Math.min(5, Number(val) || 5));
+          var inp = document.getElementById('receipt-rating-value');
+          if (inp) inp.value = String(v);
+          var labels = { 1: '1/5 · Malo', 2: '2/5 · Regular', 3: '3/5 · Bien', 4: '4/5 · Muy bueno', 5: '5/5 · Excelente' };
+          var lbl = document.getElementById('receipt-rating-label');
+          if (lbl) lbl.textContent = labels[v] || (v + '/5');
+          var btns = document.querySelectorAll('[data-receipt-star]');
+          for (var i = 0; i < btns.length; i++) {
+            var s = Number(btns[i].getAttribute('data-receipt-star'));
+            var svg = btns[i].querySelector('svg');
+            if (svg) svg.setAttribute('fill', s <= v ? 'currentColor' : 'none');
+          }
+        };
+      </script>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 2.2 CENTRO DE GARANTÍA Y SOPORTE EN 1 CLIC (VINCULADO AL PANEL ADMIN)     -->
+    <!-- ========================================================================= -->
+    <section
+      id="centro-garantia-recibo"
+      class="rounded-2xl bg-slate-950/95 border border-rose-400/35 p-6 space-y-4"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+        <div>
+          <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-rose-300 block">
+            🛡️ CENTRO DE GARANTÍA Y SOPORTE EN 1 CLIC
+          </span>
+          <h2 class="font-display font-black text-lg text-white mt-0.5">
+            ¿Tu cuenta falló o necesitas Código de Hogar? Repórtalo aquí
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            El ticket se crea directamente en el Panel Admin ya vinculado a tu pedido <strong class="text-white"><%= order.code %></strong>.
+          </p>
+        </div>
+      </div>
+
+      <% const ticketList = (typeof orderWarrantyTickets !== 'undefined' && Array.isArray(orderWarrantyTickets)) ? orderWarrantyTickets : []; %>
+      <% if (ticketList.length > 0) { %>
+        <div class="space-y-2">
+          <% ticketList.forEach(function(wt) { %>
+            <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-3.5 text-xs space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono font-bold text-rose-300"><%= wt.ticketCode %></span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border <%= wt.status === 'resuelto' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' : (wt.status === 'en_revision' ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/40' : 'bg-amber-500/15 text-amber-300 border-amber-400/40') %>">
+                  <%= wt.status === 'resuelto' ? '✅ Resuelto' : (wt.status === 'en_revision' ? '🔵 En Revisión en Caja' : '🟡 Ticket Abierto') %>
+                </span>
+              </div>
+              <p class="text-slate-200"><%= wt.issueLabel %> — <%= wt.description %></p>
+              <% if (wt.adminResolutionNote) { %>
+                <p class="text-emerald-300 bg-emerald-500/10 border border-emerald-400/30 rounded-xl px-3 py-1.5">
+                  💬 Respuesta de Caja: <%= wt.adminResolutionNote %>
+                </p>
+              <% } %>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+
+      <form action="/garantia/reportar" method="POST" class="space-y-3">
+        <input type="hidden" name="orderId" value="<%= order.id %>" />
+        <input type="hidden" name="orderCode" value="<%= order.code %>" />
+        <input type="hidden" name="receiptSignature" value="<%= signature %>" />
+        <input type="hidden" name="redirectTo" value="/orden/recibo/<%= encodeURIComponent(String(order.code).replace(/^#/, '')) %>#centro-garantia-recibo" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="recibo-warranty-issue" class="block text-[11px] uppercase font-mono text-slate-400 mb-1">
+              Tipo de inconveniente
+            </label>
+            <select
+              id="recibo-warranty-issue"
+              name="issueType"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white"
+            >
+              <option value="caida_cuenta">🔑 Caída de cuenta / Contraseña incorrecta</option>
+              <option value="codigo_hogar">📺 Solicitud de Código de Hogar / TV</option>
+              <option value="perfil_ocupado">👤 Perfil ocupado o PIN no funciona</option>
+              <option value="recarga_demorada">⏳ Consulta de entrega / Recarga pendiente</option>
+              <option value="otro_soporte">🛠️ Otro soporte técnico de garantía</option>
+            </select>
+          </div>
+          <div>
+            <label for="recibo-warranty-wa" class="block text-[11px] uppercase font-mono text-slate-400 mb-1">
+              WhatsApp de contacto
+            </label>
+            <input
+              type="text"
+              id="recibo-warranty-wa"
+              name="whatsapp"
+              value="<%= order.whatsapp || '' %>"
+              placeholder="Ej: 59170001111"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white font-mono"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="recibo-warranty-desc" class="block text-[11px] uppercase font-mono text-slate-400 mb-1">
+            Describe brevemente qué pasó
+          </label>
+          <input
+            type="text"
+            id="recibo-warranty-desc"
+            name="description"
+            maxlength="360"
+            placeholder="Ej: Me pide actualizar hogar en la TV o clave cambiada..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white"
+          />
+        </div>
+
+        <button
+          type="submit"
+          id="btn-submit-receipt-warranty"
+          class="btn-category-capsule w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-rose-400 via-rose-600 to-red-700 text-white text-xs tracking-wider cursor-pointer"
+        >
+          <span>🛡️ Abrir Ticket de Garantía en 1 Clic</span>
+        </button>
+      </form>
+    </section>
   </div>
 </main>
+
+<script>
+  (function () {
+    window.__CURRENT_AI_INVOICE__ = <%- JSON.stringify(order.invoice || null) %>;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    window.renderAiInvoiceCard = function (inv) {
+      if (!inv) return;
+      window.__CURRENT_AI_INVOICE__ = inv;
+      var container = document.getElementById('ai-invoice-render-container');
+      var placeholder = document.getElementById('ai-invoice-placeholder');
+      var dlBtn = document.getElementById('btn-download-ai-invoice-png');
+      var genBtnCard = document.getElementById('btn-generate-ai-invoice-card');
+      if (placeholder) placeholder.classList.add('hidden');
+      if (dlBtn) dlBtn.classList.remove('hidden');
+      if (genBtnCard) genBtnCard.innerHTML = '<span>🔄 Regenerar Factura IA</span>';
+      if (!container) return;
+
+      var item = (inv.items && inv.items[0]) || {};
+      var fin = inv.financials || {};
+      var pay = inv.payment || {};
+      var cust = inv.customer || {};
+      var issuer = inv.issuer || {};
+
+      container.classList.remove('hidden');
+      container.innerHTML =
+        '<div class="space-y-4">' +
+          '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/90 border border-theme-glow">' +
+            '<div>' +
+              '<span class="text-[10px] font-mono uppercase tracking-widest text-theme-light block">NÚMERO DE FACTURA OFICIAL</span>' +
+              '<p class="font-mono font-black text-xl sm:text-2xl text-gold-gradient tracking-wider">' + esc(inv.invoiceNumber) + '</p>' +
+              '<p class="text-[11px] font-mono text-slate-400">Emitida: ' + esc(inv.issuedFullDisplay) + ' · Ticket: ' + esc(inv.orderCode) + '</p>' +
+            '</div>' +
+            '<div class="sm:text-right">' +
+              '<span class="inline-flex px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-[11px] font-bold">' + esc(pay.statusLabel) + '</span>' +
+              '<p class="text-[10px] font-mono text-slate-400 mt-1">Motor: ' + esc(inv.aiModel || 'IA') + '</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
+            '<div class="p-4 rounded-2xl bg-slate-900/70 border border-white/10 space-y-1">' +
+              '<span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">EMISOR OFICIAL</span>' +
+              '<p class="font-display font-bold text-white">' + esc(issuer.brand || 'GAMERECHARGES BOLIVIA') + '</p>' +
+              '<p class="text-slate-300">Titular: ' + esc(issuer.legalHolder || 'Hector Zelada Vera') + '</p>' +
+              '<p class="font-mono text-[11px] text-slate-400">WhatsApp: +' + esc(issuer.whatsapp || '59174652185') + ' · Binance: ' + esc(issuer.binanceAlias || 'xzjhoel') + '</p>' +
+            '</div>' +
+            '<div class="p-4 rounded-2xl bg-slate-900/70 border border-white/10 space-y-1">' +
+              '<span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 block">DATOS DEL CLIENTE</span>' +
+              '<p class="font-display font-bold text-white">' + esc(cust.name) + '</p>' +
+              '<p class="text-slate-300">Destino/ID: <span class="font-mono text-theme-light">' + esc(cust.playerId) + '</span></p>' +
+              '<p class="font-mono text-[11px] text-slate-400">WhatsApp: ' + esc(cust.whatsapp || 'Registrado') + ' · Caja: ' + esc(pay.cashierName || 'Jhoel') + '</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden">' +
+            '<div class="px-4 py-2.5 bg-white/[0.04] border-b border-white/10 grid grid-cols-12 text-[10px] font-mono uppercase tracking-wider text-slate-400">' +
+              '<span class="col-span-6">PRODUCTO / PLAN</span>' +
+              '<span class="col-span-2 text-center">CANT.</span>' +
+              '<span class="col-span-4 text-right">MONTO</span>' +
+            '</div>' +
+            '<div class="px-4 py-3.5 grid grid-cols-12 items-center text-xs">' +
+              '<div class="col-span-6 pr-2">' +
+                '<p class="font-display font-bold text-white">' + esc(item.productName) + '</p>' +
+                '<p class="text-theme-light text-[11px]">' + esc(item.packageName) + '</p>' +
+              '</div>' +
+              '<span class="col-span-2 text-center font-mono text-white font-bold">' + esc(item.quantity || 1) + '</span>' +
+              '<div class="col-span-4 text-right font-mono">' +
+                '<p class="font-black text-base text-emerald-300">' + Number(fin.totalBs || 0).toFixed(2) + ' Bs</p>' +
+                '<p class="text-[11px] text-slate-400">($' + Number(fin.totalUsd || 0).toFixed(2) + ' USD)</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="px-4 py-3 bg-slate-950/70 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">' +
+              '<span class="text-slate-300">Pago: <strong class="text-white">' + esc(pay.methodLabel) + '</strong> · Ref: ' + esc(pay.reference) + '</span>' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="text-theme-light">Código Verificación: <strong>' + esc(inv.verificationCode) + '</strong></span>' +
+                '<a href="/verificar-factura?code=' + encodeURIComponent(inv.invoiceNumber || inv.verificationCode || '') + '" class="px-3 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-[10px] transition-colors">✅ Verificar Factura Oficial →</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-4 text-xs space-y-1.5">' +
+            '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 block">🛡️ CLÁUSULA DE GARANTÍA &amp; CONCEPTO (IA)</span>' +
+            '<p class="text-white font-medium">' + esc(inv.executiveSummary) + '</p>' +
+            '<p class="text-slate-300 leading-relaxed">' + esc(inv.warrantyClause) + '</p>' +
+            '<p class="text-theme-light italic pt-1">"' + esc(inv.thankYouNote) + '"</p>' +
+          '</div>' +
+        '</div>';
+    };
+
+    window.generateOfficialAiInvoice = async function () {
+      var statusEl = document.getElementById('ai-invoice-status-msg');
+      var btnTop = document.getElementById('btn-generate-ai-invoice');
+      var btnCard = document.getElementById('btn-generate-ai-invoice-card');
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.className = 'px-5 pt-4 text-xs font-mono text-theme-light';
+        statusEl.textContent = '⏳ Generando factura oficial con IA, número correlativo y sello de verificación...';
+      }
+      if (btnTop) btnTop.disabled = true;
+      if (btnCard) btnCard.disabled = true;
+
+      try {
+        var resp = await fetch('/api/ai/generate-invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderCode: <%- JSON.stringify(order.code) %>,
+            forceRegenerate: Boolean(window.__CURRENT_AI_INVOICE__)
+          })
+        });
+        var data = await resp.json();
+        if (!data || !data.ok || !data.invoice) {
+          throw new Error((data && data.error) || 'No se pudo emitir la factura.');
+        }
+        window.renderAiInvoiceCard(data.invoice);
+        if (statusEl) {
+          statusEl.className = 'px-5 pt-4 text-xs font-mono text-emerald-300';
+          statusEl.textContent = '✅ Factura ' + data.invoice.invoiceNumber + ' emitida correctamente. Puedes descargarla en PNG ahora.';
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'px-5 pt-4 text-xs font-mono text-red-300';
+          statusEl.textContent = '⚠️ ' + (err && err.message ? err.message : 'Error al generar factura.');
+        }
+      } finally {
+        if (btnTop) btnTop.disabled = false;
+        if (btnCard) btnCard.disabled = false;
+      }
+    };
+
+    window.downloadCurrentAiInvoicePng = function () {
+      if (!window.__CURRENT_AI_INVOICE__) return;
+      if (typeof window.downloadAiInvoicePng === 'function') {
+        window.downloadAiInvoicePng(window.__CURRENT_AI_INVOICE__);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.__CURRENT_AI_INVOICE__) {
+        window.renderAiInvoiceCard(window.__CURRENT_AI_INVOICE__);
+      }
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        if (params.get('print') === '1') {
+          setTimeout(function () { window.print(); }, 450);
+        }
+      } catch (e) {}
+    });
+  })();
+</script>
 
 <style>
 @media print {

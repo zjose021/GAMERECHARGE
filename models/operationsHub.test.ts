@@ -1209,4 +1209,67 @@ test('Personal de Ventas en Vencimientos, Modalidad Dinámica (Spotify Cuenta Co
   assert.equal(mockDb.streamingVault[1].defaultSalePriceBs, 144);
 });
 
+test('Gestión de Baneo YouTube Premium y Reemplazo de Credenciales del Proveedor por Garantía (0 Bs extra)', async () => {
+  const {
+    markVaultAccountBannedWarranty,
+    replaceBannedVaultCredentialsFromProvider,
+    enrichManualRenewalItem,
+  } = await import('./operationsHub.js');
+
+  const vault = [
+    {
+      id: 'vault-yt-1',
+      platform: 'YouTube Premium',
+      accountAlias: 'Youtube premium 1',
+      email: 'xfwz8390@cad.tokopro.co',
+      password: '2612*josez',
+      costBs: 24.6,
+      salePriceBs: 150,
+      profiles: [{ slotNumber: 1, status: 'ocupado', assignedUserNick: 'Jhonny', assignedWhatsapp: '59175581097', salePriceBs: 150, costBs: 24.6 }],
+    },
+  ];
+  const renewals = [
+    {
+      id: 'ren-yt-1',
+      vaultId: 'vault-yt-1',
+      customerName: 'Jhonny',
+      whatsapp: '59175581097',
+      productName: 'YouTube Premium',
+      accountDetails: 'Correo: xfwz8390@cad.tokopro.co | Contraseña: 2612*josez | Modalidad: Cuenta Completa (YouTube Premium)',
+      salePriceBs: 150,
+      costBs: 24.6,
+      billingCycle: 'anual',
+      expiresAt: '2027-11-12T12:00:00.000Z',
+    },
+  ];
+
+  const banRes = markVaultAccountBannedWarranty(vault, renewals, {
+    vaultId: 'vault-yt-1',
+    status: 'en_garantia_proveedor',
+    note: 'Cuenta baneada por YouTube · Ya hablé con el proveedor',
+  });
+  assert.equal(banRes.ok, true);
+  assert.equal(vault[0].warrantyStatus, 'en_garantia_proveedor');
+  assert.equal(renewals[0].warrantyStatus, 'en_garantia_proveedor');
+  assert.equal(vault[0].costBs, 24.6);
+
+  const enrichedBanned = enrichManualRenewalItem(renewals[0]);
+  assert.ok(enrichedBanned.whatsappWarrantyNoticeUrl.includes('59175581097'));
+
+  const repRes = replaceBannedVaultCredentialsFromProvider(vault, renewals, {
+    vaultId: 'vault-yt-1',
+    newEmail: 'reemplazo1@cad.tokopro.co',
+    newPassword: 'NuevaClave123',
+    note: 'Reemplazo entregado por proveedor',
+  });
+  assert.equal(repRes.ok, true);
+  assert.equal(vault[0].email, 'reemplazo1@cad.tokopro.co');
+  assert.equal(vault[0].password, 'NuevaClave123');
+  assert.equal(vault[0].warrantyStatus, 'reemplazada_garantia');
+  assert.equal(vault[0].costBs, 24.6);
+  assert.ok(renewals[0].accountDetails.includes('reemplazo1@cad.tokopro.co'));
+  assert.ok(repRes.whatsappWarrantyReplacementUrl.includes('59175581097'));
+});
+
+
 
